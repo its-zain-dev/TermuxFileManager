@@ -232,6 +232,6 @@ metadata. CI should run the same command on every pull request.
 - APKPure — Submit APK:
   https://apkpure.com/submit-apk
 - Uptodown — Developers console:
-  https://en.uptodown.com/developers-console
+  https://www.uptodown.dev/
 - APKMirror — APK upload:
   https://www.apkmirror.com/apk-upload/

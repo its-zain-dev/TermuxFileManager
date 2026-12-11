@@ -267,13 +267,15 @@ requested. Shared storage is accessed through Termux after the user runs `termux
 
 ### Uptodown (free)
 
-1. Register at https://en.uptodown.com/developers-console and confirm the email.
+1. Create an account at https://www.uptodown.dev/sign-up and confirm the email. The public entry
+   page is https://en.uptodown.com/developers-console.
 2. Create the organization profile (public name, contact email, 200×200 icon).
 3. **Apps → Add new app**, upload the frozen APK; the package name is read automatically.
 4. Fill the listing: category, short description (≤70 chars), full description (≥50 words), icon,
    screenshots, 1024×500 featured image, PEGI 3, author name.
 5. Under **License and distribution** select **GPL 3.0** and provide the source-code URL. Submit for
    review. Uptodown manually checks that the app has original value and a complete listing.
+   Publishing guide: https://support.uptodown.com/hc/en-us/articles/4424141383181
 
 ### APKMirror (no account, curated)
 
@@ -361,6 +363,6 @@ The checker validates:
 - APKPure — Submit APK:
   https://apkpure.com/submit-apk
 - Uptodown — Developers console:
-  https://en.uptodown.com/developers-console
+  https://www.uptodown.dev/
 - APKMirror — APK upload:
   https://www.apkmirror.com/apk-upload/
