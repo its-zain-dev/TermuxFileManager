@@ -1,14 +1,16 @@
 # Store screenshots
 
-Four current v1.0.0 screenshots are included in
-`fastlane/metadata/android/en-US/images/phoneScreenshots/` as `1.jpg`–`4.jpg` and in
+Seven current v1.0.0 screenshots are included in
+`fastlane/metadata/android/en-US/images/phoneScreenshots/` as `1.jpg`–`7.jpg` and in
 `docs/screenshots/`:
 
-- Tools hub
-- AI assistant inspecting Termux with tool results
-- Assistant conversation
-- Review-before-run command approval
+1. Code editor with Python syntax highlighting
+2. File browser with the disk-usage analyzer
+3. Terminal with snippets, command history and a completed Python run
+4. Tools hub
+5. AI assistant inspecting Termux with tool results
+6. Assistant conversation with Google Gemini
+7. Review-before-run command approval
 
-Still recommended for a complete listing: the Files browser with real content, the code editor,
-terminal output and the OpenCode tab. Capture them at 1080×1920 or similar, remove private data,
-then add them as `5.jpg`, `6.jpg`, ... and update the README gallery.
+Still recommended: the OpenCode tab with a safe demo session. Capture it at 1080×1920 or similar,
+remove tokens, account names and private data, then add it as `8.jpg` and update the README gallery.

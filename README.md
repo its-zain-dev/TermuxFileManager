@@ -89,7 +89,32 @@
 
 ## Screenshots
 
-These **are real in-app captures from Termux File Manager v1.0.0**, taken on 11 December 2026. They show the Tools hub, the AI assistant running inside Termux, and the review-before-run approval flow. More captures (Files, Editor, Terminal and OpenCode) can be added following [the screenshot guide](docs/SCREENSHOTS.md).
+These **are real in-app captures from Termux File Manager v1.0.0**, taken on 11 December 2026. They show the code editor, file browser with disk-usage analysis, terminal, tools hub and the AI assistant with its review-before-run approval flow. An OpenCode capture can be added following [the screenshot guide](docs/SCREENSHOTS.md).
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager v1.0.0 code editor showing Python syntax highlighting and the symbol toolbar" width="320" />
+      <br />
+      <strong>Code editor</strong><br />
+      <sub>Syntax highlighting, run, search and formatting tools</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/files-disk-usage-2026-12-11.jpg" alt="Termux File Manager v1.0.0 file browser with the disk-usage analyzer open" width="320" />
+      <br />
+      <strong>Files and disk usage</strong><br />
+      <sub>Browse Termux storage and see what takes space</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top" colspan="2">
+      <img src="docs/screenshots/terminal-sessions-2026-12-11.jpg" alt="Termux File Manager v1.0.0 terminal with command snippets, an error card and a completed Python run" width="320" />
+      <br />
+      <strong>Terminal</strong><br />
+      <sub>Snippets, command history and review-before-run actions</sub>
+    </td>
+  </tr>
+</table>
 
 <table>
   <tr>
