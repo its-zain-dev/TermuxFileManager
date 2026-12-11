@@ -35,12 +35,16 @@
 ```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/check_fdroid.py
+python3 scripts/check_store_metadata.py
 ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
 python3 scripts/check_fdroid.py --apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
 ## Remaining Manual Step Before Opening the `fdroiddata` MR
 
-1. Merge the `v1.0.0` release commit to `main` and create an annotated Git tag `v1.0.0` pointing at that commit.
-2. Optionally capture fresh phone screenshots (`fastlane/metadata/android/en-US/images/phoneScreenshots/1.png`, etc.) on a clean workspace with no private paths or keys.
+1. Keep the annotated tag `v1.0.0` on the release commit; the recipe references it and the tag must not move.
+2. The seven current v1.0.0 screenshots are in `fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg`–`7.jpg`; replace them if the UI changes.
 3. Submit `fdroid/dev.itszain.termuxfilemanager.yml` as a merge request to `https://gitlab.com/fdroid/fdroiddata` (or file an RFP at `https://gitlab.com/fdroid/rfp/-/issues/new` using `docs/FDROID_RFP.md`).
+
+The store-facing checklist and frozen artifact are in `docs/STORE_SUBMISSION.md`; the reusable
+template is `docs/STORE_SUBMISSION_TEMPLATE.md`.

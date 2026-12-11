@@ -31,7 +31,7 @@
 
 </div>
 
-> **Termux File Manager (TFM)** is a native, open-source Android file manager and developer workspace built for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, manage developer tools, and collaborate with local or cloud AI coding assistants — all without root. **Version 1.0.0** delivers a complete UI and feature overhaul: multi-tab browsing, full-text `grep` content search, image viewer, archive inspector/creator/extractor (Zip-Slip protected), checksums, disk usage analyzer, visual `chmod` matrix, syntax-highlighted code editor with find & replace + symbol bar + Markdown preview + large-file viewer, ANSI terminal with snippets & history, local **Ollama / llama.cpp** support, encrypted OpenCode integration, and F-Droid reproducible build compliance.
+> **Termux File Manager (TFM)** is a native, open-source Android file manager and developer workspace built for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, manage developer tools, and collaborate with local or cloud AI coding assistants — all without root. **Version 1.0.0** delivers a complete UI and feature overhaul: multi-tab browsing, full-text `grep` content search, image viewer, archive inspector/creator/extractor (Zip-Slip protected), checksums, disk usage analyzer, visual `chmod` matrix, syntax-highlighted code editor with find & replace + symbol bar + Markdown preview + large-file viewer, ANSI terminal with snippets & history, local **Ollama / llama.cpp** support, encrypted OpenCode integration, and F-Droid reproducible-build hardening.
 
 ---
 
@@ -74,8 +74,8 @@
     </td>
     <td valign="top">
       <img src="docs/assets/icon-globe.svg" alt="Localization" width="30" />
-      <h3>Designed for Android &amp; F-Droid</h3>
-      Kotlin, Jetpack Compose and Material 3 with responsive phone/tablet layouts, English/Arabic RTL, 5 curated themes plus Android 12+ Material You dynamic colors, adaptive monochrome icon, zero trackers and F-Droid reproducible builds (<code>DependencyInfoBlock</code> &amp; <code>vcsInfo</code> disabled).
+      <h3>Designed for Android and F-Droid-ready</h3>
+      Kotlin, Jetpack Compose and Material 3 with responsive phone/tablet layouts, English/Arabic RTL, 5 curated themes plus Android 12+ Material You dynamic colors, adaptive monochrome icon, zero trackers and F-Droid reproducible-build hardening (<code>DependencyInfoBlock</code> &amp; <code>vcsInfo</code> disabled).
     </td>
   </tr>
   <tr>
@@ -155,6 +155,10 @@ The illustrations elsewhere on this page are diagrams, not screenshots.
 
 **Official signed APK:** [GitHub Releases — latest Android download](https://github.com/its-zain-dev/TermuxFileManager/releases/latest)
 
+> Store listings for APKPure, Uptodown and F-Droid are in preparation. Until they are live, GitHub
+> Releases is the only official download. The exact artifact, checksum and store checklist are in the
+> [store submission kit](docs/STORE_SUBMISSION.md).
+
 The published release includes the signed Android APK, its `.sha256` checksum, the build number and change notes. Use the **APK in the Assets section**, not the automatically generated GitHub *Source code (zip/tar.gz)* archives; source archives are not installable Android applications.
 
 | Requirement | Details |
@@ -173,7 +177,7 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 <img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
 1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
-2. Download the file named like `Termux-File-Manager-v0.6.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
+2. Download the file named like `Termux-File-Manager-v1.0.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
 3. Open the downloaded APK with Android's package installer. If Android blocks installation, allow **Install unknown apps** for the browser or file manager you are using. Revoke this permission afterward if desired.
 4. Open Termux File Manager. If Termux is not installed, install it separately from an official source via [termux.dev](https://termux.dev/) and open Termux once.
 5. In TFM, choose **Connect to Termux** and grant the Android permission to **Run commands in Termux environment**. Copy and run the setup command shown by TFM inside Termux; it configures external app access and required tools.
@@ -187,10 +191,10 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 In a terminal with `sha256sum`, keep the APK and its matching checksum file in the same folder and run:
 
 ```sh
-sha256sum -c Termux-File-Manager-v0.6.0-Android-signed.apk.sha256
+sha256sum -c Termux-File-Manager-v1.0.0-Android-signed.apk.sha256
 ```
 
-Replace `v0.6.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
+Replace `v1.0.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
 
 ### Updating an existing installation
 
@@ -298,4 +302,4 @@ The project uses the Gradle 8.9 wrapper, Room, DataStore, OkHttp, and a Termux J
 
 ## License and F-Droid preparation
 
-Termux File Manager's original project code and artwork are licensed under **[GNU GPL v3 (GPL-3.0-only)](LICENSE)** unless otherwise noted. See [COPYRIGHT](COPYRIGHT) for third-party notices, [privacy information](docs/PRIVACY.md), and the [F-Droid preparation checklist](docs/FDROID_SUBMISSION.md). Release builds from GitHub and F-Droid may use different signing keys and cannot update one another in-place.
+Termux File Manager's original project code and artwork are licensed under **[GNU GPL v3 (GPL-3.0-only)](LICENSE)** unless otherwise noted. See [COPYRIGHT](COPYRIGHT) for third-party notices, [privacy information](docs/PRIVACY.md), the [F-Droid preparation checklist](docs/FDROID_SUBMISSION.md), and the [store submission kit](docs/STORE_SUBMISSION.md). Release builds from GitHub and F-Droid may use different signing keys and cannot update one another in-place.

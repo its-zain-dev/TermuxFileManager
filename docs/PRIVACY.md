@@ -1,33 +1,121 @@
-# Privacy Information — Termux File Manager
+# Privacy Policy — Termux File Manager
 
-*Applies to the open-source Android application. Last reviewed for source version 1.0.0. This document describes behavior visible in the published source; external providers set their own policies.*
+**Effective date:** 11 December 2026
+**Applies to:** `dev.itszain.termuxfilemanager` (Termux File Manager), version 1.0.0
+(versionCode 9), and the corresponding open-source repository.
 
-## Local-first operation
+Termux File Manager (TFM) is a local-first Android file manager and developer workspace for Termux.
+The developer operates no backend service and does not receive your files, terminal output, prompts,
+API keys, or usage data.
 
-TFM accesses files and executes commands through Termux only after the user grants the Android Termux command permission and completes setup. File lists, grep searches, archive inspection/extraction, checksum calculations, disk usage reports, edited files, terminal outputs, snippets, local chat history, drafts and settings are stored and processed locally on the device or within the Termux environment.
+## 1. Summary
 
-## Network requests and optional AI services
+| Question | Answer |
+|---|---|
+| Does the developer collect personal data? | **No.** There are no accounts, analytics, advertising, crash reporting, or telemetry. |
+| Is data sent off the device? | Only when **you explicitly use an optional network feature**: an AI provider, web research, a skill import, or the optional OpenCode setup. The request goes directly to the endpoint you chose. |
+| Is data encrypted? | API keys, OAuth tokens, and local service passwords are encrypted at rest with Android Keystore AES-GCM. Remote traffic uses HTTPS; cleartext HTTP is limited to `127.0.0.1` / `localhost`. |
+| Can I delete my data? | Yes. Clear chat and terminal history, remove API keys, sign out of ChatGPT, or uninstall the app. The developer holds no server-side copy. |
 
-All AI features are strictly optional. The file manager, code editor, archive tools, terminal workspace and local diagnostics work completely offline.
+## 2. Data processed on your device
 
-- **Local loopback AI (Ollama / llama.cpp / OpenCode):** When configured against `127.0.0.1` or `localhost`, requests stay on the device's loopback interface. `network_security_config.xml` permits cleartext HTTP exclusively for `127.0.0.1` and `localhost`; all remote hosts require HTTPS.
-- **Optional commercial cloud AI providers:** When a user explicitly sends a prompt to a configured HTTPS provider (Gemini, Anthropic, OpenAI, OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI, Together, or ChatGPT OAuth), TFM transmits the prompt, necessary conversation history, and explicitly attached images or tool results to that endpoint.
-- **Optional web search, skill imports, and OpenCode apt setup:** These contact external HTTPS services only when explicitly initiated and reviewed by the user.
+TFM accesses files and runs commands through Termux only after you grant the Android Termux command
+permission and complete setup. The following data is processed and stored locally on the device or
+inside your Termux environment:
 
-## Credentials, encryption and execution safety
+- File names, paths, contents, searches, archive listings, checksums, and disk-usage results.
+- Edited files, editor drafts, terminal commands and output, command snippets, and local history.
+- App settings, themes, workspace preferences, model choices, and local chat history.
+- Provider API keys, ChatGPT OAuth tokens, and local OpenCode service passwords (encrypted at rest).
+- Screenshots you explicitly capture with Android's screen-capture consent and attach to a message.
 
-- Provider API keys, ChatGPT OAuth tokens, and local OpenCode service passwords are encrypted at rest using a non-exportable Android Keystore AES-GCM key (`AiSecureStore`).
-- Internal shell commands that retrieve pairing tokens or service passwords are immediately purged from the local command history database.
-- Screen capture uses explicit Android `MediaProjection` consent and only attaches images when the user explicitly selects them.
-- Archive extraction strictly validates member paths to block path traversal (Zip Slip) and malicious symlink entries.
+The developer does not have remote access to any of this data.
 
-## Zero analytics, tracking, or proprietary SDKs
+## 3. Network features and third parties
 
-TFM contains zero Google Play Services, Firebase, Crashlytics, advertising, telemetry, or third-party analytics SDKs. The Gradle release build disables Google's `DependencyInfoBlock` and Git `vcsInfo` metadata for full auditability and F-Droid reproducible builds.
+All AI features are optional. The file manager, code editor, archive tools, terminal workspace, and
+local diagnostics work completely offline.
 
-## Control and contact
+- **Local loopback AI (Ollama / llama.cpp / OpenCode):** when configured against `127.0.0.1` or
+  `localhost`, requests stay on the device's loopback interface. Cleartext HTTP is permitted only for
+  those loopback hosts; all remote hosts must use HTTPS.
+- **Optional cloud AI providers:** when you explicitly send a prompt, TFM transmits the prompt,
+  the necessary conversation history, and any images or tool results you explicitly attach to the
+  HTTPS endpoint of the provider you configured. Providers may include Gemini, Anthropic, OpenAI,
+  OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI, Together, or ChatGPT OAuth. Each provider
+  processes that data under its own privacy policy and terms.
+- **Optional web research, skill imports, and OpenCode repository setup:** these contact external
+  HTTPS services only when you explicitly start the action and, where applicable, review the exact
+  command or URL first.
 
-Users can clear chat history, clear terminal history, remove saved API keys, sign out of ChatGPT accounts, disable background task notifications, or uninstall the app to wipe all app-private data.
+The developer does not operate an intermediary server, does not receive these requests, and does not
+sell or share data.
 
-- Source code: https://github.com/its-zain-dev/TermuxFileManager
-- Issues & privacy questions: https://github.com/its-zain-dev/TermuxFileManager/issues
+## 4. Permissions and why they are requested
+
+| Permission | Purpose |
+|---|---|
+| `INTERNET` | Optional AI providers, web research, skill imports, and downloads. Core offline features do not require it. |
+| `com.termux.permission.RUN_COMMAND` | Core integration: browse Termux files and run commands in the Termux environment. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Keep long-running workspace tasks (downloads, installs, AI requests) alive and visible. |
+| `FOREGROUND_SERVICE_MEDIA_PROJECTION` | User-initiated screen capture, used only to attach a screenshot to a message. |
+| `POST_NOTIFICATIONS` | Show foreground-task and screen-capture notifications on Android 13+. |
+
+TFM does not request location, contacts, SMS, call logs, camera, microphone, or broad shared-storage
+permissions. Shared storage is accessed through Termux after you run `termux-setup-storage`.
+
+## 5. Data retention and deletion
+
+- Local files, settings, history, drafts, and keys remain on your device until you delete them.
+- In **Settings** you can clear chat history, clear terminal history, remove saved API keys, sign out
+  of ChatGPT, disable background notifications, and change or remove provider configurations.
+- Uninstalling TFM removes its app-private data. Files you created in Termux or shared storage are
+  yours and are not removed by uninstalling the app.
+- The developer has no server-side data to retain or delete.
+- Data already sent to a third-party AI provider is governed by that provider's retention and
+  deletion policy; use the provider's controls to delete it.
+
+## 6. Security
+
+- API keys, OAuth tokens, and local service passwords are encrypted with a non-exportable Android
+  Keystore AES-GCM key.
+- Internal commands that retrieve pairing tokens or service passwords are purged from local command
+  history.
+- Remote connections require HTTPS. Cleartext HTTP is restricted to loopback addresses for optional
+  local AI services.
+- Android backup is disabled (`android:allowBackup="false"`), so app-private data is not copied into
+  cloud backups by the operating system.
+- Archive extraction validates member paths to block path traversal (Zip Slip) and malicious symlink
+  entries.
+
+No method of storage or transmission is completely secure, but TFM minimizes what leaves the device
+and encrypts the sensitive values it stores.
+
+## 7. Analytics, advertising, and tracking
+
+TFM contains no Google Play Services, Firebase, Crashlytics, advertising SDKs, telemetry, or
+third-party analytics. The release build disables Google's `DependencyInfoBlock` and Git `vcsInfo`
+metadata to keep the APK auditable.
+
+## 8. Children
+
+TFM is a developer tool intended for technical users and is not directed to children under 13 (or the
+minimum age required in your region). The developer does not knowingly collect personal data from
+children. Because the app has no accounts or developer-operated servers, no such data is received.
+
+## 9. International transfers
+
+The developer does not transfer data internationally because the developer receives no data. When you
+choose a cloud AI provider, your request travels directly from your device to that provider, which
+may process it in other countries under its own policy.
+
+## 10. Changes to this policy
+
+This policy may be updated when the app's data practices change. The effective date at the top will
+be revised, and the current version is always available in the repository at
+`docs/PRIVACY.md`. Material changes will also be noted in the release notes.
+
+## 11. Contact
+
+- Source code and issue tracker: https://github.com/its-zain-dev/TermuxFileManager
+- Privacy questions: https://github.com/its-zain-dev/TermuxFileManager/issues

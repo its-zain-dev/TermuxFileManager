@@ -24,10 +24,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
-      - name: Test bridge & F-Droid compliance
+      - name: Test bridge, F-Droid and store metadata compliance
         run: |
           python3 -m unittest discover -s tests -v
           python3 scripts/check_fdroid.py
+          python3 scripts/check_store_metadata.py
       - name: Test, lint and assemble Release (validation only)
         run: ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
       - name: Verify Release APK F-Droid reproducibility compliance
@@ -78,10 +79,11 @@ jobs:
           echo "TFM_RELEASE_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo 'Permanent release signing identity verified.'
 
-      - name: Test Termux file protocol & F-Droid compliance
+      - name: Test Termux file protocol, F-Droid and store metadata compliance
         run: |
           python3 -m unittest discover -s tests -v
           python3 scripts/check_fdroid.py
+          python3 scripts/check_store_metadata.py
 
       - name: Test, lint and build Release
         env:
