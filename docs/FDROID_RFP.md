@@ -3,8 +3,8 @@
 - **App Name:** Termux File Manager
 - **Application ID:** `dev.itszain.termuxfilemanager`
 - **License:** `GPL-3.0-only` (see `LICENSE` and `COPYRIGHT`)
-- **Source Code:** https://github.com/its-zain-dev/TermuxFileManger
-- **Issue Tracker:** https://github.com/its-zain-dev/TermuxFileManger/issues
+- **Source Code:** https://github.com/its-zain-dev/TermuxFileManager
+- **Issue Tracker:** https://github.com/its-zain-dev/TermuxFileManager/issues
 - **Categories:** `Development`, `System`
 - **Build System:** Gradle (`app` module, JDK 17, AGP 8.7.3, Gradle 8.9 with verified `distributionSha256Sum`)
 - **Reproducible Build Configuration:**

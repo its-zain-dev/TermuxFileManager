@@ -18,7 +18,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--publish-secrets', action='store_true')
     parser.add_argument('--build', action='store_true')
-    parser.add_argument('--repo', default='its-zain-dev/TermuxFileManger')
+    parser.add_argument('--repo', default='its-zain-dev/TermuxFileManager')
     args = parser.parse_args()
     directory = ROOT / '.signing'; directory.mkdir(mode=0o700, exist_ok=True)
     config = directory / 'identity.json'; keystore = directory / 'release.jks'

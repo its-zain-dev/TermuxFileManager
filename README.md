@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/its-zain-dev/TermuxFileManger/releases/latest">
+<a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">
   <img src="docs/assets/hero.svg" alt="Termux File Manager: Android file manager, code editor, Termux terminal and AI agent animated overview" width="100%" />
 </a>
 
@@ -9,7 +9,7 @@
 <p><strong>Your files, code, terminal and AI agent. One native Android workspace.</strong></p>
 
 <p>
-  <a href="https://github.com/its-zain-dev/TermuxFileManger/releases/latest"><strong>Download Android APK</strong></a>
+  <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><strong>Download Android APK</strong></a>
   &nbsp; | &nbsp;
   <a href="#install-on-android">Installation</a>
   &nbsp; | &nbsp;
@@ -114,7 +114,7 @@ These **are real screenshots saved from the Android app** on 28 October 2026. Th
 
 ## <img src="docs/assets/icon-download.svg" alt="" width="26" /> Download Termux File Manager
 
-**Official signed APK:** [GitHub Releases — latest Android download](https://github.com/its-zain-dev/TermuxFileManger/releases/latest)
+**Official signed APK:** [GitHub Releases — latest Android download](https://github.com/its-zain-dev/TermuxFileManager/releases/latest)
 
 The published release includes the signed Android APK, its `.sha256` checksum, the build number and change notes. Use the **APK in the Assets section**, not the automatically generated GitHub *Source code (zip/tar.gz)* archives; source archives are not installable Android applications.
 
@@ -133,7 +133,7 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 
 <img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
-1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManger/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
+1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
 2. Download the file named like `Termux-File-Manager-v0.6.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
 3. Open the downloaded APK with Android's package installer. If Android blocks installation, allow **Install unknown apps** for the browser or file manager you are using. Revoke this permission afterward if desired.
 4. Open Termux File Manager. If Termux is not installed, install it separately from an official source via [termux.dev](https://termux.dev/) and open Termux once.
@@ -215,15 +215,15 @@ Existing Termux workspace files, including `~/.TFM-setting/Memory.md`, `instruct
 | **AI authentication or rate limit error** | Check selected provider, endpoint, API key or sign-in state, model availability, account quotas and provider error output. |
 | **OpenCode fails to start or pair** | Confirm the device is Android 10+ on arm64 and Termux is connected. Use **Restart** in the OpenCode tab, then **Reconnect** to create a new one-time sign-in link. Installation may take several minutes. |
 | **Terminal command still running** | Review the session's command status. Stopping the assistant does not guarantee cancellation of an already dispatched Termux process. |
-| **Release isn't available** | Look at [GitHub Actions](https://github.com/its-zain-dev/TermuxFileManger/actions/workflows/android.yml); publication requires a successful signed release build. |
+| **Release isn't available** | Look at [GitHub Actions](https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml); publication requires a successful signed release build. |
 
 ## Build from source
 
 Requirements: **JDK 17**, Android SDK Platform **35**, Python 3 and the Gradle wrapper provided in this repository. The application uses Kotlin/Compose with minimum SDK 23 and target SDK 32 (retained for Termux command compatibility).
 
 ```sh
-git clone https://github.com/its-zain-dev/TermuxFileManger.git
-cd TermuxFileManger
+git clone https://github.com/its-zain-dev/TermuxFileManager.git
+cd TermuxFileManager
 python3 -m unittest discover -s tests -v
 ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
 ```
@@ -242,17 +242,17 @@ The project uses the Gradle 8.9 wrapper, Room, DataStore, OkHttp, and a Termux J
 
 | Resource | Link |
 | :--- | :--- |
-| Latest signed APK and release notes | [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManger/releases/latest) |
-| All builds and previous releases | [Release history](https://github.com/its-zain-dev/TermuxFileManger/releases) |
+| Latest signed APK and release notes | [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) |
+| All builds and previous releases | [Release history](https://github.com/its-zain-dev/TermuxFileManager/releases) |
 | Installation and signing information | [Release guide](docs/RELEASES.md) |
 | Feature history | [Changelog](CHANGELOG.md) |
 | Arabic instructions | [دليل الاستخدام](دليل-الاستخدام-عربي.md) |
 | Validation results | [Validation notes](docs/VALIDATION.md) |
 | Capture new application screenshots | [Screenshot guide](docs/SCREENSHOTS.md) |
-| Continuous integration | [GitHub Actions](https://github.com/its-zain-dev/TermuxFileManger/actions/workflows/android.yml) |
+| Continuous integration | [GitHub Actions](https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml) |
 
 <div align="center">
-  <a href="https://github.com/its-zain-dev/TermuxFileManger/releases/latest"><strong>Download Termux File Manager for Android</strong></a>
+  <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><strong>Download Termux File Manager for Android</strong></a>
   <br />
   <sub>Native Android tooling for Termux · Open source · English and Arabic</sub>
 </div>

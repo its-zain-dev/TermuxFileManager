@@ -4,7 +4,7 @@ The two images in `docs/screenshots/` are **authentic in-app captures** taken on
 
 ## Replace with current version screenshots
 
-1. Install the latest signed Release APK from [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManger/releases/latest).
+1. Install the latest signed Release APK from [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManager/releases/latest).
 2. Open the main Files page, the Editor with a harmless demo file, the Terminal showing non-sensitive sample output, the Tools hub, and the AI Agent with a fictional example conversation.
 3. Capture each screen on your Android device (usually Power + Volume Down); transfer captures to your repository's `docs/screenshots/` folder.
 4. Suggested names: `files-v0.6.0.png`, `editor-v0.6.0.png`, `terminal-v0.6.0.png`, `tools-v0.6.0.png`, `assistant-v0.6.0.png`, `opencode-v0.6.0.png`. Prefer original PNG/JPG captures. Keep realistic screen ratios rather than stretching images.

@@ -2,7 +2,7 @@
 
 ## Verified Source & Build Compliance (v1.0.0 / versionCode 9)
 
-- **Source Repository:** https://github.com/its-zain-dev/TermuxFileManger
+- **Source Repository:** https://github.com/its-zain-dev/TermuxFileManager
 - **Application ID:** `dev.itszain.termuxfilemanager`
 - **License:** `GPL-3.0-only` (`LICENSE` + `COPYRIGHT`)
 - **Toolchain:** Single `:app` Gradle module, AGP `8.7.3`, Gradle `8.9` (`distributionSha256Sum` pinned), JDK 17, `compileSdk 35`, `minSdk 23`, `targetSdk 32` (intentionally kept for Termux `RUN_COMMAND` compatibility).

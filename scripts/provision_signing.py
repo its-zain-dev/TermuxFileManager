@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = 'its-zain-dev/TermuxFileManger'
+REPO = 'its-zain-dev/TermuxFileManager'
 NAMES = ('TFM_RELEASE_KEYSTORE_BASE64', 'TFM_RELEASE_STORE_PASSWORD',
          'TFM_RELEASE_KEY_ALIAS', 'TFM_RELEASE_KEY_PASSWORD')
 

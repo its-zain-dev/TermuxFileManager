@@ -12,7 +12,7 @@ import re
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO_URL = 'https://github.com/its-zain-dev/TermuxFileManger'
+REPO_URL = 'https://github.com/its-zain-dev/TermuxFileManager'
 
 
 def app_version(build_file: Path) -> str:

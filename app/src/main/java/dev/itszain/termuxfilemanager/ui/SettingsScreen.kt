@@ -415,7 +415,7 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
                 Text(stringResource(R.string.about_foss_summary), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { privacyDialog = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.privacy_info)) }
-                    OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/its-zain-dev/TermuxFileManger"))) }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/its-zain-dev/TermuxFileManager"))) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.source_code))
                     }
                 }

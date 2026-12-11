@@ -29,5 +29,5 @@ TFM contains zero Google Play Services, Firebase, Crashlytics, advertising, tele
 
 Users can clear chat history, clear terminal history, remove saved API keys, sign out of ChatGPT accounts, disable background task notifications, or uninstall the app to wipe all app-private data.
 
-- Source code: https://github.com/its-zain-dev/TermuxFileManger
-- Issues & privacy questions: https://github.com/its-zain-dev/TermuxFileManger/issues
+- Source code: https://github.com/its-zain-dev/TermuxFileManager
+- Issues & privacy questions: https://github.com/its-zain-dev/TermuxFileManager/issues

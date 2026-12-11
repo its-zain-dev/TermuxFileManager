@@ -28,7 +28,7 @@ public final class AgentWebSearch {
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(12000);
         conn.setReadTimeout(18000);
-        conn.setRequestProperty("User-Agent", "TermuxFileManager/1.0 (+https://github.com/its-zain-dev/TermuxFileManger)");
+        conn.setRequestProperty("User-Agent", "TermuxFileManager/1.0 (+https://github.com/its-zain-dev/TermuxFileManager)");
         conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9,ar;q=0.8");
         int code = conn.getResponseCode();
         InputStream in = code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream();
