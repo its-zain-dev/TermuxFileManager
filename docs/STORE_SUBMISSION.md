@@ -116,7 +116,7 @@ Install Termux separately, open it once, then choose "Connect to Termux" in TFM.
 |---|---|---|
 | Icon | 512×512 PNG | Ready: `fastlane/metadata/android/en-US/images/icon.png` |
 | Feature graphic | 1024×500 PNG | Ready: `fastlane/metadata/android/en-US/images/featureGraphic.png` |
-| Screenshots | 4–8 portrait images, at least 480×800 (1080×1920 recommended) | **Needs refresh** — only two legacy screenshots exist in `docs/screenshots/` |
+| Screenshots | 4–8 portrait images, at least 480×800 (1080×1920 recommended) | **4 current v1.0.0 captures added** (Tools + AI assistant). Files/Editor/Terminal/OpenCode captures would strengthen the listing |
 | Privacy policy URL | Public page | Ready (GitHub link above) |
 | License URL | GPL-3.0 text | https://www.gnu.org/licenses/gpl-3.0.html |
 | Contact email | Store-account email | Must be supplied by the developer |
@@ -152,7 +152,8 @@ OpenCode tab. Remove private paths, API keys and account names before uploading.
 
 ## Before submitting
 
-- Replace the legacy screenshots with captures from v1.0.0; several stores reject outdated images.
+- The included screenshots are current v1.0.0 captures. Adding Files, Editor, Terminal and OpenCode
+  screens will make the listing stronger; stores may reject listings with too few or mismatched images.
 - Be ready to explain the `MediaProjection` permission: screen capture is user-initiated and used
   only to attach a screenshot to an AI chat message (documented in `docs/PRIVACY.md`).
 - `targetSdk` is intentionally 32 for Termux RUN_COMMAND compatibility. This is accepted by these

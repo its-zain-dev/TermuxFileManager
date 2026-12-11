@@ -1,14 +1,32 @@
 # Application screenshot guide
 
-The two images in `docs/screenshots/` are **authentic in-app captures** taken on 2026-10-28, from an older Android interface. They are intentionally labeled **legacy** in the README and should not be used to claim that v0.6.0 has the same UI.
+Current v1.0.0 captures (11 December 2026) are stored in both places:
 
-## Replace with current version screenshots
+- `docs/screenshots/` — README gallery and documentation.
+- `fastlane/metadata/android/en-US/images/phoneScreenshots/` — store/F-Droid metadata (`1.jpg`–`4.jpg`).
 
-1. Install the latest signed Release APK from [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManager/releases/latest).
-2. Open the main Files page, the Editor with a harmless demo file, the Terminal showing non-sensitive sample output, the Tools hub, and the AI Agent with a fictional example conversation.
-3. Capture each screen on your Android device (usually Power + Volume Down); transfer captures to your repository's `docs/screenshots/` folder.
-4. Suggested names: `files-v0.6.0.png`, `editor-v0.6.0.png`, `terminal-v0.6.0.png`, `tools-v0.6.0.png`, `assistant-v0.6.0.png`, `opencode-v0.6.0.png`. Prefer original PNG/JPG captures. Keep realistic screen ratios rather than stretching images.
-5. **Remove confidential information before publishing:** tokens, API keys, account identifiers, filesystem paths identifying other people, personal chats, notifications, email addresses, IPs and file contents not intended for release.
-6. Update the README screenshot table to reference the new paths and dates, then delete legacy images only if they are no longer referenced.
+| File | Screen |
+|---|---|
+| `tools-hub-2026-12-11.jpg` | Tools hub with the workspace toolkit |
+| `assistant-agent-2026-12-11.jpg` | AI assistant inspecting Termux with tool results |
+| `assistant-chat-2026-12-11.jpg` | Assistant conversation with Google Gemini |
+| `assistant-approval-2026-12-11.jpg` | Review-before-run Termux command approval |
 
-Do not use illustration SVGs as replacements for in-app screenshots without clearly labeling them as diagrams. SVG animations should remain declarative and self-contained (no JavaScript, external assets, fonts or network requests), with reduced-motion fallbacks.
+Two older captures (`agent-workspace-legacy.jpg`, `agent-tool-review-legacy.jpg`) remain for historical reference only and are no longer linked from the README.
+
+## Adding more screenshots
+
+A complete store listing should also show:
+
+1. Files browser with real folders and files (no private paths).
+2. Code editor with a harmless demo file.
+3. Terminal with non-sensitive sample output.
+4. OpenCode tab with a safe demo session, if configured.
+
+Capture at 1080×1920 or similar, keep the phone aspect ratio, remove tokens, API keys, account names, personal chats, notifications and private paths, then:
+
+- Add the image to `docs/screenshots/` with a descriptive name.
+- Add it to `fastlane/metadata/android/en-US/images/phoneScreenshots/` as the next number (`5.jpg`, `6.jpg`, ...).
+- Update the README screenshot table.
+
+Do not use illustration SVGs as replacements for in-app screenshots without clearly labeling them as diagrams.

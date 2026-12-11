@@ -89,26 +89,40 @@
 
 ## Screenshots
 
-These **are real screenshots saved from the Android app** on 28 October 2026. They capture an **earlier AI Agent interface**, not the current v0.6.0 Compose interface. They are included as historical in-app references until updated captures are available; individual screens and controls may differ in the latest APK.
+These **are real in-app captures from Termux File Manager v1.0.0**, taken on 11 December 2026. They show the Tools hub, the AI assistant running inside Termux, and the review-before-run approval flow. More captures (Files, Editor, Terminal and OpenCode) can be added following [the screenshot guide](docs/SCREENSHOTS.md).
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/agent-workspace-legacy.jpg" alt="Actual older Android screenshot of Termux File Manager AI Agent with Gemini provider, terminal command output and message composer" width="320" />
+      <img src="docs/screenshots/tools-hub-2026-12-11.jpg" alt="Termux File Manager v1.0.0 Tools hub with workspace toolkit, search and assistant tool toggles" width="320" />
       <br />
-      <strong>AI Agent + terminal output</strong><br />
-      <sub>Captured in the app; earlier build</sub>
+      <strong>Tools hub</strong><br />
+      <sub>Workspace toolkit with 16 guarded assistant tools</sub>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/agent-tool-review-legacy.jpg" alt="Actual older Android screenshot of the TFM AI Agent displaying a shell command approval card and Termux tool output" width="320" />
+      <img src="docs/screenshots/assistant-agent-2026-12-11.jpg" alt="Termux File Manager v1.0.0 AI assistant inspecting the Termux environment with tool results" width="320" />
       <br />
-      <strong>Command review + tool activity</strong><br />
-      <sub>Captured in the app; earlier build</sub>
+      <strong>AI agent in Termux</strong><br />
+      <sub>Tool calls, results and an environment summary</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/assistant-chat-2026-12-11.jpg" alt="Termux File Manager v1.0.0 AI assistant conversation with Google Gemini and a Termux session" width="320" />
+      <br />
+      <strong>Assistant conversation</strong><br />
+      <sub>Google Gemini provider with a live Termux session</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/assistant-approval-2026-12-11.jpg" alt="Termux File Manager v1.0.0 review-before-run card for a termux-battery-status command" width="320" />
+      <br />
+      <strong>Review before run</strong><br />
+      <sub>Every Termux command waits for explicit approval</sub>
     </td>
   </tr>
 </table>
 
-**For the latest UI:** screenshots of the current Files, Editor, Terminal, Tools and Assistant screens can be added under `docs/screenshots/` without modifying the application. See [the screenshot contribution guide](docs/SCREENSHOTS.md) for capture and privacy rules. The illustrations on this page are not presented as real screenshots.
+The illustrations elsewhere on this page are diagrams, not screenshots.
 
 ---
 
