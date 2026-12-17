@@ -6,7 +6,7 @@ and optionally **IzzyOnDroid**. Google Play is out of scope for this release (se
 Status: metadata, graphics, privacy policy, and F-Droid metadata are ready. Store accounts, identity
 verification, and review are the remaining manual steps.
 
-> The store submission uses a **frozen artifact** (`v1.1.0-build.38`), not the moving `latest` link.
+> The store submission uses a **frozen artifact** (`v1.1.0-build.39`), not the moving `latest` link.
 > GitHub may publish a newer build from a later documentation-only commit; upload the exact file and
 > SHA-256 recorded in section 2.
 
@@ -18,7 +18,7 @@ verification, and review are the remaining manual steps.
 | Package ID | `dev.itszain.termuxfilemanager` |
 | Version | 1.1.0 (versionCode 10) |
 | Source tag | `v1.1.0` |
-| Frozen build | `v1.1.0-build.38` |
+| Frozen build | `v1.1.0-build.39` |
 | Category | Tools / Productivity / Development |
 | License | GPL-3.0-only |
 | Price | Free; no ads; no in-app purchases |
@@ -37,10 +37,10 @@ manager, editor, terminal, and local tools work fully offline.
 
 | Field | Value |
 |---|---|
-| Artifact URL | https://github.com/its-zain-dev/TermuxFileManager/releases/download/v1.1.0-build.38/Termux-File-Manager-v1.1.0-Android-signed.apk |
+| Artifact URL | https://github.com/its-zain-dev/TermuxFileManager/releases/download/v1.1.0-build.39/Termux-File-Manager-v1.1.0-Android-signed.apk |
 | File name | `Termux-File-Manager-v1.1.0-Android-signed.apk` |
-| Size | Pending release build (recorded after CI) |
-| SHA-256 | `0000000000000000000000000000000000000000000000000000000000000000` |
+| Size | 2,444,471 bytes (2.44 MB) |
+| SHA-256 | `11bb7a40949f20a0043e2b41fed612c4b189f8ae2fe0e54011dcdc0f6daa924f` |
 | Signing | Permanent release key, same identity as previous builds |
 | Latest GitHub release | https://github.com/its-zain-dev/TermuxFileManager/releases/latest |
 
@@ -48,7 +48,7 @@ Verify before uploading:
 
 ```sh
 sha256sum Termux-File-Manager-v1.1.0-Android-signed.apk
-# expected: 0000000000000000000000000000000000000000000000000000000000000000
+# expected: 11bb7a40949f20a0043e2b41fed612c4b189f8ae2fe0e54011dcdc0f6daa924f
 ```
 
 F-Droid builds the app from source at tag `v1.1.0` and signs it with the F-Droid key. F-Droid and

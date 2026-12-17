@@ -1,11 +1,11 @@
 {
-  "tag": "v1.1.0-build.38",
+  "tag": "v1.1.0-build.39",
   "source_tag": "v1.1.0",
   "versionName": "1.1.0",
   "versionCode": 10,
   "package": "dev.itszain.termuxfilemanager",
   "asset": "Termux-File-Manager-v1.1.0-Android-signed.apk",
-  "size_bytes": 1,
-  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "download_url": "https://github.com/its-zain-dev/TermuxFileManager/releases/download/v1.1.0-build.38/Termux-File-Manager-v1.1.0-Android-signed.apk"
+  "size_bytes": 2444471,
+  "sha256": "11bb7a40949f20a0043e2b41fed612c4b189f8ae2fe0e54011dcdc0f6daa924f",
+  "download_url": "https://github.com/its-zain-dev/TermuxFileManager/releases/download/v1.1.0-build.39/Termux-File-Manager-v1.1.0-Android-signed.apk"
 }
