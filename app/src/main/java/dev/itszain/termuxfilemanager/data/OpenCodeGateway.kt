@@ -83,7 +83,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                 val connection = manager.connection()
                 connectionRef.set(connection)
                 val model = resolveModel(request)
-                val directory = OpenCodeManager.absoluteWorkdir(request.workdir)
+                val directory = if (connection.remote) "" else OpenCodeManager.absoluteWorkdir(request.workdir)
                 val key = request.sessionKey.ifBlank { "adhoc" }
                 var sessionId = manager.sessionFor(key)
                 var fresh = false
@@ -315,7 +315,8 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
         val payload = JSONObject()
             .put("title", title.ifBlank { "Termux File Manager" })
             .put("model", modelJson(model))
-            .put("location", JSONObject().put("directory", directory))
+        // Local OpenCode runs inside Termux home. Remote servers resolve their own working directory.
+        if (directory.isNotBlank()) payload.put("location", JSONObject().put("directory", directory))
         val reply = api.newCall(auth(connection, "/api/session").post(payload.toString().toRequestBody(json)).build()).await()
         val raw = reply.use { response ->
             if (response.code == 401) {
@@ -345,10 +346,14 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
         }
     }
 
-    private fun auth(connection: OpenCodeConnection, path: String): Request.Builder =
-        Request.Builder().url(connection.url + path)
-            .header("Authorization", Credentials.basic("opencode", connection.password))
+    private fun auth(connection: OpenCodeConnection, path: String): Request.Builder {
+        val builder = Request.Builder().url(connection.url + path)
             .header("Accept", "application/json")
+        if (connection.password.isNotBlank()) {
+            builder.header("Authorization", Credentials.basic("opencode", connection.password))
+        }
+        return builder
+    }
 
     private fun failure(response: Response): IOException {
         val status = response.code

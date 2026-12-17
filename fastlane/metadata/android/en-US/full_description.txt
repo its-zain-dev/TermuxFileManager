@@ -14,9 +14,12 @@
 
 <b>Optional AI assistant &amp; local agents</b>
 • Works 100% locally offline for files, editor and terminal; AI is strictly optional.
-• Supports local self-hosted servers (Ollama / llama.cpp on 127.0.0.1) and optional Termux OpenCode integration, as well as user-configured cloud API providers and ChatGPT sign-in.
+• Supports local self-hosted servers (Ollama / llama.cpp on 127.0.0.1), local or remote OpenCode servers (HTTPS or a loopback tunnel), and user-configured cloud API providers plus ChatGPT sign-in.
 • Sixteen guarded assistant tools (including grep_files, surgical edit_file diffs and git_log) with review-before-run approval by default.
 • API keys and local service passwords are encrypted using Android Keystore AES-GCM.
+
+<b>Updates</b>
+• Checks GitHub Releases automatically (at most every 12 hours) or on demand in Settings, downloads the newer signed APK with progress, verifies SHA-256, package and signature, and installs it over the current app while keeping your files and settings.
 
 <b>Setup &amp; Privacy</b>
 Install Termux separately (available on F-Droid or termux.dev), open it once, then follow "Connect to Termux" in TFM. Supports English and Arabic (RTL), five themes plus Material You dynamic colors, and phone/tablet layouts. Contains zero ads, trackers or proprietary SDKs.

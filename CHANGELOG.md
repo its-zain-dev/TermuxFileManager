@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- **Remote OpenCode servers**: The **OpenCode** tab and the **OpenCode** AI provider can now connect to an OpenCode server running on another machine. Configure a server URL and optional password from Settings or the OpenCode tab; the URL is validated (HTTPS required, plain HTTP only for loopback/SSH tunnels), probed before switching, and the password is stored encrypted with Android Keystore. Remote sessions omit the local Termux working directory, and the embedded WebView signs in to the server with HTTP Basic auth.
+- **In-app GitHub updates**: TFM now checks GitHub Releases for newer signed builds (automatically at most every 12 hours, or on demand in Settings), shows release notes, downloads the APK with progress, verifies its SHA-256 checksum, package name, version code and signing certificate match the installed app, then hands it to Android's package installer so the update installs over the previous version while keeping files and settings. If Android requires "Install unknown apps" permission, TFM offers a shortcut to the system setting. Users can skip a version or review releases on GitHub.
+- The release pipeline now records `VersionCode` in release notes so the updater can compare both version name and version code.
+- Incremented app version to `1.1.0` / `versionCode 10`.
+
 ## 1.0.0
 
 - **Complete Design System Overhaul**: Rebuilt theming with 5 curated developer themes (`System`, `Midnight Emerald`, `Obsidian AMOLED`, `Nordic Slate`, `Paper Daylight`), Android 12+ Material You dynamic color toggle, semantic color tokens, adaptive themed monochrome app icon, skeleton shimmer loading, ModalBottomSheets, and live status badges in navigation.

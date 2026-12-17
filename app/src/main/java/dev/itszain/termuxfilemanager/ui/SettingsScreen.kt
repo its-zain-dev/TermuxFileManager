@@ -400,6 +400,10 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        // App updates from GitHub Releases
+        item { SectionTitle(stringResource(R.string.update_title), icon = Icons.Outlined.SystemUpdateAlt) }
+        item { UpdateSettingsCard(graph) }
+
         // About, License & Privacy (F-Droid compliant!)
         item { SectionTitle(stringResource(R.string.about), icon = Icons.Outlined.Info) }
         item {
@@ -538,6 +542,7 @@ private fun OpenCodeSettingsCard(graph: AppGraph, openOpenCode: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var reviewAction by remember { mutableStateOf<String?>(null) }
+    var showRemoteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { if (!status.checked) runCatching { graph.openCode.refresh() } }
     fun run(task: suspend () -> String) {
@@ -550,11 +555,25 @@ private fun OpenCodeSettingsCard(graph: AppGraph, openOpenCode: () -> Unit) {
             finally { busy = false }
         }
     }
+    fun disableRemote() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                graph.openCode.disableRemote()
+                runCatching { graph.openCode.refresh(force = true) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { message = error.message }
+            finally { busy = false }
+        }
+    }
     Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.opencode), style = MaterialTheme.typography.titleSmall)
             Text(
                 when {
+                    status.remote && status.running -> stringResource(R.string.opencode_remote_connected)
+                    status.remote -> stringResource(R.string.opencode_remote_unreachable_short)
                     !status.supported -> errorText(status.supportReason)
                     !status.installed -> stringResource(R.string.opencode_not_installed)
                     !status.compatible -> stringResource(R.string.opencode_unsupported_version)
@@ -563,25 +582,69 @@ private fun OpenCodeSettingsCard(graph: AppGraph, openOpenCode: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (status.remote && status.url.isNotBlank()) {
+                Text(
+                    status.url,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!status.installed) {
-                    OutlinedButton(enabled = !busy && status.supported, onClick = { reviewAction = "install" }) {
-                        Text(stringResource(R.string.opencode_install))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.opencode_remote), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(R.string.opencode_remote_desc_short),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = status.remote,
+                    enabled = !busy,
+                    onCheckedChange = { checked ->
+                        if (checked) showRemoteDialog = true else disableRemote()
+                    }
+                )
+            }
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!status.remote) {
+                    if (!status.installed && status.supported) {
+                        OutlinedButton(enabled = !busy, onClick = { reviewAction = "install" }) {
+                            Text(stringResource(R.string.opencode_install))
+                        }
+                    }
+                    if (status.installed) {
+                        OutlinedButton(enabled = !busy, onClick = { reviewAction = "upgrade" }) { Text(stringResource(R.string.opencode_update)) }
+                        OutlinedButton(onClick = openOpenCode) { Text(stringResource(R.string.opencode_open_ui)) }
+                    }
+                    OutlinedButton(enabled = !busy, onClick = { showRemoteDialog = true }) {
+                        Text(stringResource(R.string.opencode_remote_configure))
+                    }
+                } else {
+                    OutlinedButton(enabled = !busy, onClick = openOpenCode) { Text(stringResource(R.string.opencode_open_ui)) }
+                    OutlinedButton(enabled = !busy, onClick = { showRemoteDialog = true }) {
+                        Text(stringResource(R.string.opencode_remote_configure))
                     }
                 }
-                if (status.installed) {
-                    OutlinedButton(enabled = !busy, onClick = { reviewAction = "upgrade" }) { Text(stringResource(R.string.opencode_update)) }
-                    OutlinedButton(onClick = openOpenCode) { Text(stringResource(R.string.opencode_open_ui)) }
-                }
             }
-            if (status.installed) {
+            if (status.remote || status.installed) {
                 TextButton(onClick = {
-                    val url = status.url.ifBlank { graph.openCode.storedUrl() }
+                    val url = status.url.ifBlank {
+                        if (status.remote) graph.openCode.remoteUrl() else graph.openCode.storedUrl()
+                    }
                     if (url.isNotBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                 }) { Text(stringResource(R.string.opencode_open_browser)) }
             }
         }
+    }
+    if (showRemoteDialog) {
+        OpenCodeRemoteDialog(graph, onDismiss = { showRemoteDialog = false })
     }
     reviewAction?.let { action ->
         val script = if (action == "upgrade") graph.openCode.upgradeCommandPreview() else graph.openCode.installCommandPreview()

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.HttpAuthHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -61,10 +63,14 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var loaded by remember { mutableStateOf(false) }
+    var loadedUrl by remember { mutableStateOf("") }
     var canGoBack by remember { mutableStateOf(false) }
     var pageReady by remember { mutableStateOf(false) }
     var pillExpanded by remember { mutableStateOf(false) }
     var reviewAction by remember { mutableStateOf<String?>(null) }
+    var remoteDialog by remember { mutableStateOf(false) }
+    var webPassword by remember { mutableStateOf("") }
+    var webHost by remember { mutableStateOf("") }
     var pendingFile by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -75,8 +81,12 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
 
     fun external(url: String?): Boolean {
         val uri = url?.let { Uri.parse(it) } ?: return false
-        val host = uri.host.orEmpty()
-        if (host == "127.0.0.1" || host == "localhost" || host.isBlank()) return false
+        val host = uri.host.orEmpty().lowercase().trim('[', ']')
+        val remoteHost = runCatching {
+            Uri.parse(graph.openCode.remoteUrl()).host.orEmpty().lowercase().trim('[', ']')
+        }.getOrDefault("")
+        if (host == "127.0.0.1" || host == "localhost" || host == "::1" || host.isBlank()) return false
+        if (remoteHost.isNotBlank() && host == remoteHost) return false
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
         return true
     }
@@ -118,6 +128,16 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = external(request?.url?.toString())
                 @Deprecated("Deprecated in Java")
                 override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = external(url)
+                override fun onReceivedHttpAuthRequest(view: WebView?, handler: HttpAuthHandler?, host: String?, realm: String?) {
+                    val password = webPassword
+                    val expectedHost = webHost.trim('[', ']')
+                    val actualHost = host.orEmpty().trim('[', ']')
+                    if (handler != null && password.isNotBlank() && actualHost.equals(expectedHost, ignoreCase = true)) {
+                        handler.proceed("opencode", password)
+                    } else {
+                        handler?.cancel()
+                    }
+                }
                 override fun onPageFinished(view: WebView?, url: String?) {
                     canGoBack = view?.canGoBack() == true
                     pageReady = true
@@ -129,7 +149,7 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                     if (request?.isForMainFrame == true) {
                         pageReady = true
-                        message = "opencode_start_failed"
+                        message = if (graph.openCode.isRemoteActive()) "opencode_remote_unreachable" else "opencode_start_failed"
                     }
                 }
             }
@@ -158,8 +178,15 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
                 var failure: Exception? = null
                 for (attempt in 0..1) {
                     try {
-                        val connection = graph.openCode.connection(force = attempt == 1)
-                        target = if (forcePair || !graph.openCode.pairedRecently()) graph.openCode.pairUrl() else connection.url
+                        val remoteActive = graph.openCode.isRemoteActive()
+                        val connection = graph.openCode.connection(force = attempt == 1 || (forcePair && remoteActive))
+                        webPassword = connection.password
+                        webHost = Uri.parse(connection.url).host.orEmpty()
+                        target = when {
+                            connection.remote -> connection.url
+                            forcePair || !graph.openCode.pairedRecently() -> graph.openCode.pairUrl()
+                            else -> connection.url
+                        }
                         break
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -209,8 +236,17 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
             catch (error: Exception) { message = error.message }
         }
     }
-    LaunchedEffect(status.installed, status.compatible) {
-        if (status.installed && status.compatible && !loaded) {
+    LaunchedEffect(status.installed, status.compatible, status.remote, status.running, status.url) {
+        if (status.remote) {
+            if (!status.running) {
+                loadedUrl = ""
+                return@LaunchedEffect
+            }
+            if (status.url.isNotBlank() && status.url != loadedUrl) {
+                loadedUrl = status.url
+                connect()
+            }
+        } else if (status.installed && status.compatible && !loaded) {
             loaded = true
             connect()
         }
@@ -218,22 +254,11 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
 
     BackHandler(enabled = canGoBack) { web.goBack() }
 
+    val webReady = if (status.remote) status.running else status.checked && status.supported && status.installed && status.compatible
+
     Box(Modifier.fillMaxSize().statusBarsPadding()) {
         when {
-            !status.supported -> Column(Modifier.fillMaxSize().padding(16.dp)) {
-                TextButton(onClick = onExitFullscreen) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.files)) }
-                EmptyPane(stringResource(R.string.opencode), supportText(status.supportReason), Icons.Outlined.Extension)
-            }
-            !status.checked -> LoadingPane(stringResource(R.string.opencode_checking))
-            !status.installed || !status.compatible -> OpenCodeSetup(
-                status = status,
-                busy = busy,
-                onBack = onExitFullscreen,
-                install = { reviewAction = "install" },
-                upgrade = { reviewAction = "upgrade" },
-                recheck = { scope.launch { runCatching { graph.openCode.refresh(force = true) } } }
-            )
-            else -> {
+            webReady -> {
                 AndroidView(factory = { web }, modifier = Modifier.fillMaxSize())
                 if (!pageReady) LoadingOverlay()
                 // Unobtrusive collapsible navigation & service control pill
@@ -257,7 +282,7 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
                             }
                             IconButton(onClick = {
                                 pillExpanded = false
-                                val u = status.url.ifBlank { graph.openCode.storedUrl() }
+                                val u = status.url.ifBlank { if (status.remote) graph.openCode.remoteUrl() else graph.openCode.storedUrl() }
                                 if (u.isNotBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) }
                             }, modifier = Modifier.size(34.dp)) {
                                 Icon(Icons.Outlined.OpenInBrowser, stringResource(R.string.opencode_open_browser), Modifier.size(18.dp))
@@ -269,7 +294,55 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
                     }
                 }
             }
+            status.remote && !status.checked -> LoadingPane(stringResource(R.string.opencode_checking))
+            status.remote -> OpenCodeRemoteOffline(
+                url = status.url.ifBlank { graph.openCode.remoteUrl() },
+                busy = busy,
+                onBack = onExitFullscreen,
+                onRetry = { scope.launch { runCatching { graph.openCode.refresh(force = true) } } },
+                onConfigure = { remoteDialog = true },
+                onDisable = {
+                    graph.openCode.disableRemote()
+                    loaded = false
+                    loadedUrl = ""
+                    pageReady = false
+                    scope.launch { runCatching { graph.openCode.refresh(force = true) } }
+                }
+            )
+            !status.supported -> Column(Modifier.fillMaxSize().padding(16.dp)) {
+                TextButton(onClick = onExitFullscreen) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.files)) }
+                EmptyPane(stringResource(R.string.opencode), supportText(status.supportReason), Icons.Outlined.Extension) {
+                    Button(enabled = !busy, onClick = { remoteDialog = true }) {
+                        Icon(Icons.Outlined.Cloud, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.opencode_remote_configure))
+                    }
+                }
+            }
+            !status.checked -> LoadingPane(stringResource(R.string.opencode_checking))
+            !status.installed || !status.compatible -> OpenCodeSetup(
+                status = status,
+                busy = busy,
+                onBack = onExitFullscreen,
+                install = { reviewAction = "install" },
+                upgrade = { reviewAction = "upgrade" },
+                onRemote = { remoteDialog = true },
+                recheck = { scope.launch { runCatching { graph.openCode.refresh(force = true) } } }
+            )
         }
+    }
+
+    if (remoteDialog) {
+        OpenCodeRemoteDialog(
+            graph = graph,
+            onDismiss = { remoteDialog = false },
+            onConnected = {
+                loaded = false
+                loadedUrl = ""
+                pageReady = false
+                connect()
+            }
+        )
     }
 
     // Transparent F-Droid-compliant review dialog showing the exact third-party apt command
@@ -342,6 +415,7 @@ private fun OpenCodeSetup(
     onBack: () -> Unit,
     install: () -> Unit,
     upgrade: () -> Unit,
+    onRemote: () -> Unit,
     recheck: () -> Unit
 ) {
     Column(
@@ -382,6 +456,55 @@ private fun OpenCodeSetup(
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(stringResource(R.string.opencode_installing), textAlign = TextAlign.Center)
         }
+        OutlinedButton(enabled = !busy, onClick = onRemote, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Icon(Icons.Outlined.Cloud, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.opencode_remote_configure))
+        }
         Text(stringResource(R.string.opencode_install_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun OpenCodeRemoteOffline(
+    url: String,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onConfigure: () -> Unit,
+    onDisable: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.files))
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onRetry, enabled = !busy) { Icon(Icons.Outlined.Refresh, stringResource(R.string.refresh)) }
+        }
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+            Icon(Icons.Outlined.CloudOff, null, Modifier.padding(18.dp).size(34.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(stringResource(R.string.opencode_remote_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        if (url.isNotBlank()) {
+            Text(url, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center)
+        }
+        Text(stringResource(R.string.opencode_remote_unreachable), textAlign = TextAlign.Center)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        Button(enabled = !busy, onClick = onConfigure, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Icon(Icons.Outlined.Cloud, null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.opencode_remote_configure))
+        }
+        OutlinedButton(enabled = !busy, onClick = onRetry, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+            Text(stringResource(R.string.retry))
+        }
+        TextButton(enabled = !busy, onClick = onDisable) { Text(stringResource(R.string.opencode_remote_disable)) }
     }
 }

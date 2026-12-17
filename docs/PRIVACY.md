@@ -1,8 +1,8 @@
 # Privacy Policy — Termux File Manager
 
-**Effective date:** 11 December 2026
-**Applies to:** `dev.itszain.termuxfilemanager` (Termux File Manager), version 1.0.0
-(versionCode 9), and the corresponding open-source repository.
+**Effective date:** 17 December 2026
+**Applies to:** `dev.itszain.termuxfilemanager` (Termux File Manager), version 1.1.0
+(versionCode 10), and the corresponding open-source repository.
 
 Termux File Manager (TFM) is a local-first Android file manager and developer workspace for Termux.
 The developer operates no backend service and does not receive your files, terminal output, prompts,
@@ -39,6 +39,15 @@ local diagnostics work completely offline.
 - **Local loopback AI (Ollama / llama.cpp / OpenCode):** when configured against `127.0.0.1` or
   `localhost`, requests stay on the device's loopback interface. Cleartext HTTP is permitted only for
   those loopback hosts; all remote hosts must use HTTPS.
+- **Optional remote OpenCode server:** if you configure a remote OpenCode server URL (over HTTPS, or
+  plain HTTP only on loopback/an SSH tunnel), TFM sends your prompts, attached files and OpenCode web
+  UI traffic directly to that server. The server address and optional password are stored on your
+  device (the password encrypted via Android Keystore). The developer does not operate or receive
+  traffic from that server.
+- **Optional GitHub update checks:** TFM periodically requests the public GitHub Releases API for
+  this repository to compare the latest release version with the installed app. A newer APK is
+  downloaded from GitHub Releases only after you start the update; the download is verified against
+  its SHA-256 checksum and signing certificate before Android installs it over the app.
 - **Optional cloud AI providers:** when you explicitly send a prompt, TFM transmits the prompt,
   the necessary conversation history, and any images or tool results you explicitly attach to the
   HTTPS endpoint of the provider you configured. Providers may include Gemini, Anthropic, OpenAI,
@@ -60,6 +69,7 @@ sell or share data.
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Keep long-running workspace tasks (downloads, installs, AI requests) alive and visible. |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | User-initiated screen capture, used only to attach a screenshot to a message. |
 | `POST_NOTIFICATIONS` | Show foreground-task and screen-capture notifications on Android 13+. |
+| `REQUEST_INSTALL_PACKAGES` | Install a downloaded, checksum- and signature-verified GitHub update over this app when you start an update (Android 8+ "Install unknown apps" permission). |
 
 TFM does not request location, contacts, SMS, call logs, camera, microphone, or broad shared-storage
 permissions. Shared storage is accessed through Termux after you run `termux-setup-storage`.

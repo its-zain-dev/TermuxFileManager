@@ -1,6 +1,6 @@
 # F-Droid Submission & Patch Compliance Guide — Termux File Manager
 
-## Verified Source & Build Compliance (v1.0.0 / versionCode 9)
+## Verified Source & Build Compliance (v1.1.0 / versionCode 10)
 
 - **Source Repository:** https://github.com/its-zain-dev/TermuxFileManager
 - **Application ID:** `dev.itszain.termuxfilemanager`
@@ -15,7 +15,9 @@
 - **Security & Network Transparency:**
   - `android:usesCleartextTraffic="false"` and `android:allowBackup="false"`.
   - `network_security_config.xml` permits cleartext HTTP **only** for `127.0.0.1` and `localhost` (used by optional local Ollama / llama.cpp and local OpenCode services). All remote endpoints strictly enforce HTTPS.
-  - All API keys, OAuth tokens, and local OpenCode service passwords are encrypted using Android Keystore AES-GCM (`AiSecureStore`).
+  - All API keys, OAuth tokens, and local/remote OpenCode service passwords are encrypted using Android Keystore AES-GCM (`AiSecureStore`).
+  - Remote OpenCode URLs must use HTTPS; cleartext HTTP is only permitted for loopback/SSH tunnel hosts. Remote WebView authentication uses HTTP Basic auth on the configured host.
+  - The optional GitHub updater downloads releases only from the project's GitHub Releases, verifies the SHA-256 checksum, package name, higher version code and installed signing certificate before invoking Android's `PackageInstaller`; `REQUEST_INSTALL_PACKAGES` is declared for this user-initiated self-update flow.
   - Optional third-party OpenCode Termux repository setup (`bd-loser/opencode-bionic`) is never executed silently — users must review the exact shell command and repository URL first, and can copy/run it manually or skip it entirely.
 - **AntiFeatures Disclosure:**
   - `NonFreeNet`: Optional cloud AI providers (Gemini, Claude, OpenAI, ChatGPT OAuth, etc.). Core file manager, editor, terminal, tools, and local loopback Ollama/llama.cpp work 100% locally.
@@ -27,7 +29,7 @@
 - `fdroid/dev.itszain.termuxfilemanager.yml` — Ready-to-submit `fdroiddata` recipe.
 - `docs/FDROID_RFP.md` — Ready-to-file GitLab RFP template.
 - `docs/PRIVACY.md` — Privacy and network behavior documentation.
-- `fastlane/metadata/android/en-US/` and `ar/` — Titles, short/full descriptions, icons (`512×512`), feature graphics (`1024×500`), and changelogs for versionCodes `6`, `7`, `8`, and `9`.
+- `fastlane/metadata/android/en-US/` and `ar/` — Titles, short/full descriptions, icons (`512×512`), feature graphics (`1024×500`), and changelogs for versionCodes `6`, `7`, `8`, `9`, and `10`.
 - `scripts/check_fdroid.py` — Automated compliance verifier executed in GitHub Actions CI (pre-build source checks + post-build Release APK binary inspection).
 
 ## Automated Verification Commands
@@ -42,7 +44,7 @@ python3 scripts/check_fdroid.py --apk app/build/outputs/apk/release/app-release-
 
 ## Remaining Manual Step Before Opening the `fdroiddata` MR
 
-1. Keep the annotated tag `v1.0.0` on the release commit; the recipe references it and the tag must not move.
+1. Keep the tag `v1.1.0` on the release commit; the recipe references it and the tag must not move.
 2. The seven current v1.0.0 screenshots are in `fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg`–`7.jpg`; replace them if the UI changes.
 3. Submit `fdroid/dev.itszain.termuxfilemanager.yml` as a merge request to `https://gitlab.com/fdroid/fdroiddata` (or file an RFP at `https://gitlab.com/fdroid/rfp/-/issues/new` using `docs/FDROID_RFP.md`).
 

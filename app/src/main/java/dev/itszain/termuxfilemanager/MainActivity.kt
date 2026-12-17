@@ -94,6 +94,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                 }
             }
             Surface(Modifier.fillMaxSize()) {
+                UpdateDialogHost(graph)
                 if (!ready) {
                     Column(
                         Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),

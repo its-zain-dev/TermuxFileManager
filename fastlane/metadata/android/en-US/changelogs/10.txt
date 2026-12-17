@@ -1,0 +1,1 @@
+Version 1.1.0: Use OpenCode on a remote server (HTTPS or a localhost tunnel) for the full OpenCode tab and the AI assistant. Added in-app GitHub update checks with one-tap download, SHA-256 and signature verification, and installation over the previous app while keeping files and settings.

@@ -23,12 +23,20 @@ def app_version(build_file: Path) -> str:
     return matches[0]
 
 
+def app_version_code(build_file: Path) -> str:
+    source = build_file.read_text(encoding='utf-8')
+    matches = re.findall(r"^\s*versionCode\s+(\d+)\s*$", source, re.MULTILINE)
+    if len(matches) != 1:
+        raise ValueError('Expected one numeric versionCode in app/build.gradle')
+    return matches[0]
+
+
 def version_changes(changelog: str, version: str) -> str:
     match = re.search(rf'^##\s+v?{re.escape(version)}\s*\n(?P<changes>.*?)(?=^##\s|\Z)', changelog, re.MULTILINE | re.DOTALL)
     return match.group('changes').strip() if match else 'See the [complete changelog](' + REPO_URL + '/blob/main/CHANGELOG.md).'
 
 
-def make_notes(version: str, changes: str, mode: str, apk_name: str, sha: str, run: int, commit: str) -> str:
+def make_notes(version: str, version_code: str, changes: str, mode: str, apk_name: str, sha: str, run: int, commit: str) -> str:
     if mode != 'persistent':
         raise ValueError('Publishing temporary-signed releases is forbidden')
     banner = ('**Signed with the configured persistent release key.** '
@@ -39,7 +47,7 @@ def make_notes(version: str, changes: str, mode: str, apk_name: str, sha: str, r
 
 **Download:** Expand **Assets** below and select `{apk_name}`. This is a **signed Release APK**, not a Debug build. Verify the APK using the matching `.sha256` file.
 
-- **Version:** {version} · **Build:** #{run}
+- **Version:** {version} · **VersionCode:** {version_code} · **Build:** #{run}
 - **Android compatibility:** Android 6.0+ (API 23+); a current Termux installation requires Android 7.0+ for its backend
 - **Installation:** Download the APK, allow installation from your chosen browser/file manager if Android asks, and open TFM
 - **Package:** `dev.itszain.termuxfilemanager`
@@ -83,6 +91,7 @@ def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Pat
     if not apk.is_file() or apk.stat().st_size == 0:
         raise FileNotFoundError(f'Signed APK is missing or empty: {apk}')
     version = app_version(root / 'app/build.gradle')
+    version_code = app_version_code(root / 'app/build.gradle')
     changes = version_changes((root / 'CHANGELOG.md').read_text(encoding='utf-8'), version)
     target.mkdir(parents=True, exist_ok=True)
     suffix = 'signed'
@@ -94,7 +103,7 @@ def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Pat
     check = target / (name + '.sha256')
     check.write_text(f'{digest}  {name}\n', encoding='utf-8')
     notes = target / 'release-notes.md'
-    notes.write_text(make_notes(version, changes, mode, name, digest, run, commit), encoding='utf-8')
+    notes.write_text(make_notes(version, version_code, changes, mode, name, digest, run, commit), encoding='utf-8')
     return {'apk': str(dest.resolve()), 'checksum': str(check.resolve()), 'notes': str(notes.resolve()),
             'version': version, 'release_name': f'Termux File Manager v{version} | Android APK | Build #{run}'}
 

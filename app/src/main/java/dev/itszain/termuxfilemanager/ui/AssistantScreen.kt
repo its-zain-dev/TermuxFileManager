@@ -195,6 +195,8 @@ fun AssistantScreen(
                         Text(stringResource(R.string.opencode), style = MaterialTheme.typography.titleSmall)
                         Text(
                             when {
+                                openCodeStatus.remote && openCodeStatus.running -> stringResource(R.string.opencode_remote_connected)
+                                openCodeStatus.remote -> stringResource(R.string.opencode_remote_unreachable_short)
                                 !openCodeStatus.supported -> stringResource(R.string.opencode_not_supported)
                                 !ready -> stringResource(R.string.opencode_install_short)
                                 else -> stringResource(R.string.opencode_ready)

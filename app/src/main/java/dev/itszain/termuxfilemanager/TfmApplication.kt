@@ -22,6 +22,7 @@ class AppGraph(val context: Context) {
     val chatGpt = ChatGptAuth(context, scope) { agent.stopAll() }
     val openCode = OpenCodeManager(context, commands)
     val ai = ProviderGateway(context, openCode = OpenCodeGateway(context, openCode))
+    val updates = UpdateManager(context)
     val agent by lazy { AgentController(this) }
     val ready = MutableStateFlow(false)
     val startupError = MutableStateFlow<String?>(null)
@@ -35,6 +36,7 @@ class AppGraph(val context: Context) {
                 dao.pruneFileResults()
                 if (dao.allSessions().isEmpty()) dao.saveSession(SessionRecord("default", "Termux", "~/"))
                 ready.value = true
+                updates.autoCheck()
             } catch (error: Exception) { startupError.value = error.message ?: "migration_failed" }
         }
     }

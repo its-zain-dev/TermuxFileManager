@@ -12,7 +12,7 @@ Every successful main-branch build publishes a **permanently signed Release APK*
 
 - **All published APKs are permanently signed.** GitHub Actions requires all four `TFM_RELEASE_*` secrets to exist and verifies the APK signature before publication.
 - **No temporary preview keys.** If Secrets are missing or incorrect, the build fails rather than publishing an APK that cannot be updated.
-- **Android updates:** A newly signed APK updates existing installations only when they share the exact same signing key. Old unsigned builds can't be installed normally. Back up data before uninstalling an app signed with a different key.
+- **Android updates:** A newly signed APK updates existing installations only when they share the exact same signing key. In-app **Settings → App update** checks GitHub Releases, downloads the newer signed APK, verifies its SHA-256 checksum and signing certificate, and installs it over the previous version while keeping files and settings. Old unsigned builds can't be installed normally. Back up data before uninstalling an app signed with a different key.
 - **Private provisioning:** The maintainer receives a **passphrase-encrypted** RSA-3072 signing bundle, created once off-device. Run `python3 tfm-release-secure/apply_and_push.py --repo ~/TermuxFileManager` to decrypt/import the same key to the ignored `.signing/` directory and upload the four secrets privately using `gh secret set -f -`. No Java installation is needed on Termux; Java is only installed on the GitHub Actions runner. Never commit or publicly share the encrypted bundle or the passphrase.
 - **Backups:** Keep a secure, encrypted offline copy of the complete `.signing/` directory. GitHub Secrets cannot return a previously stored signing key.
 
@@ -28,7 +28,7 @@ To validate the checksum, place the APK and its `.sha256` file in one directory 
 
 ## What is included
 
-File manager, search, copying/moving/deleting files, favorites, code editor, Termux terminal integration, developer package tools, AI coding assistant with configurable model providers **and an optional local OpenCode agent (assistant provider plus the full OpenCode web UI in a dedicated tab)**, and light/dark/AMOLED themes.
+File manager, search, copying/moving/deleting files, favorites, code editor, Termux terminal integration, developer package tools, AI coding assistant with configurable model providers **and an optional local or remote OpenCode agent (assistant provider plus the full OpenCode web UI in a dedicated tab)**, in-app GitHub update detection with verified over-the-air self-updates, and light/dark/AMOLED themes.
 
 **More:** [README](../README.md) · [Changelog](../CHANGELOG.md) · [Arabic guide](../دليل-الاستخدام-عربي.md) · [Android GitHub Actions](https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml)
 

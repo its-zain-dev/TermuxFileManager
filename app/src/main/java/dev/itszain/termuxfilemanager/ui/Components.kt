@@ -116,6 +116,22 @@ fun errorText(code: String): String {
         "opencode_run_interrupted" -> R.string.opencode_run_interrupted
         "opencode_permission_rejected" -> R.string.opencode_permission_rejected
         "opencode_no_text" -> R.string.opencode_no_text
+        "opencode_remote_connected" -> R.string.opencode_remote_connected
+        "opencode_remote_unreachable" -> R.string.opencode_remote_unreachable
+        "opencode_remote_invalid_url" -> R.string.opencode_remote_invalid_url
+        "opencode_remote_insecure" -> R.string.opencode_remote_insecure
+        "opencode_remote_not_configured" -> R.string.opencode_remote_not_configured
+        "opencode_remote_storage_failed" -> R.string.opencode_remote_storage_failed
+        "update_check_failed" -> R.string.update_check_failed
+        "update_download_failed" -> R.string.update_download_failed
+        "update_no_release" -> R.string.update_no_release
+        "update_invalid_apk" -> R.string.update_invalid_apk
+        "update_signature_mismatch" -> R.string.update_signature_mismatch
+        "update_not_newer" -> R.string.update_not_newer
+        "update_checksum_mismatch" -> R.string.update_checksum_mismatch
+        "update_checksum_missing" -> R.string.update_checksum_missing
+        "update_install_failed" -> R.string.update_install_failed
+        "update_installed" -> R.string.update_installed
         else -> 0
     }
     return if (id == 0) {

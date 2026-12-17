@@ -31,7 +31,7 @@
 
 </div>
 
-> **Termux File Manager (TFM)** is a native, open-source Android file manager and developer workspace built for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, manage developer tools, and collaborate with local or cloud AI coding assistants — all without root. **Version 1.0.0** delivers a complete UI and feature overhaul: multi-tab browsing, full-text `grep` content search, image viewer, archive inspector/creator/extractor (Zip-Slip protected), checksums, disk usage analyzer, visual `chmod` matrix, syntax-highlighted code editor with find & replace + symbol bar + Markdown preview + large-file viewer, ANSI terminal with snippets & history, local **Ollama / llama.cpp** support, encrypted OpenCode integration, and F-Droid reproducible-build hardening.
+> **Termux File Manager (TFM)** is a native, open-source Android file manager and developer workspace built for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, manage developer tools, and collaborate with local or cloud AI coding assistants — all without root. **Version 1.1.0** adds **remote OpenCode servers** (connect the OpenCode tab and AI provider to OpenCode on another machine over HTTPS or a loopback tunnel) and **in-app GitHub updates** (check for newer signed releases, verify SHA-256 and signature, and install over the previous app while keeping files and settings), on top of the v1.0.0 UI overhaul: multi-tab browsing, full-text `grep` content search, image viewer, archive inspector/creator/extractor, checksums, disk usage analyzer, syntax-highlighted editor, ANSI terminal, local **Ollama / llama.cpp** support, encrypted OpenCode integration, and F-Droid reproducible-build hardening.
 
 ---
 
@@ -81,8 +81,8 @@
   <tr>
     <td colspan="2" valign="top">
       <img src="docs/assets/icon-terminal.svg" alt="OpenCode" width="30" />
-      <h3>Local OpenCode agent</h3>
-      The official OpenCode agent runs entirely inside Termux. A dedicated <strong>OpenCode</strong> tab embeds the official web UI in the app with its native sessions, tools and model catalog, while the AI assistant can talk to the same local service through its HTTP/SSE API. Installation from the signed Bionic apt package is optional, verified first, and requires Android 10+ on an arm64 device.
+      <h3>Local and remote OpenCode agent</h3>
+      The official OpenCode agent can run inside Termux or on another machine. A dedicated <strong>OpenCode</strong> tab embeds the official web UI in the app with its native sessions, tools and model catalog, while the AI assistant can talk to the same service through its HTTP/SSE API. Remote servers are configured by URL and optional password (stored encrypted); HTTPS is required, with plain HTTP limited to loopback/SSH tunnels. Local installation from the signed Bionic apt package is optional, verified first, and requires Android 10+ on an arm64 device.
     </td>
   </tr>
 </table>
@@ -170,14 +170,15 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 | Storage | Managed through Termux and Android permissions |
 | AI models | Optional; account, API key, provider availability and usage limits vary |
 | Local OpenCode (optional) | Android 10+ (API 29+) on an arm64 (aarch64) device; installed from the in-app OpenCode tab |
-| Updates | Must be signed with the **same permanent key** as your installed version |
+| Remote OpenCode (optional) | Any device running TFM; OpenCode runs on another machine and is reached over HTTPS (or a loopback SSH tunnel) |
+| Updates | Must be signed with the **same permanent key** as your installed version; Settings → App update checks GitHub Releases, verifies SHA-256 and signature, and installs over the previous app |
 
 ### Install on Android
 
 <img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
 1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
-2. Download the file named like `Termux-File-Manager-v1.0.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
+2. Download the file named like `Termux-File-Manager-v1.1.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
 3. Open the downloaded APK with Android's package installer. If Android blocks installation, allow **Install unknown apps** for the browser or file manager you are using. Revoke this permission afterward if desired.
 4. Open Termux File Manager. If Termux is not installed, install it separately from an official source via [termux.dev](https://termux.dev/) and open Termux once.
 5. In TFM, choose **Connect to Termux** and grant the Android permission to **Run commands in Termux environment**. Copy and run the setup command shown by TFM inside Termux; it configures external app access and required tools.
@@ -191,14 +192,16 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 In a terminal with `sha256sum`, keep the APK and its matching checksum file in the same folder and run:
 
 ```sh
-sha256sum -c Termux-File-Manager-v1.0.0-Android-signed.apk.sha256
+sha256sum -c Termux-File-Manager-v1.1.0-Android-signed.apk.sha256
 ```
 
-Replace `v1.0.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
+Replace `v1.1.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
 
 ### Updating an existing installation
 
-Install a newer signed APK over your existing app **only when both use the same signing certificate**. The current release pipeline requires a permanent RSA-3072 signing identity in private GitHub Actions Secrets. Older unsigned APKs are not normally installable. Builds signed with a different key cannot update each other; back up application data before uninstalling a differently signed version. See [release and signing notes](docs/RELEASES.md).
+**In-app updates:** Open **Settings → App update** and tap **Check now** (TFM also checks GitHub Releases automatically at most once every 12 hours when it starts). When a newer signed release is available, review its notes and choose **Download & install**. The APK is downloaded with progress, verified against the release SHA-256 and the installed app's signing certificate, then handed to Android's package installer so it installs over the previous version while keeping your files, chats, providers and settings. If Android asks, allow **Install unknown apps** for Termux File Manager and return to the update prompt. You can skip a specific version or open the GitHub release instead.
+
+Install a newer signed APK manually over your existing app **only when both use the same signing certificate**. The current release pipeline requires a permanent RSA-3072 signing identity in private GitHub Actions Secrets. Older unsigned APKs are not normally installable. Builds signed with a different key (including F-Droid builds) cannot update each other; back up application data before uninstalling a differently signed version. See [release and signing notes](docs/RELEASES.md).
 
 ---
 
@@ -219,7 +222,7 @@ The assistant can inspect projects, list and read files, search code, propose gu
 <details>
 <summary><strong>Supported AI services and authentication</strong></summary>
 
-TFM supports configurable provider integrations for **OpenAI/ChatGPT, Google Gemini, Anthropic, OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI and Together AI**, plus a **local OpenCode** service running inside Termux. You can select an editable model identifier and HTTPS endpoint with your own supported API credentials.
+TFM supports configurable provider integrations for **OpenAI/ChatGPT, Google Gemini, Anthropic, OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI and Together AI**, plus **OpenCode** running locally inside Termux or on a remote server. You can select an editable model identifier and HTTPS endpoint with your own supported API credentials.
 
 Where available in the app, **Continue with ChatGPT** uses a browser-based account sign-in/consent flow with PKCE. Authentication tokens are stored with Android Keystore-backed protection. ChatGPT plan access, availability, model catalogs, supported OAuth capabilities and usage limits depend on the signed-in account and service policies. ChatGPT subscription benefits are not interchangeable with separately billed API credits.
 
@@ -233,6 +236,8 @@ Provider requests transmit the conversation and any explicitly attached files/im
 TFM can use **OpenCode** in Termux as both an AI provider in the assistant and a dedicated full-UI tab. OpenCode requires the signed **bd-loser/opencode-bionic** apt package because the upstream glibc builds do not run natively in Termux; the in-app setup checks for a dpkg-owned installation before installing or replacing anything, and it requires **Android 10 or newer on an arm64 device**.
 
 The assistant talks to the local OpenCode HTTP/SSE API, so OpenCode keeps its own sessions, streaming, tools, permissions and model selection. The **OpenCode** tab embeds the official web UI and pairs with `opencode service` through a one-time sign-in link. Cleartext traffic is permitted only for loopback (`127.0.0.1` and `localhost`). With automatic execution enabled, tool permission prompts are approved once; otherwise they are rejected in the assistant and can be approved in the full OpenCode tab.
+
+**Remote OpenCode server:** toggle **Remote server** in Settings → AI provider → OpenCode (or choose **Configure remote server** from the OpenCode tab) and enter the server URL and optional password. On the server start OpenCode with `opencode serve --hostname 0.0.0.0 --port 4096` (optionally set `OPENCODE_SERVER_PASSWORD` to require HTTP Basic authentication with username `opencode`). Serve it over HTTPS with a reverse proxy or Tailscale, or use an SSH tunnel to `localhost` for plain HTTP. TFM probes `GET /api/model/default` before switching, lists models from `GET /api/model`, omits the local Termux directory when creating remote sessions, and signs in the embedded WebView automatically. The password is stored encrypted with Android Keystore; disabling remote mode wipes it.
 
 </details>
 
@@ -257,6 +262,8 @@ Existing Termux workspace files, including `~/.TFM-setting/Memory.md`, `instruct
 | **Shared folders not accessible** | Run `termux-setup-storage` in Termux and approve Android storage permission. Android private app folders remain restricted. |
 | **AI authentication or rate limit error** | Check selected provider, endpoint, API key or sign-in state, model availability, account quotas and provider error output. |
 | **OpenCode fails to start or pair** | Confirm the device is Android 10+ on arm64 and Termux is connected. Use **Restart** in the OpenCode tab, then **Reconnect** to create a new one-time sign-in link. Installation may take several minutes. |
+| **Remote OpenCode server is unreachable** | Confirm the URL uses HTTPS (plain HTTP is only allowed for `127.0.0.1`/`localhost` tunnels), the password matches `OPENCODE_SERVER_PASSWORD`, `opencode serve` is running, and the server is reachable from this device. Reconfigure or disable remote mode from the OpenCode tab. |
+| **In-app update won't install** | Confirm the download came from this repository's GitHub Releases, allow **Install unknown apps** for Termux File Manager when prompted, and check that the existing app was installed from a GitHub release signed with the same key. F-Droid builds use a different signature and cannot be updated by the GitHub APK. |
 | **Terminal command still running** | Review the session's command status. Stopping the assistant does not guarantee cancellation of an already dispatched Termux process. |
 | **Release isn't available** | Look at [GitHub Actions](https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml); publication requires a successful signed release build. |
 

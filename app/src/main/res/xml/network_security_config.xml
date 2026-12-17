@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- OpenCode serves its web UI and local API on loopback only. Everything else stays HTTPS-only. -->
+<!-- OpenCode serves its web UI and local API on loopback; remote OpenCode servers must use HTTPS.
+     Plain HTTP stays limited to loopback (local service or an SSH/tunnel endpoint). -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
