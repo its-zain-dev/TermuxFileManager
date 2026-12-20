@@ -173,7 +173,7 @@ public final class AiApiClient {
                 .put("max_tokens", Math.max(128, Math.min(8192, maxTokens)))
                 .put("temperature", 0.35);
         JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "system").put("content", systemPrompt(context)));
+        messages.put(new JSONObject().put("role", "system").put("content", systemPrompt(context, nativeTools != null && !nativeTools.isEmpty())));
         for (int i = 0; i < history.length(); i++) {
             JSONObject m = history.optJSONObject(i);
             if (m == null) continue;
