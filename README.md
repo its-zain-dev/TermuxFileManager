@@ -11,6 +11,8 @@
 <p>
   <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><strong>Download Android APK</strong></a>
   &nbsp; | &nbsp;
+  <a href="https://its-zain-dev.github.io/TermuxFileManager/"><strong>Website</strong></a>
+  &nbsp; | &nbsp;
   <a href="#install-on-android">Installation</a>
   &nbsp; | &nbsp;
   <a href="#screenshots">Screenshots</a>
@@ -292,6 +294,7 @@ The project uses the Gradle 8.9 wrapper, Room, DataStore, OkHttp, and a Termux J
 
 | Resource | Link |
 | :--- | :--- |
+| Project website (features, screenshots, install guide) | [its-zain-dev.github.io/TermuxFileManager](https://its-zain-dev.github.io/TermuxFileManager/) |
 | Latest signed APK and release notes | [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) |
 | All builds and previous releases | [Release history](https://github.com/its-zain-dev/TermuxFileManager/releases) |
 | Installation and signing information | [Release guide](docs/RELEASES.md) |
