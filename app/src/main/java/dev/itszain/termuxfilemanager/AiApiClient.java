@@ -235,7 +235,7 @@ public final class AiApiClient {
 
     private static JSONObject geminiBody(Context context, String model, JSONArray history, String image, int maxTokens, Set<String> nativeTools) throws Exception {
         JSONObject body = new JSONObject()
-                .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", systemPrompt(context)))));
+                .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", systemPrompt(context, nativeTools != null && !nativeTools.isEmpty())))));
         JSONArray contents = new JSONArray();
         for (int i = 0; i < history.length(); i++) {
             JSONObject m = history.optJSONObject(i);
