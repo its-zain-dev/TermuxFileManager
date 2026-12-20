@@ -168,11 +168,9 @@ class AgentController(
                         val fallbackProvider = preferences.getString("fallback_provider", "").orEmpty()
                         val fallbackModel = preferences.getString("fallback_model", "").orEmpty()
                         val fallbackEnabled = preferences.getBoolean("fallback_enabled", false)
-                        val blockedFallbackErrors = setOf("rate_limit", "missing_key", "https_required", "opencode_unavailable")
                         val fallbackAllowed = fallbackEnabled && !fallbackUsed &&
                             fallbackProvider.isNotBlank() &&
                             AiProvider.all().any { it.id == fallbackProvider } &&
-                            error.message !in blockedFallbackErrors &&
                             (fallbackProvider == "opencode" || fallbackModel.isNotBlank())
                         if (fallbackAllowed) {
                             val selectedFallbackModel = fallbackModel.ifBlank {
