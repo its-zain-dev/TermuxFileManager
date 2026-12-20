@@ -56,6 +56,7 @@ class OpenCodeConsoleAuthTest {
         scope = scope,
         client = OkHttpClient(),
         server = server.url("/console").toString().trimEnd('/'),
+        mainDispatcher = Dispatchers.Unconfined,
         openVerification = opened,
         wait = { delay(1) },
         readStoredCredential = { storedCredential },
