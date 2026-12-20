@@ -149,4 +149,44 @@ class ProviderGatewayTest {
         assertTrue(body.getString("instructions").contains("Never print tfm_action"))
     }
 
+
+    @Test fun geminiNativeFunctionCallIsDecodedAndSentWithGoogleSchema() = runBlocking {
+        AiSecureStore.settings(context).edit().putInt("rate_gap_seconds", 0).commit()
+        server.enqueue(
+            MockResponse().setHeader("Content-Type", "text/event-stream")
+                .setBody("""data: {"candidates":[{"content":{"parts":[{"functionCall":{"name":"app_info","args":{}}}]},"finishReason":"STOP"}]}
+
+""")
+        )
+        val events = gateway("gemini", "/v1/models/{model}:generateContent")
+            .stream(AiRequest("gemini", listOf("user" to "Inspect your configured model"), nativeTools = setOf("app_info", "read_file")))
+            .toList()
+        assertEquals("app_info", events.filterIsInstance<AiEvent.ToolCall>().single().name)
+        assertEquals("", (events.last() as AiEvent.Complete).value)
+        val request = server.takeRequest()
+        val body = JSONObject(request.body.readUtf8())
+        val declarations = body.getJSONArray("tools").getJSONObject(0).getJSONArray("functionDeclarations")
+        assertEquals(2, declarations.length())
+        assertFalse(declarations.getJSONObject(0).has("parameters"))
+        val instructions = body.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0).getString("text")
+        assertTrue(instructions.contains("provided termux namespace functions"))
+    }
+
+    @Test fun malformedGeminiFunctionCallReturnsAnActionableDiagnostic() = runBlocking {
+        server.enqueue(
+            MockResponse().setHeader("Content-Type", "text/event-stream")
+                .setBody("""data: {"candidates":[{"content":{"parts":[]},"finishReason":"MALFORMED_FUNCTION_CALL"}]}
+
+""")
+        )
+        try {
+            gateway("gemini", "/v1/models/{model}:generateContent")
+                .stream(AiRequest("gemini", listOf("user" to "Use a tool"), nativeTools = setOf("app_info"))).toList()
+            fail("Expected malformed function-call diagnostic")
+        } catch (error: java.io.IOException) {
+            assertTrue(error.message!!.contains("function name or arguments"))
+            assertTrue(error.message!!.contains("MALFORMED_FUNCTION_CALL"))
+        }
+    }
+
 }
