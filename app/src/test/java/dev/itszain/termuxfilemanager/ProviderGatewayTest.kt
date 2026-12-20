@@ -263,4 +263,46 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
         )
     }
 
+
+    @Test fun openCodeOAuthAccessAndOrganizationHeadersAreUsedForChatAndModelDiscovery() = runBlocking {
+        val auth = OpenCodeConsoleAuth(
+            context,
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO),
+            client = client,
+            server = server.url("/console").toString().trimEnd('/'),
+            openVerification = {},
+            wait = { }
+        )
+        val saved = JSONObject()
+            .put("access", "oauth-access")
+            .put("refresh", "oauth-refresh")
+            .put("expiresAt", System.currentTimeMillis() + 3_600_000)
+            .put("server", server.url("/console").toString().trimEnd('/'))
+            .put("email", "oauth@example.com")
+            .put("orgID", "org-123")
+            .put("orgName", "Test Org")
+        AiSecureStore.saveKey(context, "opencode_console_oauth", saved.toString())
+        auth.load()
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: {\"choices\":[{\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"))
+        val api = ProviderGateway(
+            context,
+            client.newBuilder().addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder().url(server.url("/chat/completions")).build())
+            }.build(),
+            { AiSecureStore.getKey(context, it) },
+            { true },
+            { "unused" },
+            openCodeAuth = auth
+        )
+        api.stream(AiRequest("opencode", listOf("user" to "Say OK"), model = "test-model")).toList()
+        val request = server.takeRequest()
+        assertEquals("Bearer oauth-access", request.getHeader("Authorization"))
+        assertEquals("org-123", request.getHeader("x-org-id"))
+        server.enqueue(MockResponse().setBody("""{"data":[{"id":"paid-chat","type":"chat","name":"Paid chat","cost":{"text":{"input":{"price":0.5}}}}]}"""))
+        api.models("opencode")
+        val modelsRequest = server.takeRequest()
+        assertEquals("Bearer oauth-access", modelsRequest.getHeader("Authorization"))
+        assertEquals("org-123", modelsRequest.getHeader("x-org-id"))
+    }
+
 }
