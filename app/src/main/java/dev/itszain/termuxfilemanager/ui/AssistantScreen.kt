@@ -237,7 +237,16 @@ fun AssistantScreen(
                 MessageBubble(
                     message = row,
                     run = { code -> terminal(sessions.firstOrNull { it.id == chat?.sessionId }?.workdir ?: "~/", code) },
-                    approve = if (chatId in active && pending[chatId]?.id == row.id) { allowed -> model.graph.agent.approve(chatId, allowed, row.id) } else null
+                    approve = when {
+                        chatId !in active -> null
+                        row.role == "activity" && pending[chatId] != null -> { allowed ->
+                            pending[chatId]?.id?.let { model.graph.agent.approve(chatId, allowed, it) }
+                        }
+                        pending[chatId]?.id == row.id -> { allowed ->
+                            model.graph.agent.approve(chatId, allowed, row.id)
+                        }
+                        else -> null
+                    }
                 )
             }
         }
@@ -480,8 +489,7 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
             "agent_control" -> Unit
             "assistant" -> {
                 val meta = runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
-                val internal = message.text.isBlank() ||
-                    meta.optBoolean("tool_request") ||
+                val internal = meta.optBoolean("tool_request") ||
                     meta.has("response_output")
                 if (message.thinking.isNotBlank() || internal) {
                     begin(message)
@@ -500,7 +508,8 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
                 val action = runCatching { JSONObject(message.text) }.getOrDefault(JSONObject())
                 val name = meta.optString("tool_name", action.optString("tool"))
                 val item = call(name, meta.optString("call_id"), message.text)
-                item.put("status", meta.optString("tool_status", message.status))
+                item.put("record_id", message.id)
+                    .put("status", meta.optString("tool_status", message.status))
                 item.put("elapsed_ms", meta.optLong("elapsed_ms", 0L))
             }
             "tool_output" -> {
@@ -525,7 +534,7 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
 }
 
 @Composable
-private fun AgentActivityBubble(message: MessageRecord) {
+private fun AgentActivityBubble(message: MessageRecord, approve: ((Boolean) -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
     val metadata = remember(message.id, message.metadata) {
         runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
@@ -544,7 +553,7 @@ private fun AgentActivityBubble(message: MessageRecord) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(
+            if (tools.isNotEmpty()) Surface(
                 onClick = { expanded = !expanded },
                 shape = RoundedCornerShape(12.dp),
                 color = cs.surfaceContainerHigh
@@ -574,6 +583,16 @@ private fun AgentActivityBubble(message: MessageRecord) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (tools.any { it.optString("status") == "awaiting_approval" } && approve != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { approve(true) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.approve))
+                    }
+                    OutlinedButton(onClick = { approve(false) }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.decline))
+                    }
+                }
             }
             if (expanded) {
                 groups.forEach { (name, entries) ->
@@ -651,7 +670,7 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
 
     if (message.role == "agent_control") return
     if (message.role == "activity") {
-        AgentActivityBubble(message)
+        AgentActivityBubble(message, approve)
         return
     }
     if (message.role == "tool_call" || message.role == "tool_output") return
