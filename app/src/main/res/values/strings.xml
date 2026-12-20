@@ -553,6 +553,7 @@
     <string name="opencode_default_workspace">Default workspace</string>
     <string name="opencode_enter_code">Enter this code in the browser to approve sign-in</string>
     <string name="opencode_open_verification">Open sign-in page</string>
+    <string name="opencode_copy_code">Copy sign-in code</string>
     <string name="opencode_sign_out">Sign out of OpenCode</string>
     <string name="opencode_go_api_key_note">OpenCode Go currently uses API-key authentication. Device OAuth is available for OpenCode Console only.</string>
     <string name="opencode_oauth_active">OAuth account connected. This API key is an optional fallback.</string>
