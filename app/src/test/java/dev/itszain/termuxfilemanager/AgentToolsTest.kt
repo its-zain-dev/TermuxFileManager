@@ -105,6 +105,7 @@ class AgentToolsTest {
         assertTrue(ProviderRetryPolicy.shouldRetry(ApiFailure(200, "This model is currently experiencing high demand.")))
         assertTrue(ProviderRetryPolicy.shouldRetry(java.io.IOException("empty_response")))
         assertFalse(ProviderRetryPolicy.shouldRetry(ApiFailure(401, "Invalid API key")))
+        assertFalse(ProviderRetryPolicy.shouldRetry(IllegalStateException("rate_limit")))
         assertFalse(ProviderRetryPolicy.shouldRetry(CancellationException("user stopped")))
         assertEquals(3000L, ProviderRetryPolicy.delayMillis(ApiFailure(503, "busy"), 1, 0))
         assertEquals(6000L, ProviderRetryPolicy.delayMillis(ApiFailure(503, "busy"), 2, 0))
