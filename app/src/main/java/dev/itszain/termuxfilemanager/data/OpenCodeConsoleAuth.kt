@@ -65,6 +65,15 @@ class OpenCodeConsoleAuth(
         private const val STORE_KEY = "opencode_console_oauth"
         private const val TOKEN_PATH = "/auth/device/token"
         private const val DEVICE_PATH = "/auth/device/code"
+
+        internal fun resolveVerificationUrl(server: String, raw: String): String {
+            val resolved = java.net.URI("$server/").resolve(raw).normalize()
+            val scheme = resolved.scheme?.lowercase().orEmpty()
+            val host = resolved.host?.lowercase().orEmpty()
+            require(scheme == "https" && (host == "opencode.ai" || host.endsWith(".opencode.ai")))
+            require(resolved.rawUserInfo == null && resolved.rawFragment == null)
+            return resolved.toASCIIString()
+        }
     }
 
     private val http = client
@@ -109,13 +118,7 @@ class OpenCodeConsoleAuth(
                     JSONObject().put("client_id", CLIENT_ID).put("supports_org_scope", true)
                 )
                 val verificationUrl = runCatching {
-                    val raw = device.getString("verification_uri_complete")
-                    val resolved = java.net.URI("$server/").resolve(raw).normalize()
-                    val scheme = resolved.scheme?.lowercase().orEmpty()
-                    val host = resolved.host?.lowercase().orEmpty()
-                    require(scheme == "https" && (host == "opencode.ai" || host.endsWith(".opencode.ai")))
-                    require(resolved.rawUserInfo == null && resolved.rawFragment == null)
-                    resolved.toASCIIString()
+                    resolveVerificationUrl(server, device.getString("verification_uri_complete"))
                 }.getOrElse { throw IOException("opencode_invalid_verification_url", it) }
                 val userCode = device.optString("user_code").trim()
                 val deviceCode = device.optString("device_code").trim()
