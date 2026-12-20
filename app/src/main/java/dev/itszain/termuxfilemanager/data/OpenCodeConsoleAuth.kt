@@ -222,6 +222,12 @@ class OpenCodeConsoleAuth(
                         .put("client_id", CLIENT_ID),
                     acceptClientError = true
                 )
+                if (refreshed.optString("error") == "invalid_grant" || refreshed.optString("_tag") == "Unauthorized") {
+                    persist(JSONObject())
+                    publish(JSONObject())
+                    state.value = state.value.copy(error = "opencode_reauthorize_required")
+                    throw IOException("opencode_reauthorize_required")
+                }
                 check(refreshed.optString("access_token").isNotBlank()) {
                     "opencode_reauthorize_required"
                 }
