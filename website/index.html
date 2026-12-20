@@ -5,15 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Termux File Manager — a native Android workspace for Termux</title>
 <meta name="description" content="Termux File Manager brings files, code, terminal and AI into one native Android app. Browse Termux storage, edit syntax-highlighted code, run ANSI shell sessions and work with guarded AI assistants. Free, open source, no root." />
+<link rel="canonical" href="https://its-zain-dev.github.io/TermuxFileManager/" />
 <meta name="theme-color" content="#07090c" />
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 <link rel="apple-touch-icon" href="assets/icon.png" />
 <meta property="og:type" content="website" />
+<meta property="og:site_name" content="Termux File Manager" />
+<meta property="og:locale" content="en_US" />
 <meta property="og:title" content="Termux File Manager — a native Android workspace for Termux" />
 <meta property="og:description" content="Files, code, terminal and AI in one native Android app for Termux. Free and open source." />
 <meta property="og:url" content="https://its-zain-dev.github.io/TermuxFileManager/" />
 <meta property="og:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic.png" />
+<meta property="og:image:width" content="1024" />
+<meta property="og:image:height" content="500" />
+<meta property="og:image:alt" content="Termux File Manager — files, code, terminal and AI in one Android workspace" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Termux File Manager — a native Android workspace for Termux" />
+<meta name="twitter:description" content="Files, code, terminal and AI in one native Android app for Termux. Free and open source." />
+<meta name="twitter:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic.png" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -83,6 +92,7 @@
       </div>
       <div class="hero-visual reveal">
         <div class="phone" id="hero-phone">
+          <video class="hero-video" id="hero-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
           <img class="is-active" src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager code editor showing highlighted Python" width="320" height="640" />
           <img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="" width="320" height="640" />
           <img src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="" width="320" height="640" />
@@ -187,7 +197,7 @@
     <div class="container">
       <header class="section-head reveal" data-anim="left">
         <h2>Inside the app.</h2>
-        <p>Real captures from version 1.0.0. Drag to explore.</p>
+        <p>Real captures from version 1.1.0. Drag to explore.</p>
       </header>
     </div>
     <div class="gallery-wrap reveal" data-anim="scale">
@@ -230,7 +240,7 @@
           <span>Verify the download</span>
           <button type="button" class="copy" data-copy-target="verify-cmd">Copy</button>
         </div>
-        <pre class="code" id="verify-cmd"><code>sha256sum -c <span data-apk-name>Termux-File-Manager-v1.1.0-Android-signed.apk</span>.sha256</code></pre>
+        <pre class="code" id="verify-cmd"><code>echo "<span data-apk-sha>cc858a8ea87c50f82ce39d496222ddafe2c1e8694da852180d7f0f58cdba7b40</span>  <span data-apk-name>Termux-File-Manager-v1.1.0-Android-signed.apk</span>" | sha256sum -c -</code></pre>
         <p class="sha">SHA-256 <span data-apk-sha>cc858a8ea87c50f82ce39d496222ddafe2c1e8694da852180d7f0f58cdba7b40</span></p>
         <dl class="facts">
           <div><dt>Android</dt><dd>6.0+</dd></div>
@@ -274,9 +284,17 @@
   </div>
 </footer>
 
-<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot">
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot viewer">
   <button type="button" class="lightbox-close" aria-label="Close">×</button>
-  <img id="lightbox-img" src="" alt="" />
+  <button type="button" class="lightbox-nav prev" id="lightbox-prev" aria-label="Previous screenshot">‹</button>
+  <figure class="lightbox-figure">
+    <img id="lightbox-img" alt="" />
+    <figcaption class="lightbox-bar">
+      <span id="lightbox-caption"></span>
+      <span class="lightbox-count" id="lightbox-count" aria-live="polite"></span>
+    </figcaption>
+  </figure>
+  <button type="button" class="lightbox-nav next" id="lightbox-next" aria-label="Next screenshot">›</button>
 </div>
 
 <script src="assets/script.js" defer></script>

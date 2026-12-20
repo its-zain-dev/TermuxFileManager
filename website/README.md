@@ -5,10 +5,12 @@ Official project website: **https://its-zain-dev.github.io/TermuxFileManager/**
 A dependency-free static site (HTML/CSS/JS, no framework, no trackers) that
 stays connected to this GitHub repository:
 
-- **Download buttons, version, APK size and SHA-256** are filled live from
-  `GET /repos/its-zain-dev/TermuxFileManager/releases/latest` (last known
-  values are hardcoded as offline fallbacks).
-- **Star and download counts** also come from the public GitHub API at load.
+- **Download buttons, version, APK size, SHA-256, stars and download counts**
+  are read from a same-origin snapshot (`assets/github-data.json`) generated
+  at deploy time by `scripts/fetch-site-data.py`. Visitors don't hit the
+  rate-limited public GitHub API; the browser only falls back to
+  `api.github.com` if the snapshot can't be loaded, and hardcoded values cover
+  offline/error cases.
 - **Screenshots and the app icon** are not duplicated here: the deploy step
   copies `docs/screenshots/*.jpg` and the Fastlane icon/feature graphic into
   `assets/` when assembling the site.
@@ -21,25 +23,34 @@ stays connected to this GitHub repository:
   gradient text or coloured highlights.
 - Short page: hero → scroll-driven showcase → feature grid → draggable
   screenshot gallery → install/verify → footer.
-- Motion: masked headline rise, drifting aurora background, floating phone with
-  auto-crossfading screenshots and pointer-driven 3D tilt, scroll-velocity
-  marquee strip, scroll-progress bar, auto-hiding header with animated nav
-  underline, directional staggered reveal-on-scroll, animated counters,
-  gallery cards that rise in sequence, line-drawing feature icons, sticky
-  showcase that crossfades screenshots, slides its steps in and tracks scroll
-  progress, gallery drag/arrows, plus a zoom-in screenshot lightbox. All of it
-  is disabled under `prefers-reduced-motion`.
+- Motion: masked headline rise, drifting aurora background, floating phone
+  with a looping desktop video built from the real app screenshots (static
+  first frame / image slideshow on mobile and under `prefers-reduced-motion`)
+  and pointer-driven 3D tilt, scroll-velocity marquee strip, scroll-progress
+  bar, auto-hiding header with animated nav underline, directional staggered
+  reveal-on-scroll, animated counters, gallery cards that rise in sequence,
+  line-drawing feature icons, sticky showcase that crossfades screenshots,
+  slides its steps in and tracks scroll progress, gallery drag/arrows, plus a
+  screenshot lightbox with prev/next arrows, keyboard and swipe navigation,
+  image counter, focus trap and inert background. All motion is disabled under
+  `prefers-reduced-motion`.
 - Self-hosted Inter variable font (`assets/fonts/inter-latin.woff2`, latin
   subset, 48 KB) so there are no third-party font requests.
+- SEO basics: canonical URL, complete Open Graph/Twitter metadata,
+  `robots.txt` and `sitemap.xml`.
 
 ## Structure
 
 ```
 website/
   index.html            # the whole page
+  robots.txt
+  sitemap.xml
   assets/
     style.css           # responsive styling, animation, reduced-motion rules
-    script.js           # GitHub live data + scroll interactions
+    script.js           # data snapshot/API fallback + scroll interactions
+    github-data.json    # last known GitHub snapshot (refreshed on deploy)
+    hero-loop.webm/.mp4 # looping hero phone reel from real screenshots
     favicon.svg
     fonts/inter-latin.woff2
   README.md             # this file
@@ -55,11 +66,15 @@ python3 -m http.server 8000 -d _site   # http://localhost:8000/
 ## Deployment
 
 Pushing changes under `website/`, `docs/screenshots/`, the Fastlane images,
-`scripts/build-website.sh`, or `.github/workflows/pages.yml` to `main`
-triggers the **Deploy website to GitHub Pages** workflow, which runs the same
-`scripts/build-website.sh` on the runner and publishes via
-`actions/upload-pages-artifact` + `actions/deploy-pages`.
-(GitHub repo → Settings → Pages → Source: **GitHub Actions**.)
+`scripts/build-website.sh`, `scripts/fetch-site-data.py`, or
+`.github/workflows/pages.yml` to `main` triggers the **Deploy website to GitHub
+Pages** workflow, which runs the same `scripts/build-website.sh` on the runner,
+refreshes `_site/assets/github-data.json` from the GitHub API with the
+workflow token, and publishes via `actions/upload-pages-artifact` +
+`actions/deploy-pages`. The workflow also runs every 6 hours, on release
+publishes/edits and on new stars (`watch`), so the snapshot stays current
+without any visitor-facing rate limits. (GitHub repo → Settings → Pages →
+Source: **GitHub Actions**.)
 
 ## Editing
 

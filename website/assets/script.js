@@ -9,7 +9,13 @@
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
-  function setAll(sel, val) { if (val == null || val === "") return; $$(sel).forEach(function (el) { el.textContent = val; }); }
+  function setAll(sel, val) {
+    if (val == null || val === "") return;
+    $$(sel).forEach(function (el) {
+      if (el.hasAttribute("data-counter")) updateCounterTarget(el, val);
+      else el.textContent = val;
+    });
+  }
   function setHrefAll(sel, href) { if (!href) return; $$(sel).forEach(function (el) { el.setAttribute("href", href); }); }
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
 
@@ -128,27 +134,104 @@
     }
   }
 
-  /* ---------- hero phone slideshow ---------- */
+  /* ---------- hero phone: desktop video loop + image slideshow fallback ---------- */
   var heroImgs = $$("#hero-phone img");
-  if (heroImgs.length > 1 && !reduced) {
-    var heroIdx = 0, heroTimer = null, heroInView = false;
-    function heroNext() {
-      heroImgs[heroIdx].classList.remove("is-active");
-      heroIdx = (heroIdx + 1) % heroImgs.length;
-      heroImgs[heroIdx].classList.add("is-active");
+  var heroPhone = $("#hero-phone");
+  var heroVideo = $("#hero-video");
+  var heroSection = $(".hero");
+  var heroIdx = 0, heroTimer = null, heroInView = false, heroVideoOn = false, heroVideoReady = false;
+  var heroSourcesTotal = 0, heroSourcesFailed = 0;
+
+  function heroNext() {
+    if (!heroImgs.length) return;
+    heroImgs[heroIdx].classList.remove("is-active");
+    heroIdx = (heroIdx + 1) % heroImgs.length;
+    heroImgs[heroIdx].classList.add("is-active");
+  }
+  function startHero() {
+    if (heroVideoOn || reduced || heroTimer || !heroInView || document.hidden || heroImgs.length < 2) return;
+    heroTimer = window.setInterval(heroNext, 3400);
+  }
+  function stopHero() { if (heroTimer) { window.clearInterval(heroTimer); heroTimer = null; } }
+  function videoEligible() {
+    return !!heroVideo && !reduced && window.innerWidth > 980 &&
+      (!window.matchMedia || window.matchMedia("(prefers-reduced-motion: no-preference)").matches);
+  }
+  function fallbackHeroVideo() {
+    heroVideoOn = false; heroVideoReady = false;
+    heroSourcesTotal = 0; heroSourcesFailed = 0;
+    if (heroPhone) heroPhone.classList.remove("video-on");
+    if (heroVideo && heroVideo.parentNode) heroVideo.parentNode.removeChild(heroVideo);
+    heroVideo = null;
+    startHero();
+  }
+  function addHeroSource(src, type) {
+    var source = document.createElement("source");
+    source.src = src; source.type = type;
+    heroSourcesTotal += 1;
+    source.addEventListener("error", function () {
+      if (!heroVideo) return;
+      heroSourcesFailed += 1;
+      if (heroSourcesFailed >= heroSourcesTotal) fallbackHeroVideo();
+    });
+    heroVideo.appendChild(source);
+  }
+  function playHeroVideo() {
+    if (!videoEligible() || heroVideoOn || !heroInView || document.hidden) return;
+    if (heroVideoReady) {
+      if (heroVideo.paused) {
+        var again = heroVideo.play();
+        if (again && again.catch) again.catch(function () {});
+      }
+      return;
     }
-    function startHero() {
-      if (!heroTimer && heroInView && !document.hidden) heroTimer = window.setInterval(heroNext, 3400);
+    heroVideoReady = true;
+    heroSourcesTotal = 0; heroSourcesFailed = 0;
+    heroVideo.muted = true;
+    if (heroVideo.canPlayType('video/webm; codecs="vp9"')) addHeroSource("assets/hero-loop.webm", "video/webm");
+    addHeroSource("assets/hero-loop.mp4", "video/mp4");
+    heroVideo.hidden = false;
+    heroVideo.load();
+    var p = heroVideo.play();
+    if (p && p.catch) p.catch(function (err) {
+      if (err && err.name === "AbortError") return;
+      fallbackHeroVideo();
+    });
+  }
+  function onHeroVisibility() {
+    if (!heroInView || document.hidden) {
+      stopHero();
+      if (heroVideo && !heroVideo.paused) heroVideo.pause();
+      return;
     }
-    function stopHero() { if (heroTimer) { window.clearInterval(heroTimer); heroTimer = null; } }
-    var heroSection = $(".hero");
+    if (videoEligible()) playHeroVideo();
+    if (!heroVideoOn) startHero();
+    else if (heroVideo && heroVideo.paused) {
+      var back = heroVideo.play();
+      if (back && back.catch) back.catch(function () {});
+    }
+  }
+  if (heroVideo) {
+    heroVideo.addEventListener("playing", function () {
+      if (!heroVideo) return;
+      heroVideoOn = true;
+      stopHero();
+      if (heroPhone) heroPhone.classList.add("video-on");
+    });
+    heroVideo.addEventListener("error", function () { fallbackHeroVideo(); });
+  }
+  if (heroImgs.length > 1 || heroVideo) {
     if ("IntersectionObserver" in window && heroSection) {
       new IntersectionObserver(function (entries) {
         heroInView = entries[0].isIntersecting;
-        if (heroInView) startHero(); else stopHero();
+        onHeroVisibility();
       }, { threshold: 0.08 }).observe(heroSection);
-    } else { heroInView = true; startHero(); }
-    document.addEventListener("visibilitychange", function () { if (document.hidden) stopHero(); else startHero(); });
+    } else { heroInView = true; onHeroVisibility(); }
+    document.addEventListener("visibilitychange", onHeroVisibility);
+    window.addEventListener("resize", function () {
+      if ((heroVideoOn || heroVideoReady) && !videoEligible()) fallbackHeroVideo();
+      else onHeroVisibility();
+    }, { passive: true });
   }
 
   /* ---------- scroll-reactive marquee ---------- */
@@ -233,18 +316,37 @@
   }
 
   /* ---------- animated counters ---------- */
-  function animateCounter(el) {
-    var target = parseInt(String(el.textContent).replace(/[^0-9]/g, ""), 10) || 0;
-    if (reduced || target === 0) { el.textContent = String(target); return; }
-    var start = null, dur = 1100;
+  function counterNum(el) { return parseInt(String(el.textContent).replace(/[^0-9]/g, ""), 10) || 0; }
+  function runCounter(el, from, to, dur) {
+    if (reduced) { el.textContent = String(to); el._counterDone = true; return; }
+    el._counterToken = (el._counterToken || 0) + 1;
+    var token = el._counterToken, start = null;
+    el._counterDone = false;
     function tick(t) {
+      if (el._counterToken !== token) return;
       if (start === null) start = t;
       var p = clamp((t - start) / dur, 0, 1);
       var eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = String(Math.round(target * eased));
+      el.textContent = String(Math.round(from + (to - from) * eased));
       if (p < 1) window.requestAnimationFrame(tick);
+      else { el._counterDone = true; el.textContent = String(to); }
     }
     window.requestAnimationFrame(tick);
+  }
+  function animateCounter(el) {
+    var target = el._counterTarget != null ? el._counterTarget : counterNum(el);
+    el._counterTarget = target;
+    el._counterStarted = true;
+    if (reduced || target === 0) { el.textContent = String(target); el._counterDone = true; return; }
+    runCounter(el, 0, target, 1100);
+  }
+  function updateCounterTarget(el, value) {
+    var target = parseInt(String(value).replace(/[^0-9]/g, ""), 10) || 0;
+    el._counterTarget = target;
+    if (!el._counterStarted) { el.textContent = String(target); return; }
+    var current = counterNum(el);
+    if (el._counterDone && current === target) return;
+    runCounter(el, current, target, el._counterDone ? 520 : 700);
   }
   var counters = $$("[data-counter]");
   if ("IntersectionObserver" in window) {
@@ -254,6 +356,8 @@
       });
     }, { threshold: 0.5 });
     counters.forEach(function (el) { counterObs.observe(el); });
+  } else {
+    counters.forEach(function (el) { animateCounter(el); });
   }
 
   /* ---------- sticky showcase steps ---------- */
@@ -326,29 +430,111 @@
     }, true);
   }
 
-  /* ---------- lightbox ---------- */
+  /* ---------- lightbox: prev/next, keyboard, swipe, focus trap, inert background ---------- */
   var lightbox = $("#lightbox"), lbImg = $("#lightbox-img"), lastFocus = null;
-  function openLightbox(src, alt) {
+  var lbCaption = $("#lightbox-caption"), lbCount = $("#lightbox-count");
+  var lbPrev = $("#lightbox-prev"), lbNext = $("#lightbox-next");
+  var lbClose = lightbox ? $(".lightbox-close", lightbox) : null;
+  var lbIndex = 0, lbDownX = 0, lbDownY = 0, lbTracking = false;
+
+  var lbItems = $$("[data-lightbox]").map(function (btn) {
+    var im = $("img", btn);
+    return {
+      src: btn.getAttribute("data-lightbox"),
+      caption: btn.getAttribute("data-caption") || "Termux File Manager screenshot",
+      alt: im ? im.getAttribute("alt") || "" : ""
+    };
+  });
+
+  function lbFocusables() {
+    return [lbClose, lbPrev, lbNext].filter(function (el) {
+      return el && !el.hidden && el.getClientRects().length > 0;
+    });
+  }
+  function setBackgroundInert(on) {
+    if (!lightbox) return;
+    Array.prototype.forEach.call(document.body.children, function (el) {
+      if (el === lightbox) return;
+      if (on) el.setAttribute("inert", "");
+      else el.removeAttribute("inert");
+    });
+  }
+  function showSlide(i, animate) {
+    if (!lightbox || !lbItems.length) return;
+    lbIndex = ((i % lbItems.length) + lbItems.length) % lbItems.length;
+    var item = lbItems[lbIndex];
+    lbImg.src = item.src;
+    lbImg.alt = item.alt || item.caption;
+    if (lbCaption) lbCaption.textContent = item.caption;
+    if (lbCount) lbCount.textContent = (lbIndex + 1) + " / " + lbItems.length;
+    if (animate) {
+      lbImg.classList.remove("swap");
+      void lbImg.offsetWidth;
+      lbImg.classList.add("swap");
+    }
+    [lbIndex + 1, lbIndex - 1].forEach(function (k) {
+      var neighbor = lbItems[(k + lbItems.length) % lbItems.length];
+      if (neighbor) { var pre = new Image(); pre.src = neighbor.src; }
+    });
+  }
+  function openLightbox(i) {
+    if (!lightbox || !lbItems.length) return;
     lastFocus = document.activeElement;
-    lbImg.src = src; lbImg.alt = alt || "";
     lightbox.hidden = false;
     document.body.style.overflow = "hidden";
-    $(".lightbox-close", lightbox).focus();
+    setBackgroundInert(true);
+    lbImg.classList.remove("swap");
+    showSlide(i, false);
+    if (lbClose) lbClose.focus();
   }
   function closeLightbox() {
-    lightbox.hidden = true; lbImg.src = ""; document.body.style.overflow = "";
-    if (lastFocus) lastFocus.focus();
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    lbImg.removeAttribute("src");
+    lbImg.classList.remove("swap");
+    document.body.style.overflow = "";
+    setBackgroundInert(false);
+    if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
   }
-  $$("[data-lightbox]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      openLightbox(btn.getAttribute("data-lightbox"), btn.getAttribute("data-caption") || "Termux File Manager screenshot");
-    });
+  $$("[data-lightbox]").forEach(function (btn, i) {
+    btn.addEventListener("click", function () { openLightbox(i); });
   });
   if (lightbox) {
-    $(".lightbox-close", lightbox).addEventListener("click", closeLightbox);
+    if (lbItems.length < 2) {
+      if (lbPrev) lbPrev.hidden = true;
+      if (lbNext) lbNext.hidden = true;
+    }
+    if (lbClose) lbClose.addEventListener("click", closeLightbox);
+    if (lbPrev) lbPrev.addEventListener("click", function () { showSlide(lbIndex - 1, true); });
+    if (lbNext) lbNext.addEventListener("click", function () { showSlide(lbIndex + 1, true); });
     lightbox.addEventListener("click", function (e) { if (e.target === lightbox) closeLightbox(); });
+    lightbox.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button")) return;
+      lbTracking = true; lbDownX = e.clientX; lbDownY = e.clientY;
+    });
+    lightbox.addEventListener("pointerup", function (e) {
+      if (!lbTracking) return;
+      lbTracking = false;
+      var dx = e.clientX - lbDownX, dy = e.clientY - lbDownY;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.2) showSlide(lbIndex + (dx < 0 ? 1 : -1), true);
+    });
+    lightbox.addEventListener("pointercancel", function () { lbTracking = false; });
+    lightbox.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var f = lbFocusables();
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1], active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !lightbox.contains(active)) { e.preventDefault(); last.focus(); }
+      } else if (active === last || !lightbox.contains(active)) {
+        e.preventDefault(); first.focus();
+      }
+    });
     document.addEventListener("keydown", function (e) {
-      if (!lightbox.hidden && e.key === "Escape") closeLightbox();
+      if (!lightbox || lightbox.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); showSlide(lbIndex - 1, true); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); showSlide(lbIndex + 1, true); }
     });
   }
 
@@ -375,30 +561,51 @@
     });
   });
 
-  /* ---------- live GitHub data ---------- */
-  function fetchJSON(url) {
-    return fetch(url, { headers: { "Accept": "application/vnd.github+json" } })
+  /* ---------- live GitHub data (local snapshot first, public API only as fallback) ---------- */
+  function fetchJSON(url, headers) {
+    return fetch(url, { headers: headers || {} })
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
   }
-  function fmtMB(bytes) { return bytes ? (bytes / 1048576).toFixed(1) + " MB" : ""; }
-
-  fetchJSON(API).then(function (repo) {
-    setAll('[data-gh="stars"]', String(repo.stargazers_count));
-  }).catch(function () { /* keep static fallbacks */ });
-
-  fetchJSON(API + "/releases/latest").then(function (rel) {
-    var assets = rel.assets || [];
-    var apk = assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
-    var downloads = assets.reduce(function (sum, a) { return sum + (a.download_count || 0); }, 0);
-
-    setAll("[data-apk-downloads]", String(downloads));
-    var m = String(rel.tag_name || "").match(/(\d+\.\d+\.\d+)/);
-    if (m) setAll("[data-version]", "v" + m[1]);
-    if (apk) {
-      setHrefAll("[data-download]", apk.browser_download_url);
-      setAll("[data-apk-name]", apk.name);
-      setAll("[data-apk-size]", fmtMB(apk.size));
-      if (apk.digest) setAll("[data-apk-sha]", String(apk.digest).replace(/^sha256:/, ""));
-    }
-  }).catch(function () { /* keep static fallbacks */ });
+  function fmtMB(bytes) { return bytes ? (Number(bytes) / 1048576).toFixed(1) + " MB" : ""; }
+  function applyRepoData(data) {
+    if (!data) return;
+    if (data.stars != null) setAll('[data-gh="stars"]', String(data.stars));
+    if (data.downloads != null) setAll("[data-apk-downloads]", String(data.downloads));
+  }
+  function applyReleaseData(data) {
+    if (!data) return;
+    if (data.version) setAll("[data-version]", String(data.version));
+    if (data.apk_name) setAll("[data-apk-name]", String(data.apk_name));
+    if (data.apk_size) setAll("[data-apk-size]", fmtMB(data.apk_size));
+    if (data.apk_sha256) setAll("[data-apk-sha]", String(data.apk_sha256).replace(/^sha256:/, ""));
+    if (data.apk_url) setHrefAll("[data-download]", String(data.apk_url));
+  }
+  function applySnapshot(data) {
+    if (!data || typeof data !== "object") throw new Error("bad snapshot");
+    applyRepoData(data);
+    applyReleaseData(data);
+  }
+  function fetchLiveFallback() {
+    var ghHeaders = { "Accept": "application/vnd.github+json" };
+    fetchJSON(API, ghHeaders).then(function (repo) {
+      applyRepoData({ stars: repo.stargazers_count });
+    }).catch(function () { /* keep static fallbacks */ });
+    fetchJSON(API + "/releases/latest", ghHeaders).then(function (rel) {
+      var assets = rel.assets || [];
+      var apk = assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+      var downloads = assets.reduce(function (sum, a) { return sum + (a.download_count || 0); }, 0);
+      var m = String(rel.tag_name || "").match(/(\d+\.\d+\.\d+)/);
+      applyRepoData({ downloads: downloads });
+      if (m) setAll("[data-version]", "v" + m[1]);
+      if (apk) {
+        applyReleaseData({
+          apk_name: apk.name,
+          apk_size: apk.size,
+          apk_url: apk.browser_download_url,
+          apk_sha256: apk.digest ? String(apk.digest).replace(/^sha256:/, "") : null
+        });
+      }
+    }).catch(function () { /* keep static fallbacks */ });
+  }
+  fetchJSON("assets/github-data.json").then(applySnapshot).catch(fetchLiveFallback);
 })();

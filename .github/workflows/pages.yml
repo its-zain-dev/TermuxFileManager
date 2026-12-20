@@ -8,7 +8,15 @@ on:
       - "docs/screenshots/**"
       - "fastlane/metadata/android/en-US/images/**"
       - "scripts/build-website.sh"
+      - "scripts/fetch-site-data.py"
       - ".github/workflows/pages.yml"
+  schedule:
+    # Refresh the stars/downloads/release snapshot every 6 hours.
+    - cron: "23 */6 * * *"
+  release:
+    types: [published, edited]
+  watch:
+    types: [started]
   workflow_dispatch:
 
 permissions:
@@ -36,6 +44,11 @@ jobs:
           enablement: true
       - name: Assemble website (website/ + screenshots + icon)
         run: bash scripts/build-website.sh _site
+      - name: Refresh GitHub data snapshot
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/fetch-site-data.py _site/assets/github-data.json
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
