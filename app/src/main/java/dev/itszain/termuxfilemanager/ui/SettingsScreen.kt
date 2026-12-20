@@ -1,5 +1,7 @@
 package dev.itszain.termuxfilemanager.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -430,6 +432,13 @@ private fun SettingsCategoryContent(
                                         fontFamily = FontFamily.Monospace,
                                         color = cs.primary
                                     )
+                                    OutlinedButton(
+                                        onClick = {
+                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                            clipboard.setPrimaryClip(ClipData.newPlainText("OpenCode sign-in code", openCodeAuth.userCode))
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(stringResource(R.string.opencode_copy_code)) }
                                     TextButton(
                                         onClick = {
                                             openCodeAuth.verificationUrl.takeIf { it.isNotBlank() }?.let {
