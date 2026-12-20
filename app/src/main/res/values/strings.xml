@@ -539,9 +539,22 @@
     <string name="choose_fallback_provider">Choose a fallback provider</string>
     <string name="fallback_provider_required">Choose a fallback provider before enabling fallback.</string>
     <string name="fallback_model_required">Enter a fallback model ID or discover one from the provider.</string>
-    <string name="opencode_direct_desc">Connect TFM directly to OpenCode Console (formerly Zen) or OpenCode Go with a Console API key. Free Console chat models are only available inside the official OpenCode app. Paid Console models and Go subscription models are supported in TFM.</string>
+    <string name="opencode_direct_desc">Connect TFM directly to OpenCode Console (formerly Zen) or OpenCode Go. For Console, sign in with your OpenCode account using OAuth or use an API key. OpenCode Go uses its own API key.</string>
     <string name="opencode_console">Open OpenCode Console</string>
     <string name="search_models">Search models</string>
     <string name="no_models_found">No models match this search.</string>
     <string name="tools_used_count">%1$d tools used</string>
+    <string name="ai_settings">AI assistant</string>
+    <string name="appearance_category_title">Appearance &amp; theme</string>
+    <string name="opencode_sign_in">Sign in with OpenCode</string>
+    <string name="opencode_change_account">Switch OpenCode account</string>
+    <string name="opencode_signed_in_as">Signed in as %1$s · %2$s</string>
+    <string name="opencode_account">OpenCode account</string>
+    <string name="opencode_default_workspace">Default workspace</string>
+    <string name="opencode_enter_code">Enter this code in the browser to approve sign-in</string>
+    <string name="opencode_open_verification">Open sign-in page</string>
+    <string name="opencode_copy_code">Copy sign-in code</string>
+    <string name="opencode_sign_out">Sign out of OpenCode</string>
+    <string name="opencode_go_api_key_note">OpenCode Go currently uses API-key authentication. Device OAuth is available for OpenCode Console only.</string>
+    <string name="opencode_oauth_active">OAuth account connected. This API key is an optional fallback.</string>
 </resources>

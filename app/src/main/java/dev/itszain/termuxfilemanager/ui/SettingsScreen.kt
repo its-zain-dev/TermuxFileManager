@@ -1,5 +1,8 @@
 package dev.itszain.termuxfilemanager.ui
 
+import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -41,10 +44,14 @@ import kotlinx.coroutines.*
 @Composable
 fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit = {}) {
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
-    if (selectedCategory == null) {
+    val normalizedCategory = when (selectedCategory) {
+        "chatgpt", "provider", "model", "api", "retry", "agent", "opencode", "skills" -> "ai"
+        else -> selectedCategory
+    }
+    if (normalizedCategory == null) {
         SettingsCategoryHome { selectedCategory = it }
     } else {
-        SettingsCategoryContent(graph, setup, openOpenCode, selectedCategory!!) {
+        SettingsCategoryContent(graph, setup, openOpenCode, normalizedCategory) {
             selectedCategory = null
         }
     }
@@ -53,17 +60,9 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
 @Composable
 private fun SettingsCategoryHome(onSelect: (String) -> Unit) {
     val categories = listOf(
-        Triple("appearance", stringResource(R.string.appearance), Icons.Outlined.Palette),
+        Triple("appearance", stringResource(R.string.appearance_category_title), Icons.Outlined.Palette),
         Triple("workspace", stringResource(R.string.workspace_prefs), Icons.Outlined.Tune),
-        Triple("chatgpt", stringResource(R.string.chatgpt_title), Icons.Outlined.VerifiedUser),
-        Triple("provider", stringResource(R.string.provider), Icons.Outlined.Cloud),
-        Triple("model", stringResource(R.string.model), Icons.Outlined.Memory),
-        Triple("api", stringResource(R.string.api_settings), Icons.Outlined.Key),
-        Triple("ai", stringResource(R.string.usage_limits), Icons.Outlined.AutoAwesome),
-        Triple("retry", stringResource(R.string.retry_settings), Icons.Outlined.Refresh),
-        Triple("agent", stringResource(R.string.agent_options), Icons.Outlined.Psychology),
-        Triple("opencode", stringResource(R.string.opencode), Icons.Outlined.Terminal),
-        Triple("skills", stringResource(R.string.skills), Icons.Outlined.Extension),
+        Triple("ai", stringResource(R.string.ai_settings), Icons.Outlined.AutoAwesome),
         Triple("updates", stringResource(R.string.update_title), Icons.Outlined.SystemUpdateAlt),
         Triple("about", stringResource(R.string.about), Icons.Outlined.Info)
     )
@@ -114,6 +113,7 @@ private fun SettingsCategoryContent(
     val chatAccounts by graph.chatGpt.accounts.collectAsStateWithLifecycle()
     val activeAccount by graph.chatGpt.active.collectAsStateWithLifecycle()
     val signingIn by graph.chatGpt.busy.collectAsStateWithLifecycle()
+    val openCodeAuth by graph.openCodeAuth.state.collectAsStateWithLifecycle()
     val loginError by graph.chatGpt.error.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
@@ -173,6 +173,11 @@ private fun SettingsCategoryContent(
     suspend fun saveProvider() {
         if (provider.id == "opencode" || provider.id == "opencode-go") {
             require(AiProvider.isAllowedEndpoint(endpoint)) { "https_required" }
+            if (provider.id == "opencode-go") {
+                require(key.isNotBlank() || hasKey) { "missing_key" }
+            } else {
+                require(key.isNotBlank() || hasKey || openCodeAuth.connected) { "opencode_sign_in_required" }
+            }
             graph.settings.set("provider", provider.id)
             graph.settings.set("model_${provider.id}", model.trim())
             graph.settings.set("endpoint_${provider.id}", endpoint.ifBlank { provider.endpoint }.trim())
@@ -223,17 +228,9 @@ private fun SettingsCategoryContent(
     }
 
     val categoryTitle = when (selectedCategory) {
-        "appearance" -> R.string.appearance
+        "appearance" -> R.string.appearance_category_title
         "workspace" -> R.string.workspace_prefs
-        "chatgpt" -> R.string.chatgpt_title
-        "provider" -> R.string.provider
-        "model" -> R.string.model
-        "api" -> R.string.api_settings
-        "ai" -> R.string.usage_limits
-        "retry" -> R.string.retry_settings
-        "agent" -> R.string.agent_options
-        "opencode" -> R.string.opencode
-        "skills" -> R.string.skills
+        "ai" -> R.string.ai_settings
         "updates" -> R.string.update_title
         else -> R.string.about
     }
@@ -318,7 +315,7 @@ private fun SettingsCategoryContent(
 
         
         }
-        if (selectedCategory == "chatgpt") {
+        if (selectedCategory == "ai") {
         // ChatGPT Plan OAuth
         item { SectionTitle(stringResource(R.string.chatgpt_title), icon = Icons.Outlined.VerifiedUser) }
         item {
@@ -353,7 +350,7 @@ private fun SettingsCategoryContent(
 
         
         }
-        if (selectedCategory == "provider") {
+        if (selectedCategory == "ai") {
             item { SectionTitle(stringResource(R.string.provider), icon = Icons.Outlined.AutoAwesome) }
             item {
                 SettingsCard {
@@ -371,7 +368,7 @@ private fun SettingsCategoryContent(
             }
         }
 
-        if (selectedCategory == "model") {
+        if (selectedCategory == "ai") {
             item { SectionTitle(stringResource(R.string.model), icon = Icons.Outlined.Memory) }
             item {
                 SettingsCard {
@@ -391,7 +388,7 @@ private fun SettingsCategoryContent(
             }
         }
 
-        if (selectedCategory == "api") {
+        if (selectedCategory == "ai") {
             item { SectionTitle(stringResource(R.string.api_settings), icon = Icons.Outlined.Key) }
             item {
                 SettingsCard {
@@ -407,10 +404,84 @@ private fun SettingsCategoryContent(
                             onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://opencode.ai/console"))) },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(stringResource(R.string.opencode_console)) }
+                        if (provider.id == "opencode") {
+                            if (openCodeAuth.connected) {
+                                Text(
+                                    stringResource(
+                                        R.string.opencode_signed_in_as,
+                                        openCodeAuth.email.ifBlank { stringResource(R.string.opencode_account) },
+                                        openCodeAuth.organization.ifBlank { stringResource(R.string.opencode_default_workspace) }
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = cs.primary
+                                )
+                            }
+                            Button(
+                                enabled = !openCodeAuth.busy,
+                                onClick = { graph.openCodeAuth.login() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(if (openCodeAuth.connected) R.string.opencode_change_account else R.string.opencode_sign_in))
+                            }
+                            if (openCodeAuth.busy) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    Text(stringResource(R.string.opencode_enter_code), style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        openCodeAuth.userCode,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        color = cs.primary
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                            clipboard.setPrimaryClip(ClipData.newPlainText("OpenCode sign-in code", openCodeAuth.userCode))
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(stringResource(R.string.opencode_copy_code)) }
+                                    TextButton(
+                                        onClick = {
+                                            openCodeAuth.verificationUrl.takeIf { it.isNotBlank() }?.let {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it)))
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(stringResource(R.string.opencode_open_verification)) }
+                                    TextButton(
+                                        onClick = { graph.openCodeAuth.cancel() },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(stringResource(R.string.cancel)) }
+                                }
+                            }
+                            if (openCodeAuth.connected) {
+                                OutlinedButton(
+                                    enabled = !busy && !openCodeAuth.busy,
+                                    onClick = {
+                                        task {
+                                            graph.agent.stopAll()
+                                            graph.openCodeAuth.logout()
+                                            "saved"
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text(stringResource(R.string.opencode_sign_out)) }
+                            }
+                            openCodeAuth.error?.takeIf { it.isNotBlank() }?.let { ErrorNotice(it) }
+                        } else {
+                            Text(
+                                stringResource(R.string.opencode_go_api_key_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.onSurfaceVariant
+                            )
+                        }
                         OutlinedTextField(
                             key, { key = it },
-                            label = { Text(stringResource(R.string.api_key)) },
-                            supportingText = { if (hasKey) Text(stringResource(R.string.key_saved)) },
+                            label = { Text(stringResource(R.string.api_key_optional)) },
+                            supportingText = {
+                                if (hasKey) Text(stringResource(R.string.key_saved))
+                                else if (provider.id == "opencode" && openCodeAuth.connected) Text(stringResource(R.string.opencode_oauth_active))
+                            },
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -450,14 +521,14 @@ private fun SettingsCategoryContent(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.test_connection)) }
-                    if (hasKey && provider.id != "chatgpt" && provider.id != "opencode") {
+                    if (hasKey && provider.id != "chatgpt") {
                         TextButton(onClick = { removeKey = true }) { Text(stringResource(R.string.remove_key), color = cs.error) }
                     }
                 }
             }
         }
 
-        if (selectedCategory == "retry") {
+        if (selectedCategory == "ai") {
             item { SectionTitle(stringResource(R.string.retry_settings), icon = Icons.Outlined.Refresh) }
             item {
                 SettingsCard {
@@ -560,7 +631,7 @@ private fun SettingsCategoryContent(
 
         
         }
-        if (selectedCategory == "agent") {
+        if (selectedCategory == "ai") {
         // Agent Behavior
         item { SectionTitle(stringResource(R.string.agent_options), icon = Icons.Outlined.Psychology) }
         item {
@@ -597,7 +668,7 @@ private fun SettingsCategoryContent(
 
         
         }
-        if (selectedCategory == "skills") {
+        if (selectedCategory == "ai") {
         // Agent Skills
         item { SectionTitle(stringResource(R.string.skills), icon = Icons.Outlined.Extension) }
         item {
@@ -630,7 +701,7 @@ private fun SettingsCategoryContent(
 
         
         }
-        if (selectedCategory == "opencode") {
+        if (selectedCategory == "ai") {
             item { SectionTitle(stringResource(R.string.opencode), icon = Icons.Outlined.Terminal) }
             item { SettingsCard { OpenCodeSettingsCard(graph, openOpenCode) } }
         }

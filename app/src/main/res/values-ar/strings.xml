@@ -539,9 +539,22 @@
     <string name="choose_fallback_provider">اختَر المزوّد الاحتياطي</string>
     <string name="fallback_provider_required">اختَر مزوّدًا احتياطيًا قبل تفعيل التحويل إليه.</string>
     <string name="fallback_model_required">أدخل معرّف النموذج الاحتياطي أو حمّل النماذج من المزوّد.</string>
-    <string name="opencode_direct_desc">اربط TFM مباشرة مع OpenCode Console (المعروف سابقًا باسم Zen) أو OpenCode Go باستخدام مفتاح API من Console. نماذج Console المجانية متاحة داخل تطبيق OpenCode الرسمي فقط. نماذج Console المدفوعة ونماذج اشتراك Go مدعومة في TFM.</string>
+    <string name="opencode_direct_desc">اربط TFM مباشرة مع OpenCode Console (المعروف سابقًا باسم Zen) أو OpenCode Go. سجّل الدخول إلى Console بحساب OpenCode عبر OAuth أو استخدم مفتاح API. أما OpenCode Go فيستخدم مفتاح API الخاص به.</string>
     <string name="opencode_console">فتح OpenCode Console</string>
     <string name="search_models">البحث في النماذج</string>
     <string name="no_models_found">ماكو نماذج تطابق البحث.</string>
     <string name="tools_used_count">تم استخدام %1$d أداة</string>
+    <string name="ai_settings">المساعد الذكي</string>
+    <string name="appearance_category_title">المظهر والثيم</string>
+    <string name="opencode_sign_in">تسجيل الدخول باستخدام OpenCode</string>
+    <string name="opencode_change_account">تبديل حساب OpenCode</string>
+    <string name="opencode_signed_in_as">مسجّل الدخول باسم %1$s · %2$s</string>
+    <string name="opencode_account">حساب OpenCode</string>
+    <string name="opencode_default_workspace">مساحة العمل الافتراضية</string>
+    <string name="opencode_enter_code">أدخل هذا الرمز في المتصفح للموافقة على تسجيل الدخول</string>
+    <string name="opencode_open_verification">فتح صفحة تسجيل الدخول</string>
+    <string name="opencode_copy_code">نسخ رمز تسجيل الدخول</string>
+    <string name="opencode_sign_out">تسجيل الخروج من OpenCode</string>
+    <string name="opencode_go_api_key_note">OpenCode Go يستخدم حالياً مصادقة مفتاح API. تسجيل الدخول عبر Device OAuth متاح لـ OpenCode Console فقط.</string>
+    <string name="opencode_oauth_active">حساب OAuth متصل. مفتاح API خيار احتياطي اختياري.</string>
 </resources>

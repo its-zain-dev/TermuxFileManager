@@ -21,7 +21,12 @@ class AppGraph(val context: Context) {
     val files = TermuxFileRepository(context, commands)
     val chatGpt = ChatGptAuth(context, scope) { agent.stopAll() }
     val openCode = OpenCodeManager(context, commands)
-    val ai = ProviderGateway(context, openCode = OpenCodeGateway(context, openCode))
+    val openCodeAuth = OpenCodeConsoleAuth(context, scope)
+    val ai = ProviderGateway(
+        context,
+        openCode = OpenCodeGateway(context, openCode),
+        openCodeAuth = openCodeAuth
+    )
     val updates = UpdateManager(context)
     val agent by lazy { AgentController(this) }
     val ready = MutableStateFlow(false)
@@ -31,6 +36,7 @@ class AppGraph(val context: Context) {
             try {
                 settings.initialize()
                 chatGpt.load()
+                openCodeAuth.load()
                 LegacyMigration(context, database).run()
                 dao.interruptStreams()
                 dao.pruneFileResults()
