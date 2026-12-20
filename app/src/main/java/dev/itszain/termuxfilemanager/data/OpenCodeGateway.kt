@@ -3,6 +3,7 @@ package dev.itszain.termuxfilemanager.data
 import android.content.Context
 import android.util.Base64
 import dev.itszain.termuxfilemanager.AiSecureStore
+import dev.itszain.termuxfilemanager.AiApiClient
 import dev.itszain.termuxfilemanager.R
 import dev.itszain.termuxfilemanager.core.AiEvent
 import dev.itszain.termuxfilemanager.core.AiRequest
