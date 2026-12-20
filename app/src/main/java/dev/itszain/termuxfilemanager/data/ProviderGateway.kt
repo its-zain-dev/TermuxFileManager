@@ -326,6 +326,7 @@ class ProviderGateway(
         }
         val root = JSONObject(raw)
         val array = root.optJSONArray("data") ?: root.optJSONArray("models") ?: root.optJSONObject("data")?.optJSONArray("models") ?: JSONArray()
+        val catalogFreeModels = linkedSetOf<String>()
         val models = (0 until array.length()).mapNotNull {
             val item = array.optJSONObject(it) ?: return@mapNotNull null
             if (providerId == "chatgpt") {
@@ -348,7 +349,7 @@ class ProviderGateway(
                 // the genuine local OpenCode runtime, never the direct Console endpoint.
                 if (providerId == "opencode" && free) {
                     if (modelId.isNotBlank()) {
-                        openCodeFreeModels.add(modelId.lowercase(Locale.ROOT))
+                        catalogFreeModels.add(modelId.lowercase(Locale.ROOT))
                         modelNames[modelId] = item.optString("name").ifBlank { modelId }
                     }
                     return@mapNotNull modelId.takeIf(String::isNotBlank)
@@ -358,6 +359,13 @@ class ProviderGateway(
             }
             modelId.takeIf(String::isNotBlank)
         }.distinct()
+        if (providerId == "opencode") {
+            openCodeFreeModels.clear()
+            openCodeFreeModels.addAll(catalogFreeModels)
+            AiSecureStore.settings(context).edit()
+                .putString("opencode_console_free_models", JSONArray(openCodeFreeModels.toList()).toString())
+                .apply()
+        }
         return if (providerId == "chatgpt") models else models.sorted()
     }
 }
