@@ -537,4 +537,6 @@
     <string name="fallback_model">معرّف النموذج الاحتياطي</string>
     <string name="discover_fallback_models">تحميل نماذج المزوّد الاحتياطي</string>
     <string name="choose_fallback_provider">اختَر المزوّد الاحتياطي</string>
+    <string name="fallback_provider_required">اختَر مزوّدًا احتياطيًا قبل تفعيل التحويل إليه.</string>
+    <string name="fallback_model_required">أدخل معرّف النموذج الاحتياطي أو حمّل النماذج من المزوّد.</string>
 </resources>
