@@ -9,6 +9,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.Locale;
+import java.util.Set;
+import dev.itszain.termuxfilemanager.features.AgentTools;
 
 /** Payload builders and streaming chunk decoders for configured AI APIs. */
 public final class AiApiClient {
@@ -17,12 +19,18 @@ public final class AiApiClient {
     public interface StreamListener {
         void onText(String fragment);
         void onThinking(String fragment);
+        default void onToolCall(String name, String arguments) { }
     }
 
     public static JSONObject payload(Context context, AiProvider provider, String model,
             JSONArray history, String imagePath, int maxTokens) throws Exception {
+        return payload(context, provider, model, history, imagePath, maxTokens, java.util.Collections.emptySet());
+    }
+
+    public static JSONObject payload(Context context, AiProvider provider, String model,
+            JSONArray history, String imagePath, int maxTokens, Set<String> nativeTools) throws Exception {
         String image = readImageBase64(imagePath);
-        if ("gemini".equals(provider.type)) return geminiBody(context, model, history, image, maxTokens);
+        if ("gemini".equals(provider.type)) return geminiBody(context, model, history, image, maxTokens, nativeTools);
         if ("anthropic".equals(provider.type)) return anthropicBody(context, model, history, image, maxTokens).put("stream", true);
         if ("cohere".equals(provider.type)) return cohereBody(context, model, history, image, maxTokens).put("stream", true);
         return openAiBody(context, model, history, image, maxTokens).put("stream", true);
@@ -44,6 +52,12 @@ public final class AiApiClient {
                 for (int j = 0; j < parts.length(); j++) {
                     JSONObject part = parts.optJSONObject(j);
                     if (part == null) continue;
+                    JSONObject functionCall = part.optJSONObject("functionCall");
+                    if (functionCall != null) {
+                        String functionName = functionCall.optString("name", "").trim();
+                        JSONObject arguments = functionCall.optJSONObject("args");
+                        if (!functionName.isEmpty()) listener.onToolCall(functionName, arguments == null ? "{}" : arguments.toString());
+                    }
                     String text = part.optString("text", "");
                     if (text.isEmpty()) continue;
                     if (part.optBoolean("thought", false)) emitThinking(text, listener);
@@ -219,7 +233,7 @@ public final class AiApiClient {
         return body.put("messages", messages);
     }
 
-    private static JSONObject geminiBody(Context context, String model, JSONArray history, String image, int maxTokens) throws Exception {
+    private static JSONObject geminiBody(Context context, String model, JSONArray history, String image, int maxTokens, Set<String> nativeTools) throws Exception {
         JSONObject body = new JSONObject()
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", systemPrompt(context)))));
         JSONArray contents = new JSONArray();
@@ -253,6 +267,10 @@ public final class AiApiClient {
             generation.put("thinkingConfig", new JSONObject().put("thinkingBudget", Math.min(thinkingBudget, Math.max(0, maxTokens - 128))));
         }
         body.put("contents", contents).put("generationConfig", generation);
+        if (nativeTools != null && !nativeTools.isEmpty()) {
+            JSONArray declarations = AgentTools.geminiSchemas(nativeTools);
+            if (declarations.length() > 0) body.put("tools", declarations);
+        }
         return body;
     }
 
