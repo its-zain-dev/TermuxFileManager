@@ -67,7 +67,9 @@ class ProviderGateway(
                 .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
         )
         call.enqueue(object : Callback {
-            override fun onFailure(call: Call, error: IOException) { close(error) }
+            override fun onFailure(call: Call, error: IOException) {
+                if (call.isCanceled()) close() else close(error)
+            }
             override fun onResponse(call: Call, response: Response) {
                 try {
                     response.use { reply ->
