@@ -2,31 +2,44 @@
 
 Official project website: **https://its-zain-dev.github.io/TermuxFileManager/**
 
-A dependency-free static site (HTML/CSS/JS, no build framework, no trackers)
-that stays connected to this GitHub repository:
+A dependency-free static site (HTML/CSS/JS, no framework, no trackers) that
+stays connected to this GitHub repository:
 
 - **Download buttons, version, APK size and SHA-256** are filled live from
-  `GET /repos/its-zain-dev/TermuxFileManager/releases/latest` (with the last
-  known values hardcoded as offline fallbacks).
-- **Stars, forks and open-issue counts** and the **latest-5 releases list**
-  also come from the public GitHub API at page load.
+  `GET /repos/its-zain-dev/TermuxFileManager/releases/latest` (last known
+  values are hardcoded as offline fallbacks).
+- **Star and download counts** also come from the public GitHub API at load.
 - **Screenshots and the app icon** are not duplicated here: the deploy step
   copies `docs/screenshots/*.jpg` and the Fastlane icon/feature graphic into
   `assets/` when assembling the site.
 - Every link (source, releases, issues, docs, Arabic guide) points back to
   this repository.
 
+## Design
+
+- Dark, quiet layout: one accent colour for actions, no badges, pills,
+  gradient text or coloured highlights.
+- Short page: hero → scroll-driven showcase → feature grid → draggable
+  screenshot gallery → install/verify → footer.
+- Motion: masked headline rise, drifting aurora background, floating phone,
+  marquee strip, scroll-progress bar, staggered reveal-on-scroll, hero
+  parallax, sticky showcase that crossfades screenshots as steps activate,
+  animated counters, gallery drag/arrows and a screenshot lightbox.
+  All of it is disabled under `prefers-reduced-motion`.
+- Self-hosted Inter variable font (`assets/fonts/inter-latin.woff2`, latin
+  subset, 48 KB) so there are no third-party font requests.
+
 ## Structure
 
 ```
 website/
-  index.html          # the whole page (hero, features, screenshots, install,
-                      # AI/OpenCode, releases, FAQ, build-from-source)
+  index.html            # the whole page
   assets/
-    style.css         # dark "Midnight Emerald" styling, responsive, RTL-safe
-    script.js         # GitHub API data, lightbox, copy buttons, mobile nav
+    style.css           # responsive styling, animation, reduced-motion rules
+    script.js           # GitHub live data + scroll interactions
     favicon.svg
-  README.md           # this file
+    fonts/inter-latin.woff2
+  README.md             # this file
 ```
 
 ## Local preview
@@ -47,6 +60,7 @@ triggers the **Deploy website to GitHub Pages** workflow, which runs the same
 
 ## Editing
 
-Edit `website/index.html` / `assets/style.css` / `assets/script.js`, preview
+Edit `website/index.html`, `assets/style.css` or `assets/script.js`, preview
 locally with the commands above, and push — the live site updates itself.
-Screenshots are refreshed by replacing files in `docs/screenshots/`.
+Refresh screenshots by replacing files in `docs/screenshots/` and updating
+the matching `src`/`data-lightbox` paths in `index.html`.

@@ -3,20 +3,17 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Termux File Manager — Files, code, terminal &amp; AI agent for Android</title>
-<meta name="description" content="Termux File Manager (TFM) is a free, open-source Android file manager and developer workspace for Termux: multi-tab file browsing, a syntax-highlighted code editor, an ANSI terminal, developer tools, local and remote OpenCode, and a guarded AI coding assistant. No root, no trackers, GPL-3.0." />
-<meta name="theme-color" content="#0a0e13" />
+<title>Termux File Manager — a native Android workspace for Termux</title>
+<meta name="description" content="Termux File Manager brings files, code, terminal and AI into one native Android app. Browse Termux storage, edit syntax-highlighted code, run ANSI shell sessions and work with guarded AI assistants. Free, open source, no root." />
+<meta name="theme-color" content="#07090c" />
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 <link rel="apple-touch-icon" href="assets/icon.png" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Termux File Manager — One Android workspace for Termux" />
-<meta property="og:description" content="Browse files, edit code, run shell commands and work with local or cloud AI assistants — in one native Android app. Free and open source (GPL-3.0)." />
+<meta property="og:title" content="Termux File Manager — a native Android workspace for Termux" />
+<meta property="og:description" content="Files, code, terminal and AI in one native Android app for Termux. Free and open source." />
 <meta property="og:url" content="https://its-zain-dev.github.io/TermuxFileManager/" />
 <meta property="og:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic.png" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Termux File Manager for Android" />
-<meta name="twitter:description" content="File manager, code editor, Termux terminal and AI agent in one native Android workspace. Open source, no root required." />
-<meta name="twitter:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic.png" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -30,492 +27,252 @@
   "downloadUrl": "https://github.com/its-zain-dev/TermuxFileManager/releases/latest",
   "codeRepository": "https://github.com/its-zain-dev/TermuxFileManager",
   "author": { "@type": "Person", "name": "its-zain-dev", "url": "https://github.com/its-zain-dev" },
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-  "description": "Native Android file manager and developer workspace for Termux with code editor, terminal, developer tools and AI coding assistants."
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
 <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
-<a class="skip-link" href="#features">Skip to content</a>
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
-  <div class="container nav-wrap">
+<header class="site-header" id="header">
+  <div class="container header-inner">
     <a class="brand" href="#top" aria-label="Termux File Manager — home">
-      <img src="assets/icon.png" alt="" width="34" height="34" />
-      <span class="brand-text">Termux File Manager</span>
-      <span class="brand-version" data-version>v1.1.0</span>
+      <img src="assets/icon.png" alt="" width="30" height="30" />
+      <span>Termux File Manager</span>
     </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation">
-      <span></span><span></span><span></span>
-    </button>
-    <nav class="site-nav" id="site-nav" aria-label="Primary">
+    <nav class="site-nav" id="nav" aria-label="Primary">
       <a href="#features">Features</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#install">Install</a>
-      <a href="#ai">AI &amp; OpenCode</a>
-      <a href="#releases">Releases</a>
-      <a href="#faq">FAQ</a>
-      <a class="btn btn-download-sm" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">Download APK</a>
-      <a class="btn btn-github" href="https://github.com/its-zain-dev/TermuxFileManager" rel="noopener" target="_blank">
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-        GitHub <span class="gh-count" title="Stars">★ <span data-gh="stars">3</span></span>
-      </a>
+      <a href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-solid btn-sm" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">Download</a>
     </nav>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+      <span></span><span></span>
+    </button>
   </div>
 </header>
 
-<main id="top">
-  <!-- ===================== HERO ===================== -->
-  <section class="hero">
-    <div class="container hero-grid">
+<main id="main">
+  <section class="hero" id="top">
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="grid-lines" aria-hidden="true"></div>
+    <div class="container hero-inner">
       <div class="hero-copy">
-        <p class="pill"><span class="dot"></span> Open source · GPL-3.0 · No root · No trackers</p>
-        <h1>Your files, code, terminal &amp; AI agent.<br /><span class="grad">One Android workspace.</span></h1>
-        <p class="lede">Termux File Manager is a native Android file manager and developer workspace built for Termux. Browse across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, and collaborate with local or cloud AI coding assistants — right from your phone or tablet.</p>
-        <div class="cta-row">
-          <a class="btn btn-primary btn-lg" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></svg>
-            Download Android APK
+        <p class="kicker reveal">Android · Termux · Open source</p>
+        <h1 class="reveal">
+          <span class="line"><span>Files, code, terminal and AI.</span></span>
+          <span class="line soft"><span>One workspace.</span></span>
+        </h1>
+        <p class="lede reveal">Termux File Manager is a native Android app that turns your Termux environment into a calm, fast workspace — with an assistant that asks before it acts.</p>
+        <div class="actions reveal">
+          <a class="btn btn-solid" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download APK
           </a>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">View source on GitHub</a>
+          <a class="btn btn-line" href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">View source</a>
         </div>
-        <p class="cta-note">Latest release <strong data-release-tag>v1.1.0-build.85</strong> · Signed APK · <span data-apk-size>2.4 MB</span> · Android 6.0+</p>
-        <ul class="badge-row" aria-label="Highlights">
-          <li>Android 6.0+</li>
-          <li>Kotlin · Jetpack Compose</li>
-          <li>Material 3</li>
-          <li>English | العربية</li>
-          <li>F-Droid-ready</li>
-        </ul>
-        <dl class="stats-row" aria-label="Project statistics, live from GitHub">
-          <div><dt><span data-gh="stars">3</span></dt><dd>Stars</dd></div>
-          <div><dt><span data-gh="forks">0</span></dt><dd>Forks</dd></div>
-          <div><dt><span data-gh="issues">1</span></dt><dd>Open issues</dd></div>
-          <div><dt><span data-apk-downloads">0</span></dt><dd>APK downloads</dd></div>
+        <p class="meta reveal"><span data-version>v1.1.0</span><span data-apk-size>2.4 MB</span><span>Android 6.0+</span><span>GPL-3.0</span></p>
+        <dl class="stats reveal">
+          <div><dt data-counter data-gh="stars">3</dt><dd>GitHub stars</dd></div>
+          <div><dt data-counter data-apk-downloads>0</dt><dd>APK downloads</dd></div>
+          <div><dt>16</dt><dd>AI tools</dd></div>
         </dl>
       </div>
-      <div class="hero-visual">
-        <div class="phone" role="img" aria-label="Screenshot of the Termux File Manager code editor showing Python syntax highlighting">
-          <img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager code editor with Python syntax highlighting and the symbol toolbar" width="320" height="640" />
-        </div>
-        <span class="chip chip-a">⌁ Termux terminal</span>
-        <span class="chip chip-b">✦ AI agent · 16 guarded tools</span>
-        <span class="chip chip-c">✓ Review before run</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== FEATURES ===================== -->
-  <section id="features" class="section reveal">
-    <div class="container">
-      <p class="eyebrow">Features</p>
-      <h2>Everything in one workspace</h2>
-      <p class="section-sub">TFM is an Android front end connected to your Termux environment — file operations and shell commands run with Termux's own permissions, while the app keeps browsing, editing and assisting fast and safe.</p>
-      <div class="card-grid">
-        <article class="card">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 9V6a2 2 0 0 1 2-2h5l3 3h14a2 2 0 0 1-2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13h22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-          <h3>Files &amp; folders</h3>
-          <ul>
-            <li>Multi-tab list/grid browsing, breadcrumbs and Git branch badge</li>
-            <li>Filename search plus full-text <code>grep</code> with regex &amp; jump-to-line</li>
-            <li>Category filters, extension sorting, persistent copy/cut/paste</li>
-            <li>Image viewer, archive inspector/creator/extractor (ZIP, TAR.GZ)</li>
-            <li>MD5/SHA checksums, disk-usage analyzer, visual <code>rwx</code> permissions</li>
-          </ul>
-        </article>
-        <article class="card">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m10 10-6 6 6 6M22 10l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <h3>Code editor</h3>
-          <ul>
-            <li>Syntax-highlighted UTF-8 editor: Kotlin, Java, Python, JS/TS, JSON, Bash, C/C++/Rust/Go, CSS, SQL, Markdown and more</li>
-            <li>Undo/redo, find &amp; replace, auto-indent, go-to-line</li>
-            <li>Symbol accessory bar, JSON formatter, live Markdown preview</li>
-            <li>Diff viewer and fingerprint-guarded atomic saves</li>
-            <li>Paginated read-only viewing for large files</li>
-          </ul>
-        </article>
-        <article class="card">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8 12 4 4-4 4M14 20h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          <h3>Termux terminal</h3>
-          <ul>
-            <li>Named sessions with ANSI color rendering</li>
-            <li>Customizable command snippets &amp; searchable history</li>
-            <li>Interactive Termux shell launch and session log export</li>
-            <li>One-tap “Ask AI” debugging for failing commands</li>
-            <li>Review-before-run safety for every command</li>
-          </ul>
-        </article>
-        <article class="card">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3l1.8 5.2L23 10l-5.2 1.8L16 17l-1.8-5.2L9 10l5.2-1.8L16 3ZM25 18l.9 2.6L28.5 21.5l-2.6.9L25 25l-.9-2.6-2.6-.9 2.6-.9L25 18ZM7 19l.7 2 2 .7-2 .7L7 24.5l-.7-2.1-2-.7 2-.7L7 19Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
-          <h3>AI coding agent</h3>
-          <ul>
-            <li>Multi-conversation assistant with full Markdown rendering</li>
-            <li>16 guarded tools — <code>grep_files</code>, surgical <code>edit_file</code> diffs, <code>git_log</code> and more</li>
-            <li>Foreground approval notifications for shell &amp; file actions</li>
-            <li>Local loopback <strong>Ollama / llama.cpp</strong> for offline LLMs</li>
-            <li>ChatGPT OAuth sign-in and configurable HTTPS providers</li>
-          </ul>
-        </article>
-        <article class="card">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M13.5 18.5a4 4 0 0 0 5.7 0l4-4a4 4 0 1 0-5.7-5.7l-2 2M18.5 13.5a4 4 0 0 0-5.7 0l-4 4a4 4 0 1 0 5.7 5.7l2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-          <h3>Developer tools hub</h3>
-          <ul>
-            <li>Searchable toolkit: Git, Python/pip, npm, Cargo, Go, RubyGems, Composer, LuaRocks</li>
-            <li>Termux package workflows and local HTTP preview server</li>
-            <li>Network diagnostics and SHA-256 verified HTTPS downloads</li>
-            <li>Live per-tool assistant toggles</li>
-          </ul>
-        </article>
-        <article class="card">
-          <span class="icon" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 16h24M16 4c3 3.5 3 20.5 0 24M16 4c-3 3.5-3 20.5 0 24" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
-          <h3>OpenCode, local &amp; remote</h3>
-          <ul>
-            <li>Full official OpenCode web UI in a dedicated tab</li>
-            <li>Run OpenCode inside Termux or on another machine</li>
-            <li>Remote servers over HTTPS (or loopback SSH tunnels)</li>
-            <li>Passwords stored encrypted with Android Keystore</li>
-            <li>Provider and tab share the same sessions &amp; models</li>
-          </ul>
-        </article>
-      </div>
-      <p class="section-note">Plus 5 curated themes and Android 12+ Material You dynamic colors, adaptive monochrome icon, responsive phone/tablet layouts, and full English/Arabic RTL support.</p>
-    </div>
-  </section>
-
-  <!-- ===================== SCREENSHOTS ===================== -->
-  <section id="screenshots" class="section alt reveal">
-    <div class="container">
-      <p class="eyebrow">Screenshots</p>
-      <h2>Real captures from the app</h2>
-      <p class="section-sub">Taken in Termux File Manager v1.0.0 on 11 December 2026. Tap any screenshot to enlarge it.</p>
-      <div class="shot-grid">
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/editor-python-2026-12-11.jpg" data-caption="Code editor — Python syntax highlighting, run, search and formatting tools">
-            <img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Code editor showing Python syntax highlighting and the symbol toolbar" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>Code editor</strong><span>Syntax highlighting &amp; symbol toolbar</span></figcaption>
-        </figure>
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/files-disk-usage-2026-12-11.jpg" data-caption="Files and disk usage — browse Termux storage and see what takes space">
-            <img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="File browser with the disk-usage analyzer open" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>Files &amp; disk usage</strong><span>See what takes space in Termux</span></figcaption>
-        </figure>
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/terminal-sessions-2026-12-11.jpg" data-caption="Terminal — snippets, command history and review-before-run actions">
-            <img src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="Terminal with command snippets, an error card and a completed Python run" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>Terminal</strong><span>Snippets, history &amp; error cards</span></figcaption>
-        </figure>
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/tools-hub-2026-12-11.jpg" data-caption="Tools hub — workspace toolkit with 16 guarded assistant tools">
-            <img src="assets/screenshots/tools-hub-2026-12-11.jpg" alt="Tools hub with workspace toolkit, search and assistant tool toggles" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>Tools hub</strong><span>16 guarded assistant tools</span></figcaption>
-        </figure>
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/assistant-agent-2026-12-11.jpg" data-caption="AI agent in Termux — tool calls, results and an environment summary">
-            <img src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="AI assistant inspecting the Termux environment with tool results" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>AI agent in Termux</strong><span>Tool calls &amp; environment summary</span></figcaption>
-        </figure>
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/assistant-chat-2026-12-11.jpg" data-caption="Assistant conversation — Google Gemini provider with a live Termux session">
-            <img src="assets/screenshots/assistant-chat-2026-12-11.jpg" alt="AI assistant conversation with Google Gemini and a Termux session" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>Assistant conversation</strong><span>Cloud providers &amp; live sessions</span></figcaption>
-        </figure>
-        <figure>
-          <button type="button" data-lightbox="assets/screenshots/assistant-approval-2026-12-11.jpg" data-caption="Review before run — every Termux command waits for explicit approval">
-            <img src="assets/screenshots/assistant-approval-2026-12-11.jpg" alt="Review-before-run card for a termux-battery-status command" loading="lazy" width="320" height="640" />
-          </button>
-          <figcaption><strong>Review before run</strong><span>Every command waits for approval</span></figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== HOW IT WORKS ===================== -->
-  <section id="how" class="section reveal">
-    <div class="container">
-      <p class="eyebrow">How it works</p>
-      <h2>Your device stays in control</h2>
-      <p class="section-sub">TFM does not embed a privileged shell or bypass Android sandbox rules. It talks to a separately installed Termux through the supported command integration and a versioned filesystem bridge.</p>
-      <ol class="steps-grid">
-        <li>
-          <span class="step-no">1</span>
-          <h3>You browse &amp; edit</h3>
-          <p>Files, editor, terminal and tools in a native Compose UI (Material 3, phone &amp; tablet layouts).</p>
-        </li>
-        <li>
-          <span class="step-no">2</span>
-          <h3>Actions are reviewed</h3>
-          <p>Read-only agent tools may run directly. Shell execution and file-changing actions require your approval by default.</p>
-        </li>
-        <li>
-          <span class="step-no">3</span>
-          <h3>Termux executes</h3>
-          <p>Approved requests run inside Termux with its own user permissions — no root needed.</p>
-        </li>
-        <li>
-          <span class="step-no">4</span>
-          <h3>Results come back</h3>
-          <p>Output returns to the workspace (and optionally to your AI assistant) for the next step.</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ===================== INSTALL ===================== -->
-  <section id="install" class="section alt reveal">
-    <div class="container">
-      <p class="eyebrow">Install</p>
-      <h2>Get Termux File Manager on Android</h2>
-      <p class="section-sub">The only official download is the signed APK attached to <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>. Use the APK in the <strong>Assets</strong> section — not the auto-generated source zip/tar.gz archives.</p>
-      <div class="two-col">
-        <div class="panel">
-          <h3>Installation steps</h3>
-          <ol class="install-steps">
-            <li>Open the <a data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">latest release</a> on your phone/tablet and expand <strong>Assets</strong>.</li>
-            <li>Download <code data-apk-name>Termux-File-Manager-v1.1.0-Android-signed.apk</code> (optionally the matching <code>.apk.sha256</code> file).</li>
-            <li>Open the APK with Android's installer. If blocked, allow <em>Install unknown apps</em> for your browser/file manager — and revoke it afterwards if you like.</li>
-            <li>If Termux isn't installed, get it from an official source via <a href="https://termux.dev/" target="_blank" rel="noopener">termux.dev</a> and open it once.</li>
-            <li>In TFM choose <strong>Connect to Termux</strong>, grant the “Run commands in Termux environment” permission, and run the setup command shown inside Termux.</li>
-            <li>Restart Termux if prompted, return to TFM and select <strong>Check connection</strong>.</li>
-            <li>For shared storage run <code>termux-setup-storage</code> in Termux. Optionally configure an AI provider, or install the local OpenCode agent from the <strong>OpenCode</strong> tab.</li>
-          </ol>
-          <p class="hint">Already installed? <strong>Settings → App update</strong> checks GitHub Releases, verifies the SHA-256 and signing certificate, and installs over the previous version keeping your files and settings.</p>
-          <p class="hint" lang="ar" dir="rtl">ترجى مراجعة <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85-%D8%B9%D8%B1%D8%A8%D9%8A.md" target="_blank" rel="noopener">دليل الاستخدام العربي</a> لشرح تفصيلي بالعربية.</p>
-        </div>
-        <div>
-          <div class="panel">
-            <h3>Requirements</h3>
-            <table class="req-table">
-              <tbody>
-                <tr><th scope="row">Android</th><td>6.0+ (API 23+)</td></tr>
-                <tr><th scope="row">Termux backend</th><td>Current Termux releases need Android 7.0+</td></tr>
-                <tr><th scope="row">Root</th><td>Not required</td></tr>
-                <tr><th scope="row">Updates</th><td>Same signing key as your installed version (GitHub release APKs)</td></tr>
-                <tr><th scope="row">Local OpenCode (optional)</th><td>Android 10+ on arm64</td></tr>
-                <tr><th scope="row">Remote OpenCode (optional)</th><td>Any device running TFM; server reached over HTTPS</td></tr>
-                <tr><th scope="row">AI models</th><td>Optional; your own account / API key / provider limits apply</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="panel">
-            <h3>Verify your download</h3>
-            <p>Keep the APK and its <code>.sha256</code> file in the same folder, then run:</p>
-            <div class="code-block">
-              <code id="checksum-command">sha256sum -c <span data-apk-name>Termux-File-Manager-v1.1.0-Android-signed.apk</span>.sha256</code>
-              <button type="button" class="copy-btn" data-copy-target="checksum-command">Copy</button>
-            </div>
-            <p class="hint">A valid match prints <code>OK</code>. Latest APK SHA-256: <code class="wrap" data-apk-sha256>cc858a8ea87c50f82ce39d496222ddafe2c1e8694da852180d7f0f58cdba7b40</code></p>
-            <p class="cta-row"><a class="btn btn-primary" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">Download signed APK</a></p>
-          </div>
+      <div class="hero-visual reveal">
+        <div class="phone" id="hero-phone">
+          <img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager code editor showing highlighted Python" width="320" height="640" />
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===================== AI / OPENCODE ===================== -->
-  <section id="ai" class="section reveal">
-    <div class="container">
-      <p class="eyebrow">AI &amp; OpenCode</p>
-      <h2>An assistant that works where your files are</h2>
-      <p class="section-sub">Configure the providers you already use — or stay fully offline with local models. Conversations, attached files and tool results go only to the endpoint <em>you</em> chose; TFM runs no backend and collects nothing.</p>
-      <ul class="chip-list" aria-label="Supported AI providers">
-        <li>ChatGPT (OAuth)</li><li>OpenAI</li><li>Google Gemini</li><li>Anthropic</li><li>OpenRouter</li><li>Groq</li><li>Mistral</li><li>Cohere</li><li>DeepSeek</li><li>xAI</li><li>Together AI</li><li>Ollama (local)</li><li>llama.cpp (local)</li><li>OpenCode (local &amp; remote)</li>
-      </ul>
-      <div class="card-grid three">
-        <article class="card">
-          <h3>Guarded agent loop</h3>
-          <p>The assistant can inspect projects, search code with <code>grep_files</code>, propose surgical <code>edit_file</code> diffs, read <code>git_log</code>, browse the web, and ask to run reviewed Termux commands — with tool results returned to the model for the next step.</p>
-        </article>
-        <article class="card">
-          <h3>Local OpenCode</h3>
-          <p>Install the official OpenCode agent inside Termux (Android 10+, arm64) or talk to it over its loopback HTTP/SSE API. Sessions, streaming, tools and permissions stay in OpenCode itself.</p>
-        </article>
-        <article class="card">
-          <h3>Remote OpenCode <span class="tag-new">New in 1.1.0</span></h3>
-          <p>Point TFM at an OpenCode server on another machine — e.g. <code>opencode serve --hostname 0.0.0.0 --port 4096</code> behind HTTPS or an SSH tunnel. TFM probes the server before switching, lists its models, and signs you into the embedded UI automatically.</p>
-        </article>
-      </div>
-      <div class="callout">
-        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 4 5 9v7c0 6 4.6 10.4 11 12 6.4-1.6 11-6 11-12V9L16 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m11 16 3.5 3.5L21 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <p><strong>Safety boundary:</strong> shell execution and file-changing actions wait for your explicit approval by default. Canceled actions are never silently replayed, API keys and passwords are encrypted with Android Keystore AES-GCM, and remote traffic requires HTTPS (cleartext is limited to loopback).</p>
-      </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>multi-tab browsing</span><span>syntax highlighting</span><span>ANSI terminal</span><span>grep search</span><span>archive tools</span><span>checksums</span><span>disk usage</span><span>local Ollama</span><span>OpenCode</span><span>review before run</span>
+      <span>multi-tab browsing</span><span>syntax highlighting</span><span>ANSI terminal</span><span>grep search</span><span>archive tools</span><span>checksums</span><span>disk usage</span><span>local Ollama</span><span>OpenCode</span><span>review before run</span>
     </div>
-  </section>
+  </div>
 
-  <!-- ===================== RELEASES ===================== -->
-  <section id="releases" class="section alt reveal">
-    <div class="container">
-      <p class="eyebrow">Releases</p>
-      <h2>Latest release &amp; what's new</h2>
-      <div class="two-col">
-        <div class="panel release-panel">
-          <p class="release-kicker">Latest stable build — fetched live from GitHub</p>
-          <h3 data-release-name>Termux File Manager v1.1.0 | Android APK | Build #85</h3>
-          <dl class="release-meta">
-            <div><dt>Version</dt><dd data-release-tag>v1.1.0-build.85</dd></div>
-            <div><dt>Published</dt><dd data-release-date>20 Dec 2026</dd></div>
-            <div><dt>APK size</dt><dd data-apk-size>2.4 MB</dd></div>
-            <div><dt>Downloads</dt><dd data-apk-downloads>0</dd></div>
-          </dl>
-          <div class="cta-row">
-            <a class="btn btn-primary" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">Download APK</a>
-            <a class="btn btn-ghost" data-release-url href="https://github.com/its-zain-dev/TermuxFileManager/releases/tag/v1.1.0-build.85" target="_blank" rel="noopener">Release notes</a>
-            <a class="btn btn-ghost" href="https://github.com/its-zain-dev/TermuxFileManager/releases" target="_blank" rel="noopener">All releases</a>
-          </div>
-          <ul class="release-list" id="release-list">
-            <li><a href="https://github.com/its-zain-dev/TermuxFileManager/releases/tag/v1.1.0-build.85" target="_blank" rel="noopener">Termux File Manager v1.1.0 | Android APK | Build #85</a><span>v1.1.0-build.85 · 20 Dec 2026</span></li>
-          </ul>
+  <section class="showcase" id="features">
+    <div class="container showcase-inner">
+      <div class="showcase-media" aria-hidden="true">
+        <div class="phone phone-lg">
+          <img class="shot is-active" src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="" />
+          <img class="shot" src="assets/screenshots/editor-python-2026-12-11.jpg" alt="" />
+          <img class="shot" src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="" />
+          <img class="shot" src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="" />
         </div>
-        <div class="panel">
-          <h3>Highlights</h3>
-          <h4 class="version">v1.1.0</h4>
-          <ul class="tick-list">
-            <li><strong>Remote OpenCode servers</strong> — connect the OpenCode tab &amp; provider to a server on another machine over HTTPS or a loopback tunnel; encrypted password storage.</li>
-            <li><strong>In-app GitHub updates</strong> — check, verify SHA-256 + signature, and install over the previous app keeping files and settings.</li>
-          </ul>
-          <h4 class="version">v1.0.0</h4>
-          <ul class="tick-list">
-            <li>Complete UI overhaul — 5 themes + Material You, multi-tab browsing, full-text grep search, archive tools, checksums, disk-usage analyzer.</li>
-            <li>Rebuilt editor &amp; terminal, 16 AI tools, local Ollama/llama.cpp support, and F-Droid reproducible-build hardening.</li>
-          </ul>
-          <p><a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog on GitHub →</a></p>
+        <div class="dots" id="showcase-dots">
+          <button type="button" aria-label="Files" class="is-active"></button>
+          <button type="button" aria-label="Editor"></button>
+          <button type="button" aria-label="Terminal"></button>
+          <button type="button" aria-label="AI"></button>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ===================== FAQ ===================== -->
-  <section id="faq" class="section reveal">
-    <div class="container narrow">
-      <p class="eyebrow">FAQ</p>
-      <h2>Troubleshooting</h2>
-      <div class="faq-list">
-        <details>
-          <summary>APK won't install</summary>
-          <p>Confirm you downloaded the <code>.apk</code> from the release <strong>Assets</strong>, allowed your file manager to install unknown apps, and are on a supported Android version. Never install the auto-generated “Source code” archives — they are not apps.</p>
-        </details>
-        <details>
-          <summary>“App not installed” during an update</summary>
-          <p>Your existing install was probably signed with a different certificate (for example an F-Droid build vs. a GitHub release build). Back up your data first; uninstalling a differently-signed version does not preserve app data.</p>
-        </details>
-        <details>
-          <summary>Termux is not connected</summary>
-          <p>Open Termux once, grant TFM's “Run commands in Termux environment” permission, run the setup command shown in TFM, then restart Termux and tap <strong>Check connection</strong>.</p>
-        </details>
-        <details>
-          <summary>Shared folders are not accessible</summary>
-          <p>Run <code>termux-setup-storage</code> in Termux and approve the Android storage permission. Private folders of other apps remain off-limits by design — TFM cannot bypass Android sandbox rules.</p>
-        </details>
-        <details>
-          <summary>AI authentication or rate-limit errors</summary>
-          <p>Check the selected provider, endpoint, API key or sign-in state, and the model's availability and your account quotas. ChatGPT plan access and separately billed API credits are not interchangeable.</p>
-        </details>
-        <details>
-          <summary>OpenCode fails to start, pair, or is unreachable remotely</summary>
-          <p>Local: confirm Android 10+ on arm64 and a connected Termux, then use <strong>Restart</strong> / <strong>Reconnect</strong> in the OpenCode tab. Remote: the URL must use HTTPS (plain HTTP only for <code>127.0.0.1</code>/<code>localhost</code> tunnels), the password must match <code>OPENCODE_SERVER_PASSWORD</code>, and <code>opencode serve</code> must be reachable from this device.</p>
-        </details>
-        <details>
-          <summary>In-app update won't install</summary>
-          <p>Make sure the download came from this repository's GitHub Releases and allow <em>Install unknown apps</em> for Termux File Manager when prompted. GitHub APKs and F-Droid builds use different signatures and cannot update each other.</p>
-        </details>
-        <details>
-          <summary>Does TFM collect my data?</summary>
-          <p>No. There are no accounts, analytics, ads, crash reporting or telemetry, and the developer operates no backend. Data leaves your device only when you explicitly use an optional network feature (an AI provider you configured, web research, or a remote OpenCode server) — see the <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">privacy policy</a>.</p>
-        </details>
+      <div class="showcase-steps">
+        <article class="step" data-step="0">
+          <p class="step-label">01 — Files</p>
+          <h2>Browse Termux like a desktop.</h2>
+          <p>Multi-tab browsing, filename and full-text search, archives, checksums and a disk-usage analyzer. No root, no workarounds.</p>
+        </article>
+        <article class="step" data-step="1">
+          <p class="step-label">02 — Editor</p>
+          <h2>An editor that keeps up.</h2>
+          <p>Syntax highlighting for the languages you actually use, find &amp; replace, diffs, and saves guarded against outside edits.</p>
+        </article>
+        <article class="step" data-step="2">
+          <p class="step-label">03 — Terminal</p>
+          <h2>Real Termux, readable output.</h2>
+          <p>Named sessions with ANSI colour, snippets and history. Every command waits for your approval before it runs.</p>
+        </article>
+        <article class="step" data-step="3">
+          <p class="step-label">04 — AI agent</p>
+          <h2>An assistant inside your files.</h2>
+          <p>Sixteen guarded tools, local Ollama or your cloud provider, and OpenCode running in Termux or on a remote server.</p>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- ===================== SOURCE ===================== -->
-  <section id="source" class="section alt reveal">
+  <section class="section features">
     <div class="container">
-      <p class="eyebrow">Build from source</p>
-      <h2>Open source, end to end</h2>
-      <p class="section-sub">TFM's original code and artwork are licensed under <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-only</a>. Requirements: JDK 17, Android SDK Platform 35, Python 3 and the included Gradle wrapper.</p>
-      <div class="code-block big">
-        <pre id="clone-command"><code>git clone https://github.com/its-zain-dev/TermuxFileManager.git
-cd TermuxFileManager
-python3 -m unittest discover -s tests -v
-./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease</code></pre>
-        <button type="button" class="copy-btn" data-copy-target="clone-command">Copy</button>
+      <header class="section-head reveal">
+        <h2>Everything, without the clutter.</h2>
+        <p>Small details that make a phone feel like a workstation.</p>
+      </header>
+      <div class="feature-grid">
+        <article class="feature reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.7"/></svg>
+          <h3>Files</h3>
+          <p>Tabs, filters, archives, checksums and storage insights.</p>
+        </article>
+        <article class="feature reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4M16 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Editor</h3>
+          <p>Highlighting, find &amp; replace, diffs and safe atomic saves.</p>
+        </article>
+        <article class="feature reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m6 9 3 3-3 3M11 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Terminal</h3>
+          <p>ANSI colour, snippets, history and explicit approval.</p>
+        </article>
+        <article class="feature reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <h3>AI agent</h3>
+          <p>Guarded tools, Markdown replies, local or cloud models.</p>
+        </article>
+        <article class="feature reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 14.5a3 3 0 0 0 4.2 0l3-3a3 3 0 1 0-4.2-4.2l-1.5 1.5M13.5 9.5a3 3 0 0 0-4.2 0l-3 3a3 3 0 1 0 4.2 4.2l1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <h3>OpenCode</h3>
+          <p>Run locally in Termux or connect to a remote server.</p>
+        </article>
+        <article class="feature reveal">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1-5.2 5.2L5 16v3h3l4.3-4.3a4 4 0 0 1 5.2-5.2l-2.4 2.4 2 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <h3>Tools</h3>
+          <p>Git, Python, npm, Cargo, Go, network checks and previews.</p>
+        </article>
       </div>
-      <p class="hint">A plain Release build is unsigned unless signing is configured — downloadable releases are always the signed APKs from GitHub Actions. Never commit keystores or passwords. The codebase is organized into <code>core</code>, <code>data</code>, <code>features</code>, <code>ui</code> and <code>assets/file_bridge.py</code> (Kotlin/Compose, Room, DataStore, OkHttp, Gradle 8.9).</p>
-      <div class="link-cards">
-        <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/RELEASES.md" target="_blank" rel="noopener"><strong>Release guide</strong><span>Installation &amp; signing notes</span></a>
-        <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener"><strong>Privacy policy</strong><span>No trackers, local-first design</span></a>
-        <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/VALIDATION.md" target="_blank" rel="noopener"><strong>Validation notes</strong><span>Build &amp; test evidence</span></a>
-        <a href="https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml" target="_blank" rel="noopener"><strong>GitHub Actions</strong><span>Signed release pipeline</span></a>
-        <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85-%D8%B9%D8%B1%D8%A8%D9%8A.md" target="_blank" rel="noopener" lang="ar"><strong>الدليل العربي</strong><span>شرح الاستخدام بالعربية</span></a>
-        <a href="https://github.com/its-zain-dev/TermuxFileManager/issues" target="_blank" rel="noopener"><strong>Issues &amp; support</strong><span>Report bugs, ask questions</span></a>
+      <p class="feature-note reveal">Five themes plus Material You, English and Arabic, and no trackers of any kind.</p>
+    </div>
+  </section>
+
+  <section class="section gallery-section" id="screenshots">
+    <div class="container">
+      <header class="section-head reveal">
+        <h2>Inside the app.</h2>
+        <p>Real captures from version 1.0.0. Drag to explore.</p>
+      </header>
+    </div>
+    <div class="gallery-wrap reveal">
+      <div class="gallery" id="gallery" tabindex="0" aria-label="Screenshot gallery, use arrow keys to scroll">
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/files-disk-usage-2026-12-11.jpg" data-caption="Files and disk usage"><img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="File browser with disk usage" loading="lazy" /></button><figcaption>Files &amp; disk usage</figcaption></figure>
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/editor-python-2026-12-11.jpg" data-caption="Code editor"><img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Code editor" loading="lazy" /></button><figcaption>Code editor</figcaption></figure>
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/terminal-sessions-2026-12-11.jpg" data-caption="Terminal sessions"><img src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="Terminal sessions" loading="lazy" /></button><figcaption>Terminal</figcaption></figure>
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/tools-hub-2026-12-11.jpg" data-caption="Tools hub"><img src="assets/screenshots/tools-hub-2026-12-11.jpg" alt="Tools hub" loading="lazy" /></button><figcaption>Tools hub</figcaption></figure>
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/assistant-agent-2026-12-11.jpg" data-caption="AI agent in Termux"><img src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="AI agent" loading="lazy" /></button><figcaption>AI agent</figcaption></figure>
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/assistant-chat-2026-12-11.jpg" data-caption="Assistant conversation"><img src="assets/screenshots/assistant-chat-2026-12-11.jpg" alt="Assistant conversation" loading="lazy" /></button><figcaption>Assistant</figcaption></figure>
+        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/assistant-approval-2026-12-11.jpg" data-caption="Review before run"><img src="assets/screenshots/assistant-approval-2026-12-11.jpg" alt="Review before run" loading="lazy" /></button><figcaption>Review before run</figcaption></figure>
+      </div>
+      <div class="gallery-nav">
+        <button type="button" class="round" id="gallery-prev" aria-label="Previous screenshots">‹</button>
+        <button type="button" class="round" id="gallery-next" aria-label="Next screenshots">›</button>
       </div>
     </div>
   </section>
 
-  <!-- ===================== CTA ===================== -->
-  <section class="cta-band reveal">
-    <div class="container">
-      <h2>Ready to manage Termux like a workstation?</h2>
-      <p>Free and open source · Android 6.0+ · No root · English &amp; Arabic</p>
-      <div class="cta-row center">
-        <a class="btn btn-primary btn-lg" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">Download Termux File Manager</a>
-        <a class="btn btn-ghost btn-lg" href="https://github.com/its-zain-dev/TermuxFileManager/stargazers" target="_blank" rel="noopener">★ Star on GitHub</a>
+  <section class="section install" id="install">
+    <div class="container install-grid">
+      <div class="reveal">
+        <header class="section-head">
+          <h2>Install in four steps.</h2>
+          <p>The signed APK comes from GitHub Releases — the only official download.</p>
+        </header>
+        <ol class="steps">
+          <li><span>Download the latest signed APK from GitHub Releases.</span></li>
+          <li><span>Open it and allow installs from your browser if Android asks.</span></li>
+          <li><span>In TFM, connect Termux and run the setup command it shows.</span></li>
+          <li><span>Run <code>termux-setup-storage</code> to reach shared folders.</span></li>
+        </ol>
+        <div class="actions">
+          <a class="btn btn-solid" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">Download for Android</a>
+          <a class="link-arrow" href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" target="_blank" rel="noopener">Release notes <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="panel reveal">
+        <div class="panel-head">
+          <span>Verify the download</span>
+          <button type="button" class="copy" data-copy-target="verify-cmd">Copy</button>
+        </div>
+        <pre class="code" id="verify-cmd"><code>sha256sum -c <span data-apk-name>Termux-File-Manager-v1.1.0-Android-signed.apk</span>.sha256</code></pre>
+        <p class="sha">SHA-256 <span data-apk-sha>cc858a8ea87c50f82ce39d496222ddafe2c1e8694da852180d7f0f58cdba7b40</span></p>
+        <dl class="facts">
+          <div><dt>Android</dt><dd>6.0+</dd></div>
+          <div><dt>Termux</dt><dd>7.0+</dd></div>
+          <div><dt>Root</dt><dd>Not required</dd></div>
+          <div><dt>Updates</dt><dd>Same signing key</dd></div>
+        </dl>
+        <p class="small">Already installed? Settings → App update verifies and installs the next release for you.</p>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="container footer-grid">
-    <div>
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
       <a class="brand" href="#top">
-        <img src="assets/icon.png" alt="" width="30" height="30" loading="lazy" />
-        <span class="brand-text">Termux File Manager</span>
+        <img src="assets/icon.png" alt="" width="26" height="26" loading="lazy" />
+        <span>Termux File Manager</span>
       </a>
-      <p>A native Android file manager, code editor, terminal and AI workspace for Termux.</p>
-      <p><a href="https://github.com/its-zain-dev" target="_blank" rel="noopener"><img class="avatar" src="https://avatars.githubusercontent.com/u/344406533?v=4&amp;s=48" alt="its-zain-dev avatar" width="24" height="24" loading="lazy" /> its-zain-dev</a></p>
+      <p>Native Android tooling for Termux. Built by <a href="https://github.com/its-zain-dev" target="_blank" rel="noopener">its-zain-dev</a> and contributors.</p>
     </div>
-    <nav aria-label="Project links">
+    <nav aria-label="Project">
       <h3>Project</h3>
-      <a href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">GitHub repository</a>
-      <a data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" rel="noopener">Download APK</a>
-      <a href="https://github.com/its-zain-dev/TermuxFileManager/releases" target="_blank" rel="noopener">All releases</a>
+      <a href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">Source</a>
+      <a href="https://github.com/its-zain-dev/TermuxFileManager/releases" target="_blank" rel="noopener">Releases</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager/issues" target="_blank" rel="noopener">Issues</a>
     </nav>
-    <nav aria-label="Documentation links">
-      <h3>Documentation</h3>
+    <nav aria-label="Documentation">
+      <h3>Docs</h3>
+      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/RELEASES.md" target="_blank" rel="noopener">Release guide</a>
-      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/PRIVACY.md" target="_blank" rel="noopener">Privacy policy</a>
-      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/FDROID_SUBMISSION.md" target="_blank" rel="noopener">F-Droid submission</a>
-      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85-%D8%B9%D8%B1%D8%A8%D9%8A.md" target="_blank" rel="noopener" lang="ar">دليل الاستخدام العربي</a>
-    </nav>
-    <nav aria-label="Related links">
-      <h3>Related</h3>
-      <a href="https://termux.dev/" target="_blank" rel="noopener">Termux (termux.dev)</a>
-      <a href="https://opencode.ai/" target="_blank" rel="noopener">OpenCode</a>
-      <a href="https://f-droid.org/" target="_blank" rel="noopener">F-Droid</a>
+      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85-%D8%B9%D8%B1%D8%A8%D9%8A.md" target="_blank" rel="noopener" lang="ar">دليل الاستخدام</a>
+      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
     </nav>
   </div>
-  <div class="container footer-bottom">
-    <p>© <span data-year>2026</span> its-zain-dev and contributors · Licensed under <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-only</a> · <span data-live-note>Live data from the GitHub API — this page sets no cookies and loads no trackers.</span></p>
-    <p class="fine-print">Termux File Manager is a community project built <em>for</em> Termux; it is not affiliated with or endorsed by the Termux project, OpenCode, or F-Droid. Android is a trademark of Google LLC.</p>
+  <div class="container footer-base">
+    <p>© <span id="year">2026</span> its-zain-dev · GPL-3.0 · <span data-live>Live data from GitHub — no cookies, no trackers.</span></p>
+    <p>Not affiliated with the Termux project, OpenCode or F-Droid. Android is a trademark of Google LLC.</p>
   </div>
 </footer>
 
-<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot viewer">
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot">
   <button type="button" class="lightbox-close" aria-label="Close">×</button>
-  <button type="button" class="lightbox-nav prev" aria-label="Previous screenshot">‹</button>
-  <figure>
-    <img id="lightbox-img" src="" alt="" />
-    <figcaption id="lightbox-caption"></figcaption>
-  </figure>
-  <button type="button" class="lightbox-nav next" aria-label="Next screenshot">›</button>
+  <img id="lightbox-img" src="" alt="" />
 </div>
 
 <script src="assets/script.js" defer></script>
