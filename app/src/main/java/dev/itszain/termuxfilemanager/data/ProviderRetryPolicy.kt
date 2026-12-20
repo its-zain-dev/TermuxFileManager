@@ -56,7 +56,7 @@ object ProviderRetryPolicy {
             ?.retryAfter
             ?.trim()
             ?.toLongOrNull()
-            ?.coerceIn(0, 120)
+            ?.coerceIn(0, 3600)
             ?: 0L
         val configuredGap = minimumGapSeconds.coerceIn(0, 3600).toLong()
 
