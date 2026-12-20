@@ -239,6 +239,7 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
               "policies": [
                 { "action": "tool.use", "resource": "*", "effect": "deny" },
                 { "action": "mcp.use", "resource": "*", "effect": "deny" },
+                { "action": "plugin.use", "resource": "*", "effect": "deny" },
                 { "action": "skill.use", "resource": "*", "effect": "deny" }
               ]
             }
