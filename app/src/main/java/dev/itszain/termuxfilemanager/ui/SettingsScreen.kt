@@ -175,7 +175,7 @@ private fun SettingsCategoryContent(
             require(AiProvider.isAllowedEndpoint(endpoint)) { "https_required" }
             graph.settings.set("provider", provider.id)
             graph.settings.set("model_${provider.id}", model.trim())
-            graph.settings.set("endpoint_${provider.id}", endpoint.trim())
+            graph.settings.set("endpoint_${provider.id}", endpoint.ifBlank { provider.endpoint }.trim())
             if (key.isNotBlank()) AiSecureStore.saveKey(context, provider.id, key)
             AgentWorkspace.persistSettings(context)
             return
@@ -191,14 +191,14 @@ private fun SettingsCategoryContent(
 
     LaunchedEffect(provider.id, revision) {
         model = AiSecureStore.getModel(context, provider.id)
-        endpoint = AiSecureStore.getEndpoint(context, provider.id)
+        endpoint = AiSecureStore.getEndpoint(context, provider.id).ifBlank { provider.endpoint }
         hasKey = withContext(Dispatchers.IO) { runCatching { AiSecureStore.getKey(context, provider.id).isNotBlank() }.getOrDefault(false) }
         key = ""
         if ((provider.id == "opencode" || provider.id == "opencode-go") && model.isBlank()) {
             val found = withContext(Dispatchers.IO) { runCatching { graph.ai.models(provider.id) }.getOrNull() }.orEmpty()
             if (found.isNotEmpty()) {
                 model = found.first()
-                graph.settings.set("model_opencode", model)
+                graph.settings.set("model_${provider.id}", model)
             }
         }
     }
