@@ -34,6 +34,7 @@ import dev.itszain.termuxfilemanager.features.WorkspaceModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
@@ -553,7 +554,7 @@ private fun AgentActivityBubble(message: MessageRecord) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Outlined.Hub, null, Modifier.size(17.dp), tint = cs.primary)
+                    Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(17.dp), tint = cs.primary)
                     Text(
                         stringResource(R.string.tools_used_count, tools.size),
                         style = MaterialTheme.typography.labelMedium,
