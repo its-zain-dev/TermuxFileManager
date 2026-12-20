@@ -487,8 +487,8 @@ private fun SettingsCategoryContent(
                                 val retryCount = number(retries, 0..10)
                                 val waitSeconds = number(retryDelay, 1..300)
                                 val timeoutSeconds = number(timeout, 15..600)
-                                require(!fallbackEnabled || fallbackProviderId.isNotBlank()) { "choose_fallback_provider" }
-                                require(!fallbackEnabled || fallbackModel.isNotBlank() || fallbackProviderId == "opencode") { "missing_fallback_model" }
+                                require(!fallbackEnabled || fallbackProviderId.isNotBlank()) { "fallback_provider_required" }
+                                require(!fallbackEnabled || fallbackModel.isNotBlank() || fallbackProviderId == "opencode") { "fallback_model_required" }
                                 graph.settings.set("provider_retry_max", retryCount)
                                 graph.settings.set("provider_retry_delay_seconds", waitSeconds)
                                 graph.settings.set("provider_timeout_seconds", timeoutSeconds)
