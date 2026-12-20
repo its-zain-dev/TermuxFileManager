@@ -64,6 +64,8 @@ fun errorText(code: String): String {
         "bridge_unavailable" -> R.string.bridge_unavailable
         "missing_key" -> R.string.missing_key
         "missing_model" -> R.string.missing_model
+        "fallback_provider_required" -> R.string.fallback_provider_required
+        "fallback_model_required" -> R.string.fallback_model_required
         "rate_limit" -> R.string.rate_limit
         "https_required" -> R.string.https_required
         "empty_response" -> R.string.empty_response
