@@ -37,10 +37,22 @@ class ProviderGateway(
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val openCodeFreeModels = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    init {
+        runCatching {
+            val stored = JSONArray(AiSecureStore.settings(context).getString("opencode_console_free_models", "[]"))
+            for (index in 0 until stored.length()) {
+                stored.optString(index).takeIf(String::isNotBlank)?.let {
+                    openCodeFreeModels.add(it.lowercase(Locale.ROOT))
+                }
+            }
+        }
+    }
+
     private fun isOpenCodeFreeModel(model: String): Boolean {
         val normalized = model.substringBefore('#').trim().lowercase(Locale.ROOT)
         val bareId = normalized.substringAfterLast('/')
         return normalized in openCodeFreeModels ||
+            bareId in openCodeFreeModels ||
             bareId.endsWith("-free") ||
             bareId.endsWith(":free")
     }
