@@ -130,7 +130,7 @@ class OpenCodeConsoleAuth(
                     verificationUrl = verificationUrl,
                     userCode = userCode
                 )
-                openVerification(verificationUrl)
+                withContext(Dispatchers.Main) { openVerification(verificationUrl) }
 
                 val deadline = System.currentTimeMillis() + expiresSeconds * 1000L
                 var token: JSONObject? = null
