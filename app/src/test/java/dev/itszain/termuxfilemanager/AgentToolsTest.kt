@@ -110,6 +110,7 @@ class AgentToolsTest {
         assertEquals(3000L, ProviderRetryPolicy.delayMillis(ApiFailure(503, "busy"), 1, 0))
         assertEquals(6000L, ProviderRetryPolicy.delayMillis(ApiFailure(503, "busy"), 2, 0))
         assertEquals(20000L, ProviderRetryPolicy.delayMillis(ApiFailure(429, "busy", "20"), 1, 0))
+        assertEquals(240000L, ProviderRetryPolicy.delayMillis(ApiFailure(429, "busy", "240"), 1, 0))
         assertNull(ProviderRetryPolicy.delayMillis(ApiFailure(400, "bad request"), 1, 0))
     }
 
