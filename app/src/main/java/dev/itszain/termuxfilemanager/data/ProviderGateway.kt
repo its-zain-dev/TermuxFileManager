@@ -39,7 +39,8 @@ class ProviderGateway(
 
     private fun remoteStream(request: AiRequest): Flow<AiEvent> = callbackFlow {
         val provider = AiProvider.byId(request.provider)
-        var address = if (provider.id == "chatgpt") "https://api.openai.com/v1/responses" else AiSecureStore.getEndpoint(context, provider.id)
+        var address = if (provider.id == "chatgpt") "https://api.openai.com/v1/responses" else
+            AiSecureStore.getEndpoint(context, provider.id).ifBlank { provider.endpoint }
         val loopback = AiProvider.isLoopbackEndpoint(address)
         val key = if (provider.id == "chatgpt") planToken() else keyFor(provider.id)
         require(key.isNotBlank() || loopback) { "missing_key" }
@@ -287,11 +288,16 @@ class ProviderGateway(
             if (provider.type == "gemini" && item.has("supportedGenerationMethods") && !item.getJSONArray("supportedGenerationMethods").toString().contains("generateContent")) return@mapNotNull null
             val modelId = item.optString("id", item.optString("name", item.optString("model"))).removePrefix("models/")
             if (providerId == "opencode" || providerId == "opencode-go") {
+                // These are inference catalogs, so expose chat models only (not image,
+                // embedding or decision endpoints that this assistant cannot call).
+                if (item.optString("type", "chat") != "chat") return@mapNotNull null
                 val inputPrice = item.optJSONObject("cost")?.optJSONObject("text")?.optJSONObject("input")?.opt("price")
                 val free = (inputPrice as? Number)?.toDouble() == 0.0 ||
                     item.optBoolean("free", false) ||
                     item.optString("tier").equals("free", ignoreCase = true)
-                if (free) return@mapNotNull null
+                // Console free models are OpenCode-client-only. Go is a separate
+                // subscription entitlement, so zero price must not hide its models.
+                if (providerId == "opencode" && free) return@mapNotNull null
                 modelNames[modelId] = item.optString("name").ifBlank { modelId }
                 return@mapNotNull modelId.takeIf(String::isNotBlank)
             }
