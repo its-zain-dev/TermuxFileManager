@@ -69,7 +69,9 @@ class ProviderGatewayTest {
     }
     @Test fun geminiStreamingErrorPreservesProviderStatusForRetryPolicy() = runBlocking {
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
-            .setBody("data: {\\"error\\":{\\"code\\":503,\\"status\\":\\"UNAVAILABLE\\",\\"message\\":\\"This model is currently experiencing high demand.\\"}}\\n\\n"))
+            .setBody("""data: {"error":{"code":503,"status":"UNAVAILABLE","message":"This model is currently experiencing high demand."}}
+
+"""))
         try {
             gateway("gemini", "/v1/models/{model}:generateContent")
                 .stream(AiRequest("gemini", listOf("user" to "Hi"))).toList()
