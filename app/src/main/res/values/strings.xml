@@ -537,4 +537,6 @@
     <string name="fallback_model">Fallback model ID</string>
     <string name="discover_fallback_models">Discover fallback models</string>
     <string name="choose_fallback_provider">Choose a fallback provider</string>
+    <string name="fallback_provider_required">Choose a fallback provider before enabling fallback.</string>
+    <string name="fallback_model_required">Enter a fallback model ID or discover one from the provider.</string>
 </resources>
