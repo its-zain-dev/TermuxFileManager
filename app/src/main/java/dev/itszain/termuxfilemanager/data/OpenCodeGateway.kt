@@ -82,9 +82,10 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
             try {
                 val connection = manager.connection()
                 connectionRef.set(connection)
+                check(!connection.remote) { "opencode_inference_requires_local_runtime" }
+                val directory = manager.inferenceWorkspace()
                 val model = resolveModel(request)
-                val directory = if (connection.remote) "" else OpenCodeManager.absoluteWorkdir(request.workdir)
-                val key = request.sessionKey.ifBlank { "adhoc" }
+                val key = "tfm-inference-" + request.sessionKey.ifBlank { "adhoc" }
                 var sessionId = manager.sessionFor(key)
                 var fresh = false
                 if (sessionId.isBlank() || !sessionExists(connection, sessionId)) {
@@ -165,13 +166,12 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                                     "permission.asked" -> {
                                         val requestId = data.optString("id")
                                         if (requestId.isNotBlank()) {
-                                            if (request.autoApprove) replyPermission(connection, sessionId, requestId, "once")
-                                            else {
-                                                replyPermission(connection, sessionId, requestId, "reject")
-                                                if (!permissionNotice) {
-                                                    permissionNotice = true
-                                                    output.append("\n\n").append(context.getString(R.string.opencode_permission_rejected))
-                                                }
+                                            // TFM owns all tool execution and approvals. OpenCode
+                                            // permissions are always rejected in inference-only sessions.
+                                            replyPermission(connection, sessionId, requestId, "reject")
+                                            if (!permissionNotice) {
+                                                permissionNotice = true
+                                                output.append("\n\n").append(context.getString(R.string.opencode_permission_rejected))
                                             }
                                         }
                                     }
@@ -240,15 +240,31 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
     }
 
     private fun buildPrompt(request: AiRequest, fresh: Boolean): String {
+        val instructions = AiApiClient.systemPrompt(context, false, false).trim()
+        val sessionContext = request.context.trim()
+        val prefix = buildString {
+            append("[TFM SYSTEM INSTRUCTIONS]\n").append(instructions)
+            if (sessionContext.isNotBlank()) {
+                append("\n\n[TFM SESSION CONTEXT]\n").append(sessionContext)
+            }
+            append("\n\n[INFERENCE-ONLY RULES]\n")
+            append("OpenCode is only the official inference/session runtime. Do not invoke OpenCode tools, ")
+            append("MCP servers, plugins, skills, or subagents. For app or Termux actions, return only ")
+            append("the TFM tfm_action JSON protocol described above. TFM validates, approves, and executes ")
+            append("those actions. Never claim an action ran until TFM returns its result.")
+        }
         val history = request.history.filter { it.second.isNotBlank() }
         val current = history.lastOrNull()?.second.orEmpty()
-        if (!fresh || history.size <= 1) return current
+        if (!fresh || history.size <= 1) {
+            return "$prefix\n\n[CURRENT REQUEST]\n$current"
+        }
         val prior = StringBuilder()
         history.dropLast(1).takeLast(20).forEach { (role, text) ->
-            prior.append(if (role == "assistant") "Assistant: " else "User: ").append(text.take(4000)).append("\n\n")
+            prior.append(if (role == "assistant") "Assistant: " else "User: ")
+                .append(text.take(4000)).append("\n\n")
         }
-        val context = prior.toString().let { if (it.length > 12_000) it.takeLast(12_000) else it }
-        return "[CONVERSATION SO FAR]\n$context[END CONVERSATION]\n[CURRENT REQUEST]\n$current"
+        val conversation = prior.toString().let { if (it.length > 12_000) it.takeLast(12_000) else it }
+        return "$prefix\n\n[CONVERSATION SO FAR]\n$conversation[END CONVERSATION]\n[CURRENT REQUEST]\n$current"
     }
 
     private fun executionError(data: JSONObject): String {
