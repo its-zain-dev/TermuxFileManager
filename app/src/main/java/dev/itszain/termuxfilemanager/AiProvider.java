@@ -32,8 +32,10 @@ public final class AiProvider {
         ALL.add(new AiProvider("chatgpt", "ChatGPT plan", "https://api.openai.com/v1/responses", "", "https://developers.openai.com/siwc/token-sharing-open-source", "chatgpt_plan"));
         // Local self-hosted OpenAI-compatible server (e.g. Ollama or llama.cpp running in Termux).
         ALL.add(new AiProvider("ollama", "Ollama / Local (Termux)", "http://127.0.0.1:11434/v1/chat/completions", "qwen2.5-coder:7b", "https://github.com/ollama/ollama/blob/main/docs/api.md", "openai"));
-        // Local Termux provider. The endpoint and model are resolved from the running OpenCode service.
-        ALL.add(new AiProvider("opencode", "OpenCode (Termux)", "", "", "https://opencode.ai/docs", "opencode"));
+        // OpenCode Models (formerly Zen) and Go are direct Console inference APIs.
+        // Free models remain restricted to the official OpenCode client by the service.
+        ALL.add(new AiProvider("opencode", "OpenCode Core / Zen", "https://opencode.ai/inference/openai/v1/chat/completions", "", "https://opencode.ai/docs/console/models", "openai"));
+        ALL.add(new AiProvider("opencode-go", "OpenCode Go", "https://opencode.ai/inference/go/openai/v1/chat/completions", "", "https://opencode.ai/docs/console/models", "openai"));
     }
 
     public static List<AiProvider> all() { return new ArrayList<>(ALL); }
