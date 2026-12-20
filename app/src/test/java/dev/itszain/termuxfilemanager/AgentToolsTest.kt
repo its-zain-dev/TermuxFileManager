@@ -263,8 +263,14 @@ class AgentToolsTest {
         val fake = object : AiGateway {
             override fun stream(request: AiRequest) = flow {
                 requests += request.provider to request.model
-                if (requests.size == 1) throw java.io.IOException("primary_model_unavailable")
-                emit(AiEvent.Complete("Fallback model completed the task."))
+                when (requests.size) {
+                    1 -> throw java.io.IOException("primary_model_unavailable")
+                    2 -> {
+                        emit(AiEvent.ToolCall("fallback-app-info", "app_info", "{}"))
+                        emit(AiEvent.Complete(""))
+                    }
+                    else -> emit(AiEvent.Complete("Fallback model completed the task."))
+                }
             }
         }
         val agent = AgentController(graph, fake)
@@ -273,7 +279,14 @@ class AgentToolsTest {
             withTimeout(5000) {
                 while (graph.dao.history(chat.id).none { it.text == "Fallback model completed the task." }) delay(20)
             }
-            assertEquals(listOf("openai" to "primary-model", "groq" to "backup-model"), requests)
+            assertEquals(
+                listOf(
+                    "openai" to "primary-model",
+                    "groq" to "backup-model",
+                    "groq" to "backup-model"
+                ),
+                requests
+            )
             val assistant = graph.dao.history(chat.id).last { it.role == "assistant" && it.text.isNotBlank() }
             val metadata = JSONObject(assistant.metadata)
             assertTrue(metadata.optBoolean("fallback_used"))
