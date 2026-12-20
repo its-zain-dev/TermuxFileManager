@@ -265,13 +265,16 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
 
 
     @Test fun openCodeOAuthAccessAndOrganizationHeadersAreUsedForChatAndModelDiscovery() = runBlocking {
+        var savedCredential = ""
         val auth = OpenCodeConsoleAuth(
             context,
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO),
             client = client,
             server = server.url("/console").toString().trimEnd('/'),
             openVerification = {},
-            wait = { }
+            wait = { },
+            readStoredCredential = { savedCredential },
+            writeStoredCredential = { savedCredential = it }
         )
         val saved = JSONObject()
             .put("access", "oauth-access")
@@ -281,7 +284,7 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
             .put("email", "oauth@example.com")
             .put("orgID", "org-123")
             .put("orgName", "Test Org")
-        AiSecureStore.saveKey(context, "opencode_console_oauth", saved.toString())
+        savedCredential = saved.toString()
         auth.load()
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: {\"choices\":[{\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"))
         val api = ProviderGateway(
