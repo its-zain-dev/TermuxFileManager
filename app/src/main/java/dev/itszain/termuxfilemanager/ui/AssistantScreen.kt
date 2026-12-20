@@ -115,12 +115,7 @@ fun AssistantScreen(
         if (messages.isNotEmpty() && (last >= messages.size - 3 || messages.size < 3)) list.scrollToItem(messages.lastIndex)
     }
 
-    val visibleMessages = remember(messages) {
-        messages.filterNot {
-            it.role == "assistant" && it.status == "complete" &&
-                (it.text.isBlank() && it.thinking.isBlank() || runCatching { JSONObject(it.metadata).optBoolean("tool_request") }.getOrDefault(false))
-        }
-    }
+    val visibleMessages = remember(messages) { collapseAgentActivity(messages) }
 
     val slashMatches = remember(prompt, installedSkills) {
         if (prompt.startsWith("/") && !prompt.contains(' ') && !prompt.contains('\n')) {
@@ -400,6 +395,247 @@ fun AssistantScreen(
     }
 }
 
+/**
+ * Converts the internal assistant/tool event stream into one activity row per user turn.
+ * Tool execution records remain persisted for export/debugging, but are presented together.
+ */
+private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRecord> {
+    val result = mutableListOf<MessageRecord>()
+    var first: MessageRecord? = null
+    val thinking = StringBuilder()
+    val tools = linkedMapOf<String, JSONObject>()
+    var streaming = false
+    var sequence = 0
+
+    fun begin(message: MessageRecord) {
+        if (first == null) first = message
+    }
+
+    fun appendThinking(value: String) {
+        if (value.isBlank()) return
+        if (thinking.isNotEmpty()) thinking.append("\\n\\n")
+        thinking.append(value.trim())
+    }
+
+    fun entryKey(callId: String, name: String): String =
+        callId.takeIf { it.isNotBlank() } ?: "legacy-${name}-${sequence++}"
+
+    fun call(name: String, callId: String, arguments: String): JSONObject {
+        val key = entryKey(callId, name)
+        return tools.getOrPut(key) {
+            JSONObject()
+                .put("call_id", callId)
+                .put("name", name.ifBlank { "tool" })
+                .put("arguments", arguments)
+                .put("status", "queued")
+                .put("elapsed_ms", 0)
+                .put("output", "")
+        }
+    }
+
+    fun ingestResponseOutput(meta: JSONObject) {
+        val output = meta.optJSONArray("response_output") ?: return
+        for (index in 0 until output.length()) {
+            val item = output.optJSONObject(index) ?: continue
+            if (item.optString("type") != "function_call") continue
+            call(
+                item.optString("name"),
+                item.optString("call_id"),
+                item.optString("arguments", "{}")
+            )
+        }
+    }
+
+    fun flush() {
+        val head = first
+        if (head != null && (thinking.isNotBlank() || tools.isNotEmpty())) {
+            val metadata = JSONObject()
+                .put("activity_items", JSONArray(tools.values.toList()))
+                .put("tool_count", tools.size)
+            result += MessageRecord(
+                id = "activity-${head.id}",
+                chatId = head.chatId,
+                role = "activity",
+                text = "",
+                time = head.time,
+                thinking = thinking.toString(),
+                status = if (streaming) "streaming" else "complete",
+                metadata = metadata.toString()
+            )
+        }
+        first = null
+        thinking.setLength(0)
+        tools.clear()
+        streaming = false
+        sequence = 0
+    }
+
+    messages.forEach { message ->
+        when (message.role) {
+            "user" -> {
+                flush()
+                result += message
+            }
+            "agent_control" -> Unit
+            "assistant" -> {
+                val meta = runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
+                val internal = message.text.isBlank() ||
+                    meta.optBoolean("tool_request") ||
+                    meta.has("response_output")
+                if (message.thinking.isNotBlank() || internal) {
+                    begin(message)
+                    appendThinking(message.thinking)
+                    ingestResponseOutput(meta)
+                    if (message.status == "streaming") streaming = true
+                }
+                if (message.text.isNotBlank() && !meta.optBoolean("tool_request")) {
+                    flush()
+                    result += message.copy(thinking = "")
+                }
+            }
+            "tool_call" -> {
+                begin(message)
+                val meta = runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
+                val action = runCatching { JSONObject(message.text) }.getOrDefault(JSONObject())
+                val name = meta.optString("tool_name", action.optString("tool"))
+                val item = call(name, meta.optString("call_id"), message.text)
+                item.put("status", meta.optString("tool_status", message.status))
+                item.put("elapsed_ms", meta.optLong("elapsed_ms", 0L))
+            }
+            "tool_output" -> {
+                begin(message)
+                val meta = runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
+                val id = meta.optString("call_id")
+                val name = meta.optString("tool_name", "tool")
+                val item = tools[id.takeIf { it.isNotBlank() } ?: "legacy-output-${sequence++}"]
+                    ?: call(name, id, "")
+                item.put("output", message.text)
+                    .put("status", meta.optString("tool_status", if (message.text.contains("\\"ok\\":false")) "failed" else "complete"))
+                    .put("elapsed_ms", meta.optLong("elapsed_ms", 0L))
+            }
+            else -> {
+                flush()
+                result += message
+            }
+        }
+    }
+    flush()
+    return result
+}
+
+@Composable
+private fun AgentActivityBubble(message: MessageRecord) {
+    val cs = MaterialTheme.colorScheme
+    val metadata = remember(message.id, message.metadata) {
+        runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
+    }
+    val tools = remember(message.id, message.metadata) {
+        val array = metadata.optJSONArray("activity_items") ?: JSONArray()
+        List(array.length()) { array.optJSONObject(it) ?: JSONObject() }
+    }
+    val groups = remember(tools) { tools.groupBy { it.optString("name", "tool") }.toSortedMap() }
+    var expanded by remember(message.id) { mutableStateOf(false) }
+    var thinkingExpanded by remember(message.id) { mutableStateOf(false) }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = cs.surfaceContainer,
+        border = BorderStroke(1.dp, cs.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                onClick = { expanded = !expanded },
+                shape = RoundedCornerShape(12.dp),
+                color = cs.surfaceContainerHigh
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Outlined.Hub, null, Modifier.size(17.dp), tint = cs.primary)
+                    Text(
+                        stringResource(R.string.tools_used_count, tools.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (message.status == "streaming") {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    }
+                    Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(17.dp))
+                }
+            }
+            if (groups.isNotEmpty()) {
+                Text(
+                    groups.entries.joinToString("  ·  ") { "${it.value.size} × ${it.key}" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (expanded) {
+                groups.forEach { (name, entries) ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${name}  ·  ${entries.size}", style = MaterialTheme.typography.labelMedium, color = cs.primary)
+                        entries.forEach { entry ->
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = cs.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(Modifier.padding(9.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            entry.optString("status", "complete"),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (entry.optString("status") in setOf("failed", "declined")) cs.error else cs.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Text(
+                                            "${entry.optLong("elapsed_ms")} ms",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = cs.onSurfaceVariant
+                                        )
+                                    }
+                                    val arguments = entry.optString("arguments")
+                                    if (arguments.isNotBlank()) {
+                                        Text(arguments, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    val output = entry.optString("output")
+                                    if (output.isNotBlank()) {
+                                        Text(output, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (message.thinking.isNotBlank()) {
+                Surface(
+                    onClick = { thinkingExpanded = !thinkingExpanded },
+                    shape = RoundedCornerShape(12.dp),
+                    color = cs.surfaceContainerHigh
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(Icons.Outlined.Psychology, null, Modifier.size(16.dp), tint = cs.primary)
+                        Text(stringResource(R.string.thinking), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
+                        Icon(if (thinkingExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, Modifier.size(16.dp))
+                    }
+                }
+                if (thinkingExpanded) {
+                    Text(message.thinking, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve: ((Boolean) -> Unit)? = null) {
     val user = message.role == "user"
@@ -413,10 +649,11 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
     }
 
     if (message.role == "agent_control") return
-    if (message.role == "tool_call" || message.role == "tool_output") {
-        AgentToolCard(message, approve)
+    if (message.role == "activity") {
+        AgentActivityBubble(message)
         return
     }
+    if (message.role == "tool_call" || message.role == "tool_output") return
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (user) Arrangement.End else Arrangement.Start) {
         Surface(
