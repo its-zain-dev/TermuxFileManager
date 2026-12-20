@@ -84,6 +84,16 @@ class ProviderGateway(
                         var hasThinking = false
                         var providerDiagnostic = ""
                         val seenToolCalls = mutableSetOf<String>()
+                        val openAiToolParts = linkedMapOf<Int, Array<StringBuilder>>()
+                        fun flushOpenAiToolCalls() {
+                            openAiToolParts.toSortedMap().values.forEach { parts ->
+                                val id = parts[0].toString().ifBlank { UUID.randomUUID().toString() }
+                                val name = parts[1].toString()
+                                val arguments = parts[2].toString().ifBlank { "{}" }
+                                if (name.isNotBlank()) onCall(AiEvent.ToolCall(id, name, arguments, "termux"))
+                            }
+                            openAiToolParts.clear()
+                        }
                         val onCall: (AiEvent.ToolCall) -> Unit = {
                             val signature = "${it.namespace}:${it.name}:${it.arguments}"
                             if (seenToolCalls.add(signature)) {
@@ -105,6 +115,13 @@ class ProviderGateway(
                             override fun onToolCall(name: String, arguments: String) {
                                 onCall(AiEvent.ToolCall(UUID.randomUUID().toString(), name, arguments, "termux"))
                             }
+                            override fun onToolCallDelta(index: Int, id: String, name: String, arguments: String) {
+                                val parts = openAiToolParts.getOrPut(index) { Array(3) { StringBuilder() } }
+                                parts[0].append(id)
+                                parts[1].append(name)
+                                parts[2].append(arguments)
+                            }
+                            override fun onToolCallsComplete() { flushOpenAiToolCalls() }
                         }
                         val source = requireNotNull(reply.body).source()
                         if (reply.header("Content-Type", "").orEmpty().contains("text/event-stream", ignoreCase = true) ||
@@ -135,6 +152,7 @@ class ProviderGateway(
                             else providerDiagnostic = decode(provider.type, raw, listener, output) ?: providerDiagnostic
                         }
                         if (!call.isCanceled()) {
+                            flushOpenAiToolCalls()
                             check(provider.id != "chatgpt" || completed) { "chatgpt_incomplete" }
                             if (provider.type == "gemini" && providerDiagnostic.contains("MALFORMED_FUNCTION_CALL")) {
                                 throw IOException(providerDiagnostic)
