@@ -169,4 +169,34 @@ class OpenCodeConsoleAuthTest {
         assertTrue(storedCredential.isNotBlank())
         assertFalse(JSONObject(storedCredential).has("access"))
     }
+
+    @Test fun verificationUrlResolvesRelativePathsOnlyOnOfficialHttpsHosts() {
+        assertEquals(
+            "https://opencode.ai/console/device?code=ABCD",
+            OpenCodeConsoleAuth.resolveVerificationUrl(
+                OpenCodeConsoleAuth.DEFAULT_SERVER,
+                "device?code=ABCD"
+            )
+        )
+        assertEquals(
+            "https://opencode.ai/device?code=ABCD",
+            OpenCodeConsoleAuth.resolveVerificationUrl(
+                OpenCodeConsoleAuth.DEFAULT_SERVER,
+                "/device?code=ABCD"
+            )
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            OpenCodeConsoleAuth.resolveVerificationUrl(
+                OpenCodeConsoleAuth.DEFAULT_SERVER,
+                "http://attacker.example/device"
+            )
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            OpenCodeConsoleAuth.resolveVerificationUrl(
+                OpenCodeConsoleAuth.DEFAULT_SERVER,
+                "https://attacker.example/device"
+            )
+        }
+    }
+
 }
