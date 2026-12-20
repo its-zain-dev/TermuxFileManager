@@ -1,5 +1,6 @@
 package dev.itszain.termuxfilemanager
 
+import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.itszain.termuxfilemanager.data.OpenCodeConsoleAuth
@@ -21,7 +22,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = Application::class)
 class OpenCodeConsoleAuthTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var server: MockWebServer
@@ -36,6 +42,7 @@ class OpenCodeConsoleAuthTest {
 
     @After fun tearDown() {
         scope.cancel()
+        AiSecureStore.saveKey(context, "opencode_console_oauth", "")
         server.shutdown()
     }
 
