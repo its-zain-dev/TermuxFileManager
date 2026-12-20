@@ -83,7 +83,10 @@
       </div>
       <div class="hero-visual reveal">
         <div class="phone" id="hero-phone">
-          <img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager code editor showing highlighted Python" width="320" height="640" />
+          <img class="is-active" src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager code editor showing highlighted Python" width="320" height="640" />
+          <img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="" width="320" height="640" />
+          <img src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="" width="320" height="640" />
+          <img src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="" width="320" height="640" />
         </div>
       </div>
     </div>
@@ -105,12 +108,13 @@
           <img class="shot" src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="" />
           <img class="shot" src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="" />
         </div>
-        <div class="dots" id="showcase-dots">
-          <button type="button" aria-label="Files" class="is-active"></button>
-          <button type="button" aria-label="Editor"></button>
-          <button type="button" aria-label="Terminal"></button>
-          <button type="button" aria-label="AI"></button>
+        <div class="dots" id="showcase-dots" aria-hidden="true">
+          <button type="button" tabindex="-1" aria-label="Files" class="is-active"></button>
+          <button type="button" tabindex="-1" aria-label="Editor"></button>
+          <button type="button" tabindex="-1" aria-label="Terminal"></button>
+          <button type="button" tabindex="-1" aria-label="AI"></button>
         </div>
+        <div class="showcase-progress" aria-hidden="true"><span id="showcase-progress"></span></div>
       </div>
       <div class="showcase-steps">
         <article class="step" data-step="0">
@@ -139,7 +143,7 @@
 
   <section class="section features">
     <div class="container">
-      <header class="section-head reveal">
+      <header class="section-head reveal" data-anim="left">
         <h2>Everything, without the clutter.</h2>
         <p>Small details that make a phone feel like a workstation.</p>
       </header>
@@ -181,12 +185,12 @@
 
   <section class="section gallery-section" id="screenshots">
     <div class="container">
-      <header class="section-head reveal">
+      <header class="section-head reveal" data-anim="left">
         <h2>Inside the app.</h2>
         <p>Real captures from version 1.0.0. Drag to explore.</p>
       </header>
     </div>
-    <div class="gallery-wrap reveal">
+    <div class="gallery-wrap reveal" data-anim="scale">
       <div class="gallery" id="gallery" tabindex="0" aria-label="Screenshot gallery, use arrow keys to scroll">
         <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/files-disk-usage-2026-12-11.jpg" data-caption="Files and disk usage"><img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="File browser with disk usage" loading="lazy" /></button><figcaption>Files &amp; disk usage</figcaption></figure>
         <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/editor-python-2026-12-11.jpg" data-caption="Code editor"><img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Code editor" loading="lazy" /></button><figcaption>Code editor</figcaption></figure>
@@ -205,23 +209,23 @@
 
   <section class="section install" id="install">
     <div class="container install-grid">
-      <div class="reveal">
+      <div class="reveal" data-anim="left">
         <header class="section-head">
           <h2>Install in four steps.</h2>
           <p>The signed APK comes from GitHub Releases — the only official download.</p>
         </header>
         <ol class="steps">
-          <li><span>Download the latest signed APK from GitHub Releases.</span></li>
-          <li><span>Open it and allow installs from your browser if Android asks.</span></li>
-          <li><span>In TFM, connect Termux and run the setup command it shows.</span></li>
-          <li><span>Run <code>termux-setup-storage</code> to reach shared folders.</span></li>
+          <li class="reveal"><span>Download the latest signed APK from GitHub Releases.</span></li>
+          <li class="reveal"><span>Open it and allow installs from your browser if Android asks.</span></li>
+          <li class="reveal"><span>In TFM, connect Termux and run the setup command it shows.</span></li>
+          <li class="reveal"><span>Run <code>termux-setup-storage</code> to reach shared folders.</span></li>
         </ol>
         <div class="actions">
           <a class="btn btn-solid" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">Download for Android</a>
           <a class="link-arrow" href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest" target="_blank" rel="noopener">Release notes <span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div class="panel reveal">
+      <div class="panel reveal" data-anim="scale">
         <div class="panel-head">
           <span>Verify the download</span>
           <button type="button" class="copy" data-copy-target="verify-cmd">Copy</button>

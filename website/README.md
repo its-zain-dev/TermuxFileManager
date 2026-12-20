@@ -21,11 +21,14 @@ stays connected to this GitHub repository:
   gradient text or coloured highlights.
 - Short page: hero → scroll-driven showcase → feature grid → draggable
   screenshot gallery → install/verify → footer.
-- Motion: masked headline rise, drifting aurora background, floating phone,
-  marquee strip, scroll-progress bar, staggered reveal-on-scroll, hero
-  parallax, sticky showcase that crossfades screenshots as steps activate,
-  animated counters, gallery drag/arrows and a screenshot lightbox.
-  All of it is disabled under `prefers-reduced-motion`.
+- Motion: masked headline rise, drifting aurora background, floating phone with
+  auto-crossfading screenshots and pointer-driven 3D tilt, scroll-velocity
+  marquee strip, scroll-progress bar, auto-hiding header with animated nav
+  underline, directional staggered reveal-on-scroll, animated counters,
+  gallery cards that rise in sequence, line-drawing feature icons, sticky
+  showcase that crossfades screenshots, slides its steps in and tracks scroll
+  progress, gallery drag/arrows, plus a zoom-in screenshot lightbox. All of it
+  is disabled under `prefers-reduced-motion`.
 - Self-hosted Inter variable font (`assets/fonts/inter-latin.woff2`, latin
   subset, 48 KB) so there are no third-party font requests.
 
