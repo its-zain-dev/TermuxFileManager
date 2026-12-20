@@ -104,7 +104,8 @@ class AgentController(
             val requestIndex = requestCount++
             val model = effectiveModel.ifBlank { AiSecureStore.getModel(graph.context, effectiveProvider) }
             val native = effectiveProvider == "chatgpt"
-            val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type in setOf("gemini", "openai")
+            val supportsNativeTools = effectiveProvider != "opencode" &&
+                (native || AiProvider.byId(effectiveProvider).type in setOf("gemini", "openai"))
             val account = if (native) graph.chatGpt.active.value else ""
             val enabled = AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name }.toSet()
             val rows = graph.dao.history(chatId).filter { it.status != "invalid" }.takeLast(64)
@@ -201,8 +202,9 @@ class AgentController(
                             val selectedFallbackModel = fallbackModel.ifBlank {
                                 AiSecureStore.getModel(graph.context, fallbackProvider)
                             }
-                            val fallbackNative = fallbackProvider == "chatgpt" ||
-                                AiProvider.byId(fallbackProvider).type in setOf("gemini", "openai")
+                            val fallbackNative = fallbackProvider != "opencode" &&
+                                (fallbackProvider == "chatgpt" ||
+                                    AiProvider.byId(fallbackProvider).type in setOf("gemini", "openai"))
                             val fallbackAccount = if (fallbackProvider == "chatgpt") graph.chatGpt.active.value else ""
                             val fallbackFacts = JSONObject()
                                 .put("provider", fallbackProvider)
