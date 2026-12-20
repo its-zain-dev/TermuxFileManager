@@ -124,7 +124,7 @@ class ProviderGatewayTest {
         assertTrue(job.isCancelled)
     }
     @Test fun allExistingProviderIdsRemainSupported() {
-        assertEquals(setOf("chatgpt","gemini","anthropic","openai","openrouter","groq","mistral","cohere","deepseek","xai","together","ollama","opencode"), AiProvider.all().map { it.id }.toSet())
+        assertEquals(setOf("chatgpt","gemini","anthropic","openai","openrouter","groq","mistral","cohere","deepseek","xai","together","ollama","opencode","opencode-go"), AiProvider.all().map { it.id }.toSet())
     }
     @Test fun endpointPolicyAllowsLoopbackHttpAndEnforcesHttpsRemotely() {
         assertTrue(AiProvider.isAllowedEndpoint("https://api.openai.com/v1/chat/completions"))
