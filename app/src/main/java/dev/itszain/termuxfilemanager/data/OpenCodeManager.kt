@@ -174,29 +174,21 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
         if (isRemoteActive()) return remoteConnectionChecked(force)
         check(isSupported()) { supportReason() }
 
-        // A localhost address persisted by an earlier app process is not proof that the
-        // OpenCode service is still listening on that port. Verify it before every reuse.
-        if (!force) {
-            connectionCache?.let { cached ->
-                if (isAlive(cached)) {
-                    connectionAt = System.currentTimeMillis()
-                    status.value = status.value.copy(running = true, url = cached.url, checked = true)
-                    return cached
-                }
-            }
-            storedConnection()?.let { stored ->
-                if (isAlive(stored)) {
-                    connectionCache = stored
-                    connectionAt = System.currentTimeMillis()
-                    status.value = status.value.copy(running = true, url = stored.url, checked = true)
-                    return stored
-                }
-            }
+        // Serialize health checks and recovery so concurrent chats cannot restart a
+        // service another chat has just brought online.
+        return try {
+            stateMutex.withLock { connectionLocked(force) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            status.value = status.value.copy(
+                running = false,
+                url = "",
+                checked = true,
+                message = error.message.orEmpty()
+            )
+            throw error
         }
-
-        // Re-check inside the mutex: another chat may have repaired the service while
-        // this caller was probing an obsolete port.
-        return stateMutex.withLock { connectionLocked(force) }
     }
 
     fun invalidate() {
