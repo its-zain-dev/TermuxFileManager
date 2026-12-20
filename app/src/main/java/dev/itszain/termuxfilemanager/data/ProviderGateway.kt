@@ -31,7 +31,8 @@ class ProviderGateway(
     private val keyFor: (String) -> String = { AiSecureStore.getKey(context, it) },
     private val allowRequest: (String) -> Boolean = { AiSecureStore.allowRequest(context, it) },
     private val planToken: suspend () -> String = { context.graph().chatGpt.accessToken() },
-    private val openCode: OpenCodeGateway? = null
+    private val openCode: OpenCodeGateway? = null,
+    private val openCodeAuth: OpenCodeConsoleAuth? = null
 ) : AiGateway {
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
 
@@ -42,7 +43,11 @@ class ProviderGateway(
         var address = if (provider.id == "chatgpt") "https://api.openai.com/v1/responses" else
             AiSecureStore.getEndpoint(context, provider.id).ifBlank { provider.endpoint }
         val loopback = AiProvider.isLoopbackEndpoint(address)
-        val key = if (provider.id == "chatgpt") planToken() else keyFor(provider.id)
+        val key = when {
+            provider.id == "chatgpt" -> planToken()
+            provider.id == "opencode" && openCodeAuth?.state?.value?.connected == true -> openCodeAuth.accessToken()
+            else -> keyFor(provider.id)
+        }
         require(key.isNotBlank() || loopback) { "missing_key" }
         val model = request.model.ifBlank { AiSecureStore.getModel(context, provider.id) }
         require(model.isNotBlank()) { "missing_model" }
@@ -67,8 +72,11 @@ class ProviderGateway(
             .readTimeout(timeoutSeconds.toLong(), TimeUnit.SECONDS)
             .build()
         val call = requestClient.newCall(
-            requestBuilder(provider, address, key)
-                .header("Accept", "text/event-stream, application/json")
+            requestBuilder(provider, address, key).apply {
+                if (provider.id == "opencode") {
+                    openCodeAuth?.organizationId()?.takeIf { it.isNotBlank() }?.let { header("x-org-id", it) }
+                }
+            }.header("Accept", "text/event-stream, application/json")
                 .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
         )
         call.enqueue(object : Callback {
@@ -256,8 +264,17 @@ class ProviderGateway(
             else -> endpoint.replace("/chat/completions", "/models")
             }
         }
-        val key = if (providerId == "chatgpt") planToken() else keyFor(providerId)
-        val call = client.newCall(requestBuilder(provider, address, key).get().build())
+        val key = when {
+            providerId == "chatgpt" -> planToken()
+            providerId == "opencode" && openCodeAuth?.state?.value?.connected == true -> openCodeAuth.accessToken()
+            else -> keyFor(providerId)
+        }
+        val modelRequest = requestBuilder(provider, address, key).apply {
+            if (providerId == "opencode") {
+                openCodeAuth?.organizationId()?.takeIf { it.isNotBlank() }?.let { header("x-org-id", it) }
+            }
+        }.get().build()
+        val call = client.newCall(modelRequest)
         val raw = suspendCancellableCoroutine<String> { continuation ->
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
