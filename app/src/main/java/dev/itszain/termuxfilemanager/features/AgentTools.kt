@@ -165,16 +165,19 @@ object AgentTools {
             tool.fields.forEach { field ->
                 properties.put(field, JSONObject().put("type", "STRING"))
             }
-            val parameters = JSONObject()
-                .put("type", "OBJECT")
-                .put("properties", properties)
-                .put("required", JSONArray(tool.fields))
-            declarations.put(
-                JSONObject()
-                    .put("name", tool.name)
-                    .put("description", tool.guidance.take(1024))
-                    .put("parameters", parameters)
-            )
+            val declaration = JSONObject()
+                .put("name", tool.name)
+                .put("description", tool.guidance.take(1024))
+            if (tool.fields.isNotEmpty()) {
+                declaration.put(
+                    "parameters",
+                    JSONObject()
+                        .put("type", "OBJECT")
+                        .put("properties", properties)
+                        .put("required", JSONArray(tool.fields))
+                )
+            }
+            declarations.put(declaration)
         }
         return if (declarations.length() == 0) JSONArray()
         else JSONArray().put(JSONObject().put("functionDeclarations", declarations))
