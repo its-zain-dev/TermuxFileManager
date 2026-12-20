@@ -414,7 +414,7 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
 
     fun appendThinking(value: String) {
         if (value.isBlank()) return
-        if (thinking.isNotEmpty()) thinking.append("\\n\\n")
+        if (thinking.isNotEmpty()) thinking.append('\n').append('\n')
         thinking.append(value.trim())
     }
 
