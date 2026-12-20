@@ -166,6 +166,7 @@
     <string name="send">إرسال</string>
     <string name="stop">إيقاف</string>
     <string name="thinking">ملخص التفكير</string>
+    <string name="provider_retrying">المزوّد مشغول مؤقتًا. ستُعاد المحاولة بعد %1$d ثوانٍ (المحاولة %2$d من %3$d).</string>
     <string name="tool_output">مخرجات الأداة</string>
     <string name="approve">موافقة وتشغيل</string>
     <string name="decline">رفض</string>
