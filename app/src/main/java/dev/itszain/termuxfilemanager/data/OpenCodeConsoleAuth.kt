@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import dev.itszain.termuxfilemanager.AiSecureStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,6 +53,7 @@ class OpenCodeConsoleAuth(
         .followSslRedirects(false)
         .build(),
     private val server: String = DEFAULT_SERVER,
+    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
     private val openVerification: (String) -> Unit = { url ->
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     },
@@ -130,7 +132,7 @@ class OpenCodeConsoleAuth(
                     verificationUrl = verificationUrl,
                     userCode = userCode
                 )
-                withContext(Dispatchers.Main) { openVerification(verificationUrl) }
+                withContext(mainDispatcher) { openVerification(verificationUrl) }
 
                 val deadline = System.currentTimeMillis() + expiresSeconds * 1000L
                 var token: JSONObject? = null
