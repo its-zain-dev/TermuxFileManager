@@ -108,9 +108,15 @@ class OpenCodeConsoleAuth(
                     "$server$DEVICE_PATH",
                     JSONObject().put("client_id", CLIENT_ID).put("supports_org_scope", true)
                 )
-                val verificationUrl = device.optString("verification_uri_complete")
-                    .takeIf { it.startsWith("https://") }
-                    ?: throw IOException("opencode_invalid_verification_url")
+                val verificationUrl = runCatching {
+                    val raw = device.getString("verification_uri_complete")
+                    val resolved = java.net.URI("$server/").resolve(raw).normalize()
+                    val scheme = resolved.scheme?.lowercase().orEmpty()
+                    val host = resolved.host?.lowercase().orEmpty()
+                    require(scheme == "https" && (host == "opencode.ai" || host.endsWith(".opencode.ai")))
+                    require(resolved.rawUserInfo == null && resolved.rawFragment == null)
+                    resolved.toASCIIString()
+                }.getOrElse { throw IOException("opencode_invalid_verification_url", it) }
                 val userCode = device.optString("user_code").trim()
                 val deviceCode = device.optString("device_code").trim()
                 val expiresSeconds = device.optLong("expires_in", 600L).coerceIn(30L, 1800L)
@@ -157,6 +163,9 @@ class OpenCodeConsoleAuth(
                 require(access.isNotBlank() && refresh.isNotBlank()) { "opencode_oauth_invalid_token" }
 
                 val user = getJson("$server/api/user", access)
+                require(user.optString("id").isNotBlank() && user.optString("email").isNotBlank()) {
+                    "opencode_oauth_invalid_identity"
+                }
                 val organizations = getArray("$server/api/orgs", access)
                 val requestedOrg = issued.optString("org_id").takeIf { it.isNotBlank() }
                 val org = if (requestedOrg != null) {
@@ -236,6 +245,11 @@ class OpenCodeConsoleAuth(
                 record.put("access", refreshed.getString("access_token"))
                 if (refreshed.optString("refresh_token").isNotBlank()) {
                     record.put("refresh", refreshed.getString("refresh_token"))
+                }
+                val refreshedOrg = refreshed.optString("org_id").takeIf { it.isNotBlank() }
+                if (refreshedOrg != null && refreshedOrg != record.optString("orgID")) {
+                    record.put("orgID", refreshedOrg)
+                    record.put("orgName", refreshedOrg)
                 }
                 record.put(
                     "expiresAt",
