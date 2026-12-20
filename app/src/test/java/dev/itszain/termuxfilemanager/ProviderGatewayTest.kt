@@ -225,4 +225,42 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
         assertTrue(body.getJSONArray("messages").getJSONObject(0).getString("content").contains("provided termux namespace functions"))
     }
 
+
+    @Test fun openCodeCatalogFiltersOpenCodeFreeModelsButKeepsGoIncludedModels() = runBlocking {
+        val paths = mutableListOf<String>()
+        val routed = client.newBuilder().addInterceptor { chain ->
+            paths += chain.request().url.encodedPath
+            chain.proceed(chain.request().newBuilder().url(server.url("/catalog")).build())
+        }.build()
+        val api = ProviderGateway(context, routed, { "test-key" }, { true })
+        server.enqueue(
+            MockResponse().setBody(
+                """{"data":[
+                    {"id":"paid-chat","type":"chat","name":"Paid chat","cost":{"text":{"input":{"price":0.5}}}},
+                    {"id":"free-chat","type":"chat","name":"Free chat","cost":{"text":{"input":{"price":0}}}},
+                    {"id":"image-model","type":"image","name":"Image model","cost":{"text":{"input":{"price":0.5}}}}
+                ]}"""
+            )
+        )
+        assertEquals(listOf("paid-chat"), api.models("opencode"))
+        val coreRequest = server.takeRequest()
+        assertEquals("Bearer test-key", coreRequest.getHeader("Authorization"))
+
+        server.enqueue(
+            MockResponse().setBody(
+                """{"data":[
+                    {"id":"go-included","type":"chat","name":"Go included","cost":{"text":{"input":{"price":0}}}},
+                    {"id":"go-image","type":"image","name":"Go image","cost":{"text":{"input":{"price":0}}}}
+                ]}"""
+            )
+        )
+        assertEquals(listOf("go-included"), api.models("opencode-go"))
+        val goRequest = server.takeRequest()
+        assertEquals("Bearer test-key", goRequest.getHeader("Authorization"))
+        assertEquals(
+            listOf("/inference/v1/models", "/inference/go/v1/models"),
+            paths
+        )
+    }
+
 }
