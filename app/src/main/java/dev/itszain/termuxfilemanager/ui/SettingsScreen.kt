@@ -171,9 +171,12 @@ private fun SettingsCategoryContent(
     }
 
     suspend fun saveProvider() {
-        if (provider.id == "opencode") {
+        if (provider.id == "opencode" || provider.id == "opencode-go") {
+            require(AiProvider.isAllowedEndpoint(endpoint)) { "https_required" }
             graph.settings.set("provider", provider.id)
-            graph.settings.set("model_opencode", model.trim())
+            graph.settings.set("model_${provider.id}", model.trim())
+            graph.settings.set("endpoint_${provider.id}", endpoint.trim())
+            if (key.isNotBlank()) AiSecureStore.saveKey(context, provider.id, key)
             AgentWorkspace.persistSettings(context)
             return
         }
@@ -191,8 +194,8 @@ private fun SettingsCategoryContent(
         endpoint = AiSecureStore.getEndpoint(context, provider.id)
         hasKey = withContext(Dispatchers.IO) { runCatching { AiSecureStore.getKey(context, provider.id).isNotBlank() }.getOrDefault(false) }
         key = ""
-        if (provider.id == "opencode" && model.isBlank()) {
-            val found = withContext(Dispatchers.IO) { runCatching { graph.ai.models("opencode") }.getOrNull() }.orEmpty()
+        if ((provider.id == "opencode" || provider.id == "opencode-go") && model.isBlank()) {
+            val found = withContext(Dispatchers.IO) { runCatching { graph.ai.models(provider.id) }.getOrNull() }.orEmpty()
             if (found.isNotEmpty()) {
                 model = found.first()
                 graph.settings.set("model_opencode", model)
@@ -394,8 +397,24 @@ private fun SettingsCategoryContent(
                 SettingsCard {
                     if (provider.id == "chatgpt") {
                         Text(stringResource(R.string.chatgpt_info), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-                    } else if (provider.id == "opencode") {
-                        Text(stringResource(R.string.opencode_install_desc), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    } else if (provider.id == "opencode" || provider.id == "opencode-go") {
+                        Text(
+                            stringResource(R.string.opencode_direct_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant
+                        )
+                        TextButton(
+                            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://opencode.ai/console"))) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.opencode_console)) }
+                        OutlinedTextField(
+                            key, { key = it },
+                            label = { Text(stringResource(R.string.api_key)) },
+                            supportingText = { if (hasKey) Text(stringResource(R.string.key_saved)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     } else {
                         OutlinedTextField(
                             endpoint, { endpoint = it },
