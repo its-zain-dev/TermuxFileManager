@@ -9,7 +9,7 @@ import kotlin.math.max
  * Tool execution is deliberately outside this policy and is never replayed here.
  */
 object ProviderRetryPolicy {
-    const val MAX_RETRIES = 3
+    const val MAX_RETRIES = 10
 
     private val transientHttpStatuses = setOf(408, 425, 429, 500, 502, 503, 504, 529)
 
