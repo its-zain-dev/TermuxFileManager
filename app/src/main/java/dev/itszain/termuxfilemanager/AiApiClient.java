@@ -20,6 +20,8 @@ public final class AiApiClient {
         void onText(String fragment);
         void onThinking(String fragment);
         default void onToolCall(String name, String arguments) { }
+        default void onToolCallDelta(int index, String id, String name, String arguments) { }
+        default void onToolCallsComplete() { }
     }
 
     public static JSONObject payload(Context context, AiProvider provider, String model,
@@ -33,7 +35,7 @@ public final class AiApiClient {
         if ("gemini".equals(provider.type)) return geminiBody(context, model, history, image, maxTokens, nativeTools);
         if ("anthropic".equals(provider.type)) return anthropicBody(context, model, history, image, maxTokens).put("stream", true);
         if ("cohere".equals(provider.type)) return cohereBody(context, model, history, image, maxTokens).put("stream", true);
-        return openAiBody(context, model, history, image, maxTokens).put("stream", true);
+        return openAiBody(context, model, history, image, maxTokens, nativeTools).put("stream", true);
     }
 
     public static void decode(String type, JSONObject root, StreamListener listener, StringBuilder output) {
@@ -120,10 +122,25 @@ public final class AiApiClient {
             if (choice == null) continue;
             JSONObject delta = choice.optJSONObject("delta");
             if (delta == null) delta = choice.optJSONObject("message");
-            if (delta == null) continue;
-            String thought = delta.optString("reasoning_content", delta.optString("reasoning", ""));
+            if (delta != null) {
+                JSONArray calls = delta.optJSONArray("tool_calls");
+                if (calls != null) {
+                    for (int j = 0; j < calls.length(); j++) {
+                        JSONObject call = calls.optJSONObject(j);
+                        if (call == null) continue;
+                        JSONObject function = call.optJSONObject("function");
+                        listener.onToolCallDelta(
+                                call.optInt("index", j),
+                                call.optString("id", ""),
+                                function == null ? "" : function.optString("name", ""),
+                                function == null ? "" : function.optString("arguments", "")
+                        );
+                    }
+                }
+            }
+            String thought = delta == null ? "" : delta.optString("reasoning_content", delta.optString("reasoning", ""));
             if (!thought.isEmpty()) emitThinking(thought, listener);
-            Object content = delta.opt("content");
+            Object content = delta == null ? null : delta.opt("content");
             if (content instanceof String) {
                 emitText((String) content, listener, output);
             } else if (content instanceof JSONArray) {
@@ -133,6 +150,7 @@ public final class AiApiClient {
                     if (p != null) emitText(p.optString("text", ""), listener, output);
                 }
             }
+            if ("tool_calls".equals(choice.optString("finish_reason"))) listener.onToolCallsComplete();
         }
     }
 
@@ -149,7 +167,7 @@ public final class AiApiClient {
         try { listener.onThinking(text); } catch (Exception ignored) { }
     }
 
-    private static JSONObject openAiBody(Context context, String model, JSONArray history, String image, int maxTokens) throws Exception {
+    private static JSONObject openAiBody(Context context, String model, JSONArray history, String image, int maxTokens, Set<String> nativeTools) throws Exception {
         JSONObject body = new JSONObject()
                 .put("model", model)
                 .put("max_tokens", Math.max(128, Math.min(8192, maxTokens)))
@@ -173,7 +191,16 @@ public final class AiApiClient {
             }
             messages.put(out);
         }
-        return body.put("messages", messages);
+        body.put("messages", messages);
+        if (nativeTools != null && !nativeTools.isEmpty()) {
+            JSONArray declarations = AgentTools.openAiSchemas(nativeTools);
+            if (declarations.length() > 0) {
+                body.put("tools", declarations)
+                    .put("tool_choice", "auto")
+                    .put("parallel_tool_calls", true);
+            }
+        }
+        return body;
     }
 
     private static JSONObject anthropicBody(Context context, String model, JSONArray history, String image, int maxTokens) throws Exception {
