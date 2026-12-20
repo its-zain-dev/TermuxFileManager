@@ -41,10 +41,14 @@ import kotlinx.coroutines.*
 @Composable
 fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit = {}) {
     var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
-    if (selectedCategory == null) {
+    val normalizedCategory = when (selectedCategory) {
+        "chatgpt", "provider", "model", "api", "retry", "agent", "opencode", "skills" -> "ai"
+        else -> selectedCategory
+    }
+    if (normalizedCategory == null) {
         SettingsCategoryHome { selectedCategory = it }
     } else {
-        SettingsCategoryContent(graph, setup, openOpenCode, selectedCategory!!) {
+        SettingsCategoryContent(graph, setup, openOpenCode, normalizedCategory) {
             selectedCategory = null
         }
     }
