@@ -35,8 +35,24 @@ class ProviderGateway(
     private val openCodeAuth: OpenCodeConsoleAuth? = null
 ) : AiGateway {
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val openCodeFreeModels = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    override fun stream(request: AiRequest): Flow<AiEvent> = remoteStream(request)
+    private fun isOpenCodeFreeModel(model: String): Boolean {
+        val normalized = model.substringBefore('#').trim().lowercase(Locale.ROOT)
+        val bareId = normalized.substringAfterLast('/')
+        return normalized in openCodeFreeModels ||
+            bareId.endsWith("-free") ||
+            bareId.endsWith(":free")
+    }
+
+    override fun stream(request: AiRequest): Flow<AiEvent> {
+        if (request.provider == "opencode" && isOpenCodeFreeModel(request.model)) {
+            return openCode?.stream(request) ?: callbackFlow {
+                close(IOException("opencode_inference_unavailable"))
+            }
+        }
+        return remoteStream(request)
+    }
 
     private fun remoteStream(request: AiRequest): Flow<AiEvent> = callbackFlow {
         val provider = AiProvider.byId(request.provider)
@@ -328,9 +344,15 @@ class ProviderGateway(
                 val free = (inputPrice as? Number)?.toDouble() == 0.0 ||
                     item.optBoolean("free", false) ||
                     item.optString("tier").equals("free", ignoreCase = true)
-                // Console free models are OpenCode-client-only. Go is a separate
-                // subscription entitlement, so zero price must not hide its models.
-                if (providerId == "opencode" && free) return@mapNotNull null
+                // OpenCode Console Free models are exposed in TFM but routed through
+                // the genuine local OpenCode runtime, never the direct Console endpoint.
+                if (providerId == "opencode" && free) {
+                    if (modelId.isNotBlank()) {
+                        openCodeFreeModels.add(modelId.lowercase(Locale.ROOT))
+                        modelNames[modelId] = item.optString("name").ifBlank { modelId }
+                    }
+                    return@mapNotNull modelId.takeIf(String::isNotBlank)
+                }
                 modelNames[modelId] = item.optString("name").ifBlank { modelId }
                 return@mapNotNull modelId.takeIf(String::isNotBlank)
             }
