@@ -70,6 +70,9 @@ class AgentController(
 
     private suspend fun run(chatId: String, prompt: String, image: String) {
         var chat = graph.dao.chat(chatId) ?: return
+        var effectiveProvider = chat.provider
+        var effectiveModel = ""
+        var fallbackUsed = false
         val expanded = AgentSkillManager.expandSlashCommand(graph.context, prompt) ?: error("unknown_skill")
         message(chatId, "user", prompt, JSONObject().put("expanded_prompt", expanded).toString())
         val failures = mutableSetOf<String>()
@@ -83,9 +86,9 @@ class AgentController(
             val preferences = AiSecureStore.settings(graph.context)
             if (requestCount > 0) delay(preferences.getInt("rate_gap_seconds", 3).coerceIn(0, 3600) * 1000L)
             val requestIndex = requestCount++
-            val model = AiSecureStore.getModel(graph.context, chat.provider)
-            val native = chat.provider == "chatgpt"
-            val supportsNativeTools = native || AiProvider.byId(chat.provider).type == "gemini"
+            val model = effectiveModel.ifBlank { AiSecureStore.getModel(graph.context, effectiveProvider) }
+            val native = effectiveProvider == "chatgpt"
+            val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type == "gemini"
             val account = if (native) graph.chatGpt.active.value else ""
             val enabled = AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name }.toSet()
             val rows = graph.dao.history(chatId).filter { it.status != "invalid" }.takeLast(64)
@@ -95,10 +98,10 @@ class AgentController(
                 else row.text
                 (if (row.role == "assistant") "assistant" else "user") to text
             }
-            val facts = JSONObject().put("provider", chat.provider).put("model", model)
+            val facts = JSONObject().put("provider", effectiveProvider).put("model", model)
                 .put("workdir", graph.dao.session(chat.sessionId)?.workdir ?: "~/")
                 .put("enabled_tools", JSONArray(enabled.toList()))
-            val meta = JSONObject().put("request_provider", chat.provider).put("request_model", model).put("request_account", account)
+            val meta = JSONObject().put("request_provider", effectiveProvider).put("request_model", model).put("request_account", account)
             var record = MessageRecord(UUID.randomUUID().toString(), chatId, "assistant", "", status = "streaming", metadata = meta.toString())
             graph.dao.saveMessage(record)
             val requestContext = buildString {
@@ -109,7 +112,7 @@ class AgentController(
                 history + ("user" to ("[CONTINUATION CONTEXT]\n" + silentThinkingContext))
             val calls = linkedMapOf<String, AiEvent.ToolCall>()
             val aiRequest = AiRequest(
-                chat.provider, requestHistory, if (native || requestIndex == 0) image else "",
+                effectiveProvider, requestHistory, if (native || requestIndex == 0) image else "",
                 if (supportsNativeTools) enabled else emptySet(),
                 if (native) ResponsesHistory.build(rows, model, account) else null,
                 model, requestContext,
@@ -118,7 +121,6 @@ class AgentController(
                 autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
             )
             var retryCount = 0
-            var fallbackUsed = false
             var activeRequest = aiRequest
             val maxRetries = preferences.getInt("provider_retry_max", 3).coerceIn(0, 10)
             val retryBaseSeconds = preferences.getInt("provider_retry_delay_seconds", 3).coerceIn(1, 300)
@@ -184,6 +186,8 @@ class AgentController(
                                 .put("model", selectedFallbackModel)
                                 .put("workdir", graph.dao.session(chat.sessionId)?.workdir ?: "~/")
                                 .put("enabled_tools", JSONArray(enabled.toList()))
+                            effectiveProvider = fallbackProvider
+                            effectiveModel = selectedFallbackModel
                             activeRequest = aiRequest.copy(
                                 provider = fallbackProvider,
                                 model = selectedFallbackModel,
@@ -241,7 +245,7 @@ class AgentController(
                 graph.dao.saveMessage(record)
             }
             currentCoroutineContext().ensureActive()
-            if (chat.provider == "opencode") return
+            if (effectiveProvider == "opencode") return
             val legacy = if (calls.isEmpty()) AgentAction.parse(record.text) else null
             if (calls.isEmpty() && legacy == null) {
                 if (record.text.contains("\"tfm_action\"") && invalid++ < 2) {
