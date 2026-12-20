@@ -553,6 +553,7 @@
     <string name="opencode_default_workspace">مساحة العمل الافتراضية</string>
     <string name="opencode_enter_code">أدخل هذا الرمز في المتصفح للموافقة على تسجيل الدخول</string>
     <string name="opencode_open_verification">فتح صفحة تسجيل الدخول</string>
+    <string name="opencode_copy_code">نسخ رمز تسجيل الدخول</string>
     <string name="opencode_sign_out">تسجيل الخروج من OpenCode</string>
     <string name="opencode_go_api_key_note">OpenCode Go يستخدم حالياً مصادقة مفتاح API. تسجيل الدخول عبر Device OAuth متاح لـ OpenCode Console فقط.</string>
     <string name="opencode_oauth_active">حساب OAuth متصل. مفتاح API خيار احتياطي اختياري.</string>
