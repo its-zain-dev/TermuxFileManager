@@ -71,8 +71,10 @@ fun AssistantScreen(
     var broadcast by remember { mutableStateOf(false) }
     var autoConfirm by remember { mutableStateOf(false) }
     var preferredProvider by remember { mutableStateOf(AiSecureStore.getActiveProvider(context)) }
+    var modelChoices by remember { mutableStateOf<List<String>?>(null) }
+    var modelSearch by rememberSaveable { mutableStateOf("") }
     val providerId = chat?.provider ?: preferredProvider
-    val openCodeStatus by model.graph.openCode.status.collectAsStateWithLifecycle()
+    var chosenModel by remember(providerId) { mutableStateOf(AiSecureStore.getModel(context, providerId)) }
     val installedSkills = remember(chatId) {
         val arr = AgentSkillManager.loadAll(context)
         List(arr.length()) { idx ->
@@ -168,11 +170,10 @@ fun AssistantScreen(
             )
         }
 
-        // Model & Auto-Execute status strip
+        // Model search and Auto-Execute status
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val activeModel = AiSecureStore.getModel(context, providerId).ifBlank { stringResource(R.string.at_model_hint) }
             Text(
-                activeModel,
+                chosenModel.ifBlank { stringResource(R.string.at_model_hint) },
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 color = cs.onSurfaceVariant,
@@ -180,6 +181,21 @@ fun AssistantScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).clickable { settings() }
             )
+            IconButton(
+                onClick = {
+                    modelSearch = ""
+                    scope.launch {
+                        try {
+                            val found = withContext(Dispatchers.IO) { model.graph.ai.models(providerId) }
+                            modelChoices = found
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (error: Exception) {
+                            model.error.value = error.message
+                        }
+                    }
+                }
+            ) { Icon(Icons.Outlined.Search, stringResource(R.string.search_models)) }
             val autoOn = chat?.autoExecute ?: AiSecureStore.settings(context).getBoolean("agent_auto_execute", false)
             if (autoOn) TfmStatusBadge(stringResource(R.string.auto_short), tfm.warning)
         }
@@ -308,6 +324,56 @@ fun AssistantScreen(
         autoConfirm = false
     }
     if (broadcast) ConfirmDialog(stringResource(R.string.chat_broadcast), stringResource(R.string.chat_broadcast_notice), { broadcast = false }) { model.broadcastPrompt(prompt); prompt = ""; broadcast = false }
+
+    modelChoices?.let { choices ->
+        val filtered = remember(choices, modelSearch) {
+            choices.filter {
+                modelSearch.isBlank() ||
+                    it.contains(modelSearch, ignoreCase = true) ||
+                    (model.graph.ai.modelNames[it]?.contains(modelSearch, ignoreCase = true) == true)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { modelChoices = null },
+            title = { Text(stringResource(R.string.search_models)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = modelSearch,
+                        onValueChange = { modelSearch = it },
+                        placeholder = { Text(stringResource(R.string.search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (filtered.isEmpty()) {
+                        Text(stringResource(R.string.no_models_found), color = cs.onSurfaceVariant)
+                    } else {
+                        LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                            items(filtered, key = { it }) { choice ->
+                                TextButton(
+                                    onClick = {
+                                        chosenModel = choice
+                                        modelChoices = null
+                                        scope.launch { model.graph.settings.set("model_$providerId", choice) }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        model.graph.ai.modelNames[choice]?.let { "$it  ·  $choice" } ?: choice,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { modelChoices = null }) { Text(stringResource(R.string.close)) }
+            }
+        )
+    }
 
     if (attachmentSheet) {
         ModalBottomSheet(onDismissRequest = { attachmentSheet = false }) {
