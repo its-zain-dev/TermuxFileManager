@@ -124,11 +124,11 @@ class AgentController(
                         meta.remove("retry_attempt")
                         meta.remove("retry_delay_seconds")
                         meta.remove("retry_max")
-                        record = record.copy(metadata = meta.toString())
-                        graph.dao.saveMessage(record)
                     }
                     calls.clear()
                     meta.remove("response_output")
+                    record = record.copy(metadata = meta.toString())
+                    graph.dao.saveMessage(record)
                     ai.stream(aiRequest).collect { event ->
                         when (event) {
                             is AiEvent.Text -> record = record.copy(text = record.text + event.value)
