@@ -308,4 +308,62 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
         assertEquals("org-123", modelsRequest.getHeader("x-org-id"))
     }
 
+
+    @Test fun openCodeUsesSavedApiKeyWhenOAuthRefreshIsRevoked() = runBlocking {
+        var storedCredential = JSONObject()
+            .put("access", "expired-access")
+            .put("refresh", "revoked-refresh")
+            .put("expiresAt", System.currentTimeMillis() - 1000)
+            .put("server", server.url("/console").toString().trimEnd('/'))
+            .put("email", "oauth@example.com")
+            .put("orgID", "org-revoked")
+            .toString()
+        val auth = OpenCodeConsoleAuth(
+            context,
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO),
+            client = client,
+            server = server.url("/console").toString().trimEnd('/'),
+            openVerification = {},
+            wait = { },
+            readStoredCredential = { storedCredential },
+            writeStoredCredential = { storedCredential = it }
+        )
+        auth.load()
+        server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":"invalid_grant"}"""))
+        server.enqueue(
+            MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+                """data: {"choices":[{"delta":{"content":"Recovered with API key"},"finish_reason":"stop"}]}
+
+data: [DONE]
+
+"""
+            )
+        )
+        val routed = client.newBuilder().addInterceptor { chain ->
+            val path = chain.request().url.encodedPath
+            if (path.startsWith("/console/")) chain.proceed(chain.request())
+            else chain.proceed(chain.request().newBuilder().url(server.url("/chat/completions")).build())
+        }.build()
+        val api = ProviderGateway(
+            context,
+            routed,
+            { if (it == "opencode") "backup-key" else "" },
+            { true },
+            { "unused" },
+            openCodeAuth = auth
+        )
+        val events = api.stream(
+            AiRequest("opencode", listOf("user" to "Say hello"), model = "paid-model")
+        ).toList()
+
+        assertEquals("Recovered with API key", (events.last() as AiEvent.Complete).value)
+        val refreshRequest = server.takeRequest()
+        assertEquals("/console/auth/device/token", refreshRequest.path)
+        val inferenceRequest = server.takeRequest()
+        assertEquals("Bearer backup-key", inferenceRequest.getHeader("Authorization"))
+        assertNull(inferenceRequest.getHeader("x-org-id"))
+        assertFalse(auth.state.value.connected)
+        assertEquals("opencode_reauthorize_required", auth.state.value.error)
+    }
+
 }
