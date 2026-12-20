@@ -55,7 +55,9 @@ class OpenCodeConsoleAuth(
     private val openVerification: (String) -> Unit = { url ->
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     },
-    private val wait: suspend (Long) -> Unit = { delay(it) }
+    private val wait: suspend (Long) -> Unit = { delay(it) },
+    private val readStoredCredential: () -> String = { AiSecureStore.getKey(context, STORE_KEY) },
+    private val writeStoredCredential: (String) -> Unit = { AiSecureStore.saveKey(context, STORE_KEY, it) }
 ) {
     companion object {
         const val DEFAULT_SERVER = "https://opencode.ai/console"
@@ -71,12 +73,12 @@ class OpenCodeConsoleAuth(
     private var loginJob: Job? = null
 
     private fun readRecord(): JSONObject {
-        val raw = runCatching { AiSecureStore.getKey(context, STORE_KEY) }.getOrDefault("")
+        val raw = runCatching { readStoredCredential() }.getOrDefault("")
         return if (raw.isBlank()) JSONObject() else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
     }
 
     private fun persist(record: JSONObject) {
-        AiSecureStore.saveKey(context, STORE_KEY, record.toString())
+        writeStoredCredential(record.toString())
     }
 
     suspend fun load() = withContext(Dispatchers.IO) {
