@@ -80,8 +80,9 @@ class OpenCodeConsoleAuthTest {
 
         auth.login()
         withTimeout(10_000) {
-            while (!auth.state.value.connected) delay(10)
+            while (auth.state.value.busy) delay(10)
         }
+        assertTrue("OpenCode OAuth did not connect: ${auth.state.value.error}", auth.state.value.connected)
 
         assertEquals("zain@example.com", auth.state.value.email)
         assertEquals("Z Workspace", auth.state.value.organization)
