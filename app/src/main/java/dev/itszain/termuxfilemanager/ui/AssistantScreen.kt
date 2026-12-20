@@ -520,7 +520,7 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
                 val item = tools[id.takeIf { it.isNotBlank() } ?: "legacy-output-${sequence++}"]
                     ?: call(name, id, "")
                 item.put("output", message.text)
-                    .put("status", meta.optString("tool_status", if (message.text.contains("\\"ok\\":false")) "failed" else "complete"))
+                    .put("status", meta.optString("tool_status", if (message.text.contains("\"ok\":false")) "failed" else "complete"))
                     .put("elapsed_ms", meta.optLong("elapsed_ms", 0L))
             }
             else -> {
