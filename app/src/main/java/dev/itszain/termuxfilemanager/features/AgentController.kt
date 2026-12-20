@@ -254,7 +254,6 @@ class AgentController(
                 graph.dao.saveMessage(record)
             }
             currentCoroutineContext().ensureActive()
-            if (effectiveProvider == "opencode") return
             val legacy = if (calls.isEmpty()) AgentAction.parse(record.text) else null
             if (calls.isEmpty() && legacy == null) {
                 if (record.text.contains("\"tfm_action\"") && invalid++ < 2) {
