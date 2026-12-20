@@ -181,6 +181,11 @@ class AgentController(
                             val fallbackNative = fallbackProvider == "chatgpt" ||
                                 AiProvider.byId(fallbackProvider).type == "gemini"
                             val fallbackAccount = if (fallbackProvider == "chatgpt") graph.chatGpt.active.value else ""
+                            val fallbackFacts = JSONObject()
+                                .put("provider", fallbackProvider)
+                                .put("model", selectedFallbackModel)
+                                .put("workdir", graph.dao.session(chat.sessionId)?.workdir ?: "~/")
+                                .put("enabled_tools", JSONArray(enabled.toList()))
                             activeRequest = aiRequest.copy(
                                 provider = fallbackProvider,
                                 model = selectedFallbackModel,
@@ -188,7 +193,7 @@ class AgentController(
                                 responseItems = if (fallbackProvider == "chatgpt") {
                                     ResponsesHistory.build(rows, selectedFallbackModel, fallbackAccount)
                                 } else null,
-                                context = requestContext + "\n[FALLBACK] The primary provider failed. Continue the same user task using provider=$fallbackProvider model=$selectedFallbackModel."
+                                context = "[SESSION FACTS]\n$fallbackFacts\n[FALLBACK] The primary provider failed. Continue the same user task using provider=$fallbackProvider model=$selectedFallbackModel."
                             )
                             fallbackUsed = true
                             retryCount = 0
