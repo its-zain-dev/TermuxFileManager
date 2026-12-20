@@ -35,10 +35,7 @@ class ProviderGateway(
 ) : AiGateway {
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    override fun stream(request: AiRequest): Flow<AiEvent> {
-        if (request.provider == "opencode") return requireNotNull(openCode) { "opencode_unavailable" }.stream(request)
-        return remoteStream(request)
-    }
+    override fun stream(request: AiRequest): Flow<AiEvent> = remoteStream(request)
 
     private fun remoteStream(request: AiRequest): Flow<AiEvent> = callbackFlow {
         val provider = AiProvider.byId(request.provider)
@@ -227,15 +224,18 @@ class ProviderGateway(
     }
 
     suspend fun models(providerId: String): List<String> {
-        if (providerId == "opencode") return requireNotNull(openCode) { "opencode_unavailable" }.models()
         val provider = AiProvider.byId(providerId)
         val endpoint = AiSecureStore.getEndpoint(context, providerId)
-        val address = when (provider.type) {
+        val address = when (providerId) {
+            "opencode" -> "https://opencode.ai/inference/v1/models"
+            "opencode-go" -> "https://opencode.ai/inference/go/v1/models"
+            else -> when (provider.type) {
             "chatgpt_plan" -> "https://api.openai.com/v1/models"
             "gemini" -> endpoint.substringBefore("/models/") + "/models"
             "anthropic" -> endpoint.replace("/messages", "/models")
             "cohere" -> endpoint.substringBefore("/v2/") + "/v1/models?endpoint=chat"
             else -> endpoint.replace("/chat/completions", "/models")
+            }
         }
         val key = if (providerId == "chatgpt") planToken() else keyFor(providerId)
         val call = client.newCall(requestBuilder(provider, address, key).get().build())
@@ -267,7 +267,17 @@ class ProviderGateway(
                 return@mapNotNull slug
             }
             if (provider.type == "gemini" && item.has("supportedGenerationMethods") && !item.getJSONArray("supportedGenerationMethods").toString().contains("generateContent")) return@mapNotNull null
-            item.optString("id", item.optString("name", item.optString("model"))).removePrefix("models/").takeIf(String::isNotBlank)
+            val modelId = item.optString("id", item.optString("name", item.optString("model"))).removePrefix("models/")
+            if (providerId == "opencode" || providerId == "opencode-go") {
+                val inputPrice = item.optJSONObject("cost")?.optJSONObject("text")?.optJSONObject("input")?.opt("price")
+                val free = (inputPrice as? Number)?.toDouble() == 0.0 ||
+                    item.optBoolean("free", false) ||
+                    item.optString("tier").equals("free", ignoreCase = true)
+                if (free) return@mapNotNull null
+                modelNames[modelId] = item.optString("name").ifBlank { modelId }
+                return@mapNotNull modelId.takeIf(String::isNotBlank)
+            }
+            modelId.takeIf(String::isNotBlank)
         }.distinct()
         return if (providerId == "chatgpt") models else models.sorted()
     }
