@@ -9,7 +9,7 @@ import kotlin.math.max
  * Tool execution is deliberately outside this policy and is never replayed here.
  */
 object ProviderRetryPolicy {
-    const val MAX_RETRIES = 3
+    const val MAX_RETRIES = 10
 
     private val transientHttpStatuses = setOf(408, 425, 429, 500, 502, 503, 504, 529)
 
@@ -46,10 +46,15 @@ object ProviderRetryPolicy {
      * retryNumber is one-based: the first retry waits 3 seconds, then 6, then 12.
      * A provider Retry-After header and the app's configured request gap can extend it.
      */
-    fun delayMillis(error: Throwable, retryNumber: Int, minimumGapSeconds: Int): Long? {
+    fun delayMillis(
+        error: Throwable,
+        retryNumber: Int,
+        minimumGapSeconds: Int,
+        baseDelaySeconds: Int = 3
+    ): Long? {
         if (!shouldRetry(error) || retryNumber !in 1..MAX_RETRIES) return null
 
-        val backoffSeconds = 3L shl (retryNumber - 1).coerceAtMost(4)
+        val backoffSeconds = baseDelaySeconds.coerceIn(1, 300).toLong() * (1L shl (retryNumber - 1).coerceAtMost(4))
         val retryAfterSeconds = generateSequence(error) { it.cause }
             .filterIsInstance<ApiFailure>()
             .firstOrNull()

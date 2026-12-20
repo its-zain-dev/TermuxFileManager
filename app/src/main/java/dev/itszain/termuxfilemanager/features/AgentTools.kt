@@ -156,6 +156,33 @@ object AgentTools {
         )
     }
 
+    /** Gemini uses Google's functionDeclarations schema, not the OpenAI Responses tool envelope. */
+    @JvmStatic
+    fun geminiSchemas(names: Set<String>): JSONArray {
+        val declarations = JSONArray()
+        all.filter { it.name in names }.forEach { tool ->
+            val properties = JSONObject()
+            tool.fields.forEach { field ->
+                properties.put(field, JSONObject().put("type", "STRING"))
+            }
+            val declaration = JSONObject()
+                .put("name", tool.name)
+                .put("description", tool.guidance.take(1024))
+            if (tool.fields.isNotEmpty()) {
+                declaration.put(
+                    "parameters",
+                    JSONObject()
+                        .put("type", "OBJECT")
+                        .put("properties", properties)
+                        .put("required", JSONArray(tool.fields))
+                )
+            }
+            declarations.put(declaration)
+        }
+        return if (declarations.length() == 0) JSONArray()
+        else JSONArray().put(JSONObject().put("functionDeclarations", declarations))
+    }
+
     fun needsReview(action: AgentAction, auto: Boolean): Boolean = (find(action.tool)?.writes == true && !auto) || action.unsafe()
 
     fun isGreeting(text: String): Boolean =

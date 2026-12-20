@@ -525,4 +525,18 @@
     <string name="patch_ambiguous">Target text matched multiple places; provide more surrounding context.</string>
     <string name="invalid_encrypted_key">Saved credential format is invalid. Re-enter and save your key in Settings.</string>
     <string name="web_search_no_results">Web search returned no readable results. Try a shorter or different query.</string>
+    <string name="settings_categories_subtitle">Choose a settings section. Each section keeps related options together.</string>
+    <string name="back">Back</string>
+    <string name="api_settings">API</string>
+    <string name="retry_settings">Retries &amp; Fallback</string>
+    <string name="retry_settings_desc">Control automatic retries, request timeout and the backup provider/model. Retries repeat only the provider request; completed tool actions are not replayed.</string>
+    <string name="retry_attempts">Additional retry attempts (0–10)</string>
+    <string name="retry_delay_seconds">Initial retry delay in seconds</string>
+    <string name="request_timeout_seconds">Request timeout in seconds</string>
+    <string name="fallback_enabled">Use a fallback provider after retries fail</string>
+    <string name="fallback_model">Fallback model ID</string>
+    <string name="discover_fallback_models">Discover fallback models</string>
+    <string name="choose_fallback_provider">Choose a fallback provider</string>
+    <string name="fallback_provider_required">Choose a fallback provider before enabling fallback.</string>
+    <string name="fallback_model_required">Enter a fallback model ID or discover one from the provider.</string>
 </resources>

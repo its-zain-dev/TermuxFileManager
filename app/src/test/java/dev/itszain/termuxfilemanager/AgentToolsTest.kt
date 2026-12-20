@@ -192,4 +192,112 @@ class AgentToolsTest {
         assertEquals(1,ResponsesHistory.build(rows,"model-b","account-a").size)
     }
 
+
+    @Test fun geminiToolsUseGoogleFunctionDeclarationSchema() {
+        val tools = AgentTools.geminiSchemas(setOf("app_info", "read_file"))
+        assertEquals(1, tools.length())
+        val declarations = tools.getJSONObject(0).getJSONArray("functionDeclarations")
+        assertEquals(2, declarations.length())
+        val appInfo = (0 until declarations.length()).map { declarations.getJSONObject(it) }
+            .first { it.getString("name") == "app_info" }
+        assertFalse(appInfo.has("parameters"))
+        val readFile = (0 until declarations.length()).map { declarations.getJSONObject(it) }
+            .first { it.getString("name") == "read_file" }
+        val parameters = readFile.getJSONObject("parameters")
+        assertEquals("OBJECT", parameters.getString("type"))
+        assertEquals("STRING", parameters.getJSONObject("properties").getJSONObject("path").getString("type"))
+        assertEquals("path", parameters.getJSONArray("required").getString(0))
+    }
+
+    @Test fun configuredRetryCountAndDelayAreUsedForTheSameTurn() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val graph = AppGraph(context)
+        AiSecureStore.settings(context).edit().clear()
+            .putString("model_openai", "primary-model")
+            .putInt("rate_gap_seconds", 0)
+            .putInt("provider_retry_max", 2)
+            .putInt("provider_retry_delay_seconds", 4)
+            .commit()
+        val chat = ChatRecord("configured-retry", "Configured retry", "openai")
+        graph.dao.saveChat(chat)
+        var attempts = 0
+        val waits = mutableListOf<Long>()
+        val fake = object : AiGateway {
+            override fun stream(request: AiRequest) = flow {
+                attempts++
+                if (attempts < 3) throw ApiFailure(503, "temporarily unavailable")
+                emit(AiEvent.Complete("Configured retry recovered."))
+            }
+        }
+        val agent = AgentController(graph, fake) { waitMs -> waits += waitMs }
+        try {
+            agent.start(chat.id, "Retry this request")
+            withTimeout(5000) {
+                while (graph.dao.history(chat.id).none { it.text == "Configured retry recovered." }) delay(20)
+            }
+            assertEquals(3, attempts)
+            assertEquals(listOf(4000L, 8000L), waits)
+            assertEquals(1, graph.dao.history(chat.id).count { it.role == "user" })
+        } finally {
+            agent.stopAndJoin(chat.id)
+            graph.scope.cancel()
+            graph.database.close()
+        }
+        Unit
+    }
+
+    @Test fun configuredFallbackProviderAndModelAreUsedAfterPrimaryFailure() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val graph = AppGraph(context)
+        AiSecureStore.settings(context).edit().clear()
+            .putString("model_openai", "primary-model")
+            .putString("fallback_provider", "groq")
+            .putString("fallback_model", "backup-model")
+            .putBoolean("fallback_enabled", true)
+            .putInt("provider_retry_max", 0)
+            .putInt("rate_gap_seconds", 0)
+            .commit()
+        val chat = ChatRecord("fallback-once", "Fallback once", "openai")
+        graph.dao.saveChat(chat)
+        val requests = mutableListOf<Pair<String, String>>()
+        val fake = object : AiGateway {
+            override fun stream(request: AiRequest) = flow {
+                requests += request.provider to request.model
+                when (requests.size) {
+                    1 -> throw java.io.IOException("primary_model_unavailable")
+                    2 -> {
+                        emit(AiEvent.ToolCall("fallback-app-info", "app_info", "{}"))
+                        emit(AiEvent.Complete(""))
+                    }
+                    else -> emit(AiEvent.Complete("Fallback model completed the task."))
+                }
+            }
+        }
+        val agent = AgentController(graph, fake)
+        try {
+            agent.start(chat.id, "Use the configured fallback")
+            withTimeout(5000) {
+                while (graph.dao.history(chat.id).none { it.text == "Fallback model completed the task." }) delay(20)
+            }
+            assertEquals(
+                listOf(
+                    "openai" to "primary-model",
+                    "groq" to "backup-model",
+                    "groq" to "backup-model"
+                ),
+                requests
+            )
+            val assistant = graph.dao.history(chat.id).last { it.role == "assistant" && it.text.isNotBlank() }
+            val metadata = JSONObject(assistant.metadata)
+            assertTrue(metadata.optBoolean("fallback_used"))
+            assertEquals("groq", metadata.optString("request_provider"))
+            assertEquals("backup-model", metadata.optString("request_model"))
+        } finally {
+            agent.stopAndJoin(chat.id)
+            graph.scope.cancel()
+            graph.database.close()
+        }
+        Unit
+    }
+
 }

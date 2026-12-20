@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +40,75 @@ import kotlinx.coroutines.*
 
 @Composable
 fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit = {}) {
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    if (selectedCategory == null) {
+        SettingsCategoryHome { selectedCategory = it }
+    } else {
+        SettingsCategoryContent(graph, setup, openOpenCode, selectedCategory!!) {
+            selectedCategory = null
+        }
+    }
+}
+
+@Composable
+private fun SettingsCategoryHome(onSelect: (String) -> Unit) {
+    val categories = listOf(
+        Triple("appearance", stringResource(R.string.appearance), Icons.Outlined.Palette),
+        Triple("workspace", stringResource(R.string.workspace_prefs), Icons.Outlined.Tune),
+        Triple("chatgpt", stringResource(R.string.chatgpt_title), Icons.Outlined.VerifiedUser),
+        Triple("provider", stringResource(R.string.provider), Icons.Outlined.Cloud),
+        Triple("model", stringResource(R.string.model), Icons.Outlined.Memory),
+        Triple("api", stringResource(R.string.api_settings), Icons.Outlined.Key),
+        Triple("ai", stringResource(R.string.usage_limits), Icons.Outlined.AutoAwesome),
+        Triple("retry", stringResource(R.string.retry_settings), Icons.Outlined.Refresh),
+        Triple("agent", stringResource(R.string.agent_options), Icons.Outlined.Psychology),
+        Triple("opencode", stringResource(R.string.opencode), Icons.Outlined.Terminal),
+        Triple("skills", stringResource(R.string.skills), Icons.Outlined.Extension),
+        Triple("updates", stringResource(R.string.update_title), Icons.Outlined.SystemUpdateAlt),
+        Triple("about", stringResource(R.string.about), Icons.Outlined.Info)
+    )
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        item {
+            Text(
+                stringResource(R.string.settings_categories_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
+        items(categories) { (id, label, icon) ->
+            Surface(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onSelect(id) },
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCategoryContent(
+    graph: AppGraph,
+    setup: () -> Unit,
+    openOpenCode: () -> Unit,
+    selectedCategory: String,
+    onBack: () -> Unit
+) {
     val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppSettings())
     val context = LocalContext.current
     val chatAccounts by graph.chatGpt.accounts.collectAsStateWithLifecycle()
@@ -65,12 +135,19 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
     var removeSkill by remember { mutableStateOf<String?>(null) }
     var inspectSkill by remember { mutableStateOf<Pair<String, String>?>(null) }
     var privacyDialog by remember { mutableStateOf(false) }
+    var modelChoicesTarget by remember { mutableStateOf("primary") }
 
     val preferences = AiSecureStore.settings(context)
     var daily by remember(revision) { mutableStateOf(preferences.getInt("rate_daily_max", 40).toString()) }
     var gap by remember(revision) { mutableStateOf(preferences.getInt("rate_gap_seconds", 3).toString()) }
     var output by remember(revision) { mutableStateOf(preferences.getInt("output_budget_tokens", 2048).toString()) }
     var thinking by remember(revision) { mutableStateOf(preferences.getInt("thinking_budget_tokens", 0).toString()) }
+    var retries by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_max", 3).toString()) }
+    var retryDelay by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_delay_seconds", 3).toString()) }
+    var timeout by remember(revision) { mutableStateOf(preferences.getInt("provider_timeout_seconds", 90).toString()) }
+    var fallbackEnabled by remember(revision) { mutableStateOf(preferences.getBoolean("fallback_enabled", false)) }
+    var fallbackProviderId by remember(revision) { mutableStateOf(preferences.getString("fallback_provider", "").orEmpty()) }
+    var fallbackModel by remember(revision) { mutableStateOf(preferences.getString("fallback_model", "").orEmpty()) }
     var level by remember(revision) { mutableStateOf(preferences.getString("thinking_level", "medium").orEmpty()) }
     var instructions by remember(revision) { mutableStateOf(preferences.getString("agent_instructions", "").orEmpty()) }
     var systemPrompt by remember(revision) { mutableStateOf(preferences.getString("custom_system_prompt", "").orEmpty()) }
@@ -142,11 +219,35 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
         }
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    val categoryTitle = when (selectedCategory) {
+        "appearance" -> R.string.appearance
+        "workspace" -> R.string.workspace_prefs
+        "chatgpt" -> R.string.chatgpt_title
+        "provider" -> R.string.provider
+        "model" -> R.string.model
+        "api" -> R.string.api_settings
+        "ai" -> R.string.usage_limits
+        "retry" -> R.string.retry_settings
+        "agent" -> R.string.agent_options
+        "opencode" -> R.string.opencode
+        "skills" -> R.string.skills
+        "updates" -> R.string.update_title
+        else -> R.string.about
+    }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(categoryTitle), style = MaterialTheme.typography.titleLarge)
+        }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+        if (selectedCategory == "appearance") {
         // Appearance & Themes
         item { SectionTitle(stringResource(R.string.appearance), icon = Icons.Outlined.Palette) }
         item {
@@ -185,6 +286,9 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        
+        }
+        if (selectedCategory == "workspace") {
         // Workspace, Editor & Background Behavior
         item { SectionTitle(stringResource(R.string.workspace_prefs), icon = Icons.Outlined.Tune) }
         item {
@@ -209,6 +313,9 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        
+        }
+        if (selectedCategory == "chatgpt") {
         // ChatGPT Plan OAuth
         item { SectionTitle(stringResource(R.string.chatgpt_title), icon = Icons.Outlined.VerifiedUser) }
         item {
@@ -241,42 +348,74 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
-        // AI Provider Configuration
-        item { SectionTitle(stringResource(R.string.provider), icon = Icons.Outlined.AutoAwesome) }
-        item {
-            SettingsCard {
-                ChoiceMenu(provider.name, AiProvider.all(), { it.name }, { provider = it })
-                if (provider.id == "opencode") OpenCodeSettingsCard(graph, openOpenCode)
-                if (provider.id == "ollama") {
-                    Text(stringResource(R.string.ollama_hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+        
+        }
+        if (selectedCategory == "provider") {
+            item { SectionTitle(stringResource(R.string.provider), icon = Icons.Outlined.AutoAwesome) }
+            item {
+                SettingsCard {
+                    ChoiceMenu(provider.name, AiProvider.all(), { it.name }, { provider = it })
+                    if (provider.id == "ollama") {
+                        Text(stringResource(R.string.ollama_hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    Button(enabled = !busy, onClick = { task { saveProvider(); "saved" } }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.save_provider))
+                    }
+                    TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(provider.docs))) }) {
+                        Text(stringResource(R.string.documentation))
+                    }
                 }
-                OutlinedTextField(model, { model = it }, label = { Text(stringResource(R.string.model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                if (provider.id != "chatgpt" && provider.id != "opencode") {
-                    OutlinedTextField(
-                        endpoint, { endpoint = it },
-                        label = { Text(stringResource(R.string.endpoint)) },
-                        maxLines = 3,
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-                    )
-                    OutlinedTextField(
-                        key, { key = it },
-                        label = { Text(stringResource(if (provider.id == "ollama") R.string.api_key_optional else R.string.api_key)) },
-                        supportingText = { if (hasKey) Text(stringResource(R.string.key_saved)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Button(enabled = !busy, onClick = { task { saveProvider(); "saved" } }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                    Text(stringResource(R.string.save_provider))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            }
+        }
+
+        if (selectedCategory == "model") {
+            item { SectionTitle(stringResource(R.string.model), icon = Icons.Outlined.Memory) }
+            item {
+                SettingsCard {
+                    OutlinedTextField(model, { model = it }, label = { Text(stringResource(R.string.model)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedButton(
                         enabled = !busy,
-                        onClick = { task { saveProvider(); val found = graph.ai.models(provider.id); withContext(Dispatchers.Main) { modelChoices = found }; "" } },
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.discover_models), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        onClick = {
+                            modelChoicesTarget = "primary"
+                            task { saveProvider(); val found = graph.ai.models(provider.id); withContext(Dispatchers.Main) { modelChoices = found }; "" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.discover_models)) }
+                    Button(enabled = !busy, onClick = { task { saveProvider(); "saved" } }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.save))
+                    }
+                }
+            }
+        }
+
+        if (selectedCategory == "api") {
+            item { SectionTitle(stringResource(R.string.api_settings), icon = Icons.Outlined.Key) }
+            item {
+                SettingsCard {
+                    if (provider.id == "chatgpt") {
+                        Text(stringResource(R.string.chatgpt_info), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    } else if (provider.id == "opencode") {
+                        Text(stringResource(R.string.opencode_install_desc), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    } else {
+                        OutlinedTextField(
+                            endpoint, { endpoint = it },
+                            label = { Text(stringResource(R.string.endpoint)) },
+                            maxLines = 3,
+                            modifier = Modifier.fillMaxWidth(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                        )
+                        OutlinedTextField(
+                            key, { key = it },
+                            label = { Text(stringResource(if (provider.id == "ollama") R.string.api_key_optional else R.string.api_key)) },
+                            supportingText = { if (hasKey) Text(stringResource(R.string.key_saved)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Button(enabled = !busy, onClick = { task { saveProvider(); "saved" } }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.save_provider))
+                    }
                     OutlinedButton(
                         enabled = !busy,
                         onClick = {
@@ -284,18 +423,14 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
                                 saveProvider()
                                 val t0 = System.currentTimeMillis()
                                 var result = ""
-                                graph.ai.stream(AiRequest(provider.id, listOf("user" to "Reply with exactly: OK"))).collect {
+                                graph.ai.stream(AiRequest(provider.id, listOf("user" to "Reply with exactly: OK"), model = model)).collect {
                                     if (it is AiEvent.Complete) result = it.value
                                 }
-                                val ms = System.currentTimeMillis() - t0
-                                "$result (${ms}ms)"
+                                "${result} (${System.currentTimeMillis() - t0}ms)"
                             }
                         },
-                        modifier = Modifier.weight(1f)
-                    ) { Text(stringResource(R.string.test_connection), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                Row {
-                    TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(provider.docs))) }) { Text(stringResource(R.string.documentation)) }
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.test_connection)) }
                     if (hasKey && provider.id != "chatgpt" && provider.id != "opencode") {
                         TextButton(onClick = { removeKey = true }) { Text(stringResource(R.string.remove_key), color = cs.error) }
                     }
@@ -303,6 +438,74 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        if (selectedCategory == "retry") {
+            item { SectionTitle(stringResource(R.string.retry_settings), icon = Icons.Outlined.Refresh) }
+            item {
+                SettingsCard {
+                    Text(stringResource(R.string.retry_settings_desc), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    NumberField(retries, { retries = it }, R.string.retry_attempts)
+                    NumberField(retryDelay, { retryDelay = it }, R.string.retry_delay_seconds)
+                    NumberField(timeout, { timeout = it }, R.string.request_timeout_seconds)
+                    Divider()
+                    SettingSwitch(stringResource(R.string.fallback_enabled), fallbackEnabled) { fallbackEnabled = it }
+                    val fallbackProviders = AiProvider.all().filter { it.id != provider.id }
+                    val fallbackLabel = fallbackProviders.firstOrNull { it.id == fallbackProviderId }?.name
+                        ?: stringResource(R.string.choose_fallback_provider)
+                    ChoiceMenu(
+                        fallbackLabel,
+                        fallbackProviders,
+                        { it.name },
+                        {
+                            fallbackProviderId = it.id
+                            if (fallbackModel.isBlank()) fallbackModel = AiSecureStore.getModel(context, it.id)
+                        }
+                    )
+                    OutlinedTextField(
+                        fallbackModel,
+                        { fallbackModel = it },
+                        label = { Text(stringResource(R.string.fallback_model)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedButton(
+                        enabled = !busy && fallbackProviderId.isNotBlank(),
+                        onClick = {
+                            modelChoicesTarget = "fallback"
+                            task { val found = graph.ai.models(fallbackProviderId); withContext(Dispatchers.Main) { modelChoices = found }; "" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.discover_fallback_models)) }
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            task {
+                                fun number(value: String, range: IntRange): Int {
+                                    val parsed = value.toIntOrNull()
+                                    require(parsed != null && parsed in range) { "Invalid number: ${range.first}–${range.last}" }
+                                    return parsed
+                                }
+                                val retryCount = number(retries, 0..10)
+                                val waitSeconds = number(retryDelay, 1..300)
+                                val timeoutSeconds = number(timeout, 15..600)
+                                require(!fallbackEnabled || fallbackProviderId.isNotBlank()) { "fallback_provider_required" }
+                                require(!fallbackEnabled || fallbackModel.isNotBlank() || fallbackProviderId == "opencode") { "fallback_model_required" }
+                                graph.settings.set("provider_retry_max", retryCount)
+                                graph.settings.set("provider_retry_delay_seconds", waitSeconds)
+                                graph.settings.set("provider_timeout_seconds", timeoutSeconds)
+                                graph.settings.set("fallback_enabled", fallbackEnabled)
+                                graph.settings.set("fallback_provider", fallbackProviderId)
+                                graph.settings.set("fallback_model", fallbackModel.trim())
+                                AgentWorkspace.persistSettings(context)
+                                "saved"
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.save)) }
+                }
+            }
+        }
+
+        if (selectedCategory == "ai") {
         // Usage Limits
         item { SectionTitle(stringResource(R.string.usage_limits), icon = Icons.Outlined.Speed) }
         item {
@@ -336,6 +539,9 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        
+        }
+        if (selectedCategory == "agent") {
         // Agent Behavior
         item { SectionTitle(stringResource(R.string.agent_options), icon = Icons.Outlined.Psychology) }
         item {
@@ -370,6 +576,9 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        
+        }
+        if (selectedCategory == "skills") {
         // Agent Skills
         item { SectionTitle(stringResource(R.string.skills), icon = Icons.Outlined.Extension) }
         item {
@@ -400,10 +609,20 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
             }
         }
 
+        
+        }
+        if (selectedCategory == "opencode") {
+            item { SectionTitle(stringResource(R.string.opencode), icon = Icons.Outlined.Terminal) }
+            item { SettingsCard { OpenCodeSettingsCard(graph, openOpenCode) } }
+        }
+        if (selectedCategory == "updates") {
         // App updates from GitHub Releases
         item { SectionTitle(stringResource(R.string.update_title), icon = Icons.Outlined.SystemUpdateAlt) }
         item { UpdateSettingsCard(graph) }
 
+        
+        }
+        if (selectedCategory == "about") {
         // About, License & Privacy (F-Droid compliant!)
         item { SectionTitle(stringResource(R.string.about), icon = Icons.Outlined.Info) }
         item {
@@ -425,6 +644,9 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
                 }
             }
         }
+        }
+    }
+
     }
 
     if (busy) AlertDialog(onDismissRequest = {}, title = { Text(stringResource(R.string.loading)) }, text = { LinearProgressIndicator(Modifier.fillMaxWidth()) }, confirmButton = {})
@@ -450,7 +672,7 @@ fun SettingsScreen(graph: AppGraph, setup: () -> Unit, openOpenCode: () -> Unit 
                     OutlinedTextField(filter, { filter = it }, placeholder = { Text(stringResource(R.string.search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         items(filtered) { choice ->
-                            TextButton(onClick = { model = choice; modelChoices = null }, modifier = Modifier.fillMaxWidth()) {
+                            TextButton(onClick = { if (modelChoicesTarget == "fallback") fallbackModel = choice else model = choice; modelChoices = null }, modifier = Modifier.fillMaxWidth()) {
                                 Text(graph.ai.modelNames[choice] ?: choice, modifier = Modifier.fillMaxWidth())
                             }
                         }
