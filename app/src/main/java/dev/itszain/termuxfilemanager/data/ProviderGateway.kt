@@ -86,7 +86,7 @@ class ProviderGateway(
                         val seenToolCalls = mutableSetOf<String>()
                         val openAiToolParts = linkedMapOf<Int, Array<StringBuilder>>()
                         val onCall: (AiEvent.ToolCall) -> Unit = {
-                            val signature = "${it.namespace}:${it.name}:${it.arguments}"
+                            val signature = it.id.takeIf(String::isNotBlank) ?: "${it.namespace}:${it.name}:${it.arguments}"
                             if (seenToolCalls.add(signature)) {
                                 hasToolCalls = true
                                 trySendBlocking(it)
