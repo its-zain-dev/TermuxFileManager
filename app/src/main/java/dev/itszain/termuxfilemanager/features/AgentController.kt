@@ -5,12 +5,27 @@ import dev.itszain.termuxfilemanager.core.*
 import dev.itszain.termuxfilemanager.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 data class ToolApproval(val id: String, val action: AgentAction)
+
+private data class PreparedAgentTool(
+    val action: AgentAction,
+    val record: MessageRecord,
+    val metadata: JSONObject
+)
+
+private data class CompletedAgentTool(
+    val action: AgentAction,
+    val record: MessageRecord,
+    val metadata: JSONObject,
+    val output: String
+)
 
 class AgentController(
     private val graph: AppGraph,
@@ -89,7 +104,7 @@ class AgentController(
             val requestIndex = requestCount++
             val model = effectiveModel.ifBlank { AiSecureStore.getModel(graph.context, effectiveProvider) }
             val native = effectiveProvider == "chatgpt"
-            val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type == "gemini"
+            val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type in setOf("gemini", "openai")
             val account = if (native) graph.chatGpt.active.value else ""
             val enabled = AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name }.toSet()
             val rows = graph.dao.history(chatId).filter { it.status != "invalid" }.takeLast(64)
@@ -187,7 +202,7 @@ class AgentController(
                                 AiSecureStore.getModel(graph.context, fallbackProvider)
                             }
                             val fallbackNative = fallbackProvider == "chatgpt" ||
-                                AiProvider.byId(fallbackProvider).type == "gemini"
+                                AiProvider.byId(fallbackProvider).type in setOf("gemini", "openai")
                             val fallbackAccount = if (fallbackProvider == "chatgpt") graph.chatGpt.active.value else ""
                             val fallbackFacts = JSONObject()
                                 .put("provider", fallbackProvider)
@@ -254,7 +269,6 @@ class AgentController(
                 graph.dao.saveMessage(record)
             }
             currentCoroutineContext().ensureActive()
-            if (effectiveProvider == "opencode") return
             val legacy = if (calls.isEmpty()) AgentAction.parse(record.text) else null
             if (calls.isEmpty() && legacy == null) {
                 if (record.text.contains("\"tfm_action\"") && invalid++ < 2) {
@@ -286,16 +300,24 @@ class AgentController(
                 graph.dao.saveMessage(record.copy(text = JSONObject().put("tfm_action", JSONObject(legacy.json)).toString(), metadata = meta.toString()))
             }
             val work = if (calls.isNotEmpty()) calls.values.toList() else listOf<AiEvent.ToolCall?>(null)
+            if (toolRounds + work.size > 24) {
+                message(chatId, "status", "agent_step_limit")
+                return
+            }
+
+            // Validate and collect approvals serially because the review UI presents one
+            // pending decision at a time. No tool is executed until the batch is prepared.
+            val prepared = mutableListOf<PreparedAgentTool>()
             for (call in work) {
                 currentCoroutineContext().ensureActive()
-                if (toolRounds >= 24) { message(chatId, "status", "agent_step_limit"); return }
                 toolRounds++
                 var action: AgentAction? = null
                 var toolRecord = MessageRecord(UUID.randomUUID().toString(), chatId, "tool_call", "", status = "running")
-                val toolMeta = JSONObject().put("tool_name", call?.name ?: legacy!!.tool).put("call_id", call?.id.orEmpty())
-                var result: String
+                val toolMeta = JSONObject()
+                    .put("tool_name", call?.name ?: legacy!!.tool)
+                    .put("call_id", call?.id.orEmpty())
+                var failedOutput: String? = null
                 var declined = false
-                val started = android.os.SystemClock.elapsedRealtime()
                 try {
                     action = if (call != null) AgentAction.fromCall(call) else legacy!!
                     toolMeta.put("tool_name", action.tool)
@@ -312,44 +334,128 @@ class AgentController(
                         pending.update { it + (chatId to ToolApproval(toolRecord.id, action)) }
                         toolRecord = toolRecord.copy(status = "awaiting_approval")
                         graph.dao.saveMessage(toolRecord)
-                        val detail = action.value("command").ifBlank { action.value("path").ifBlank { action.value("reason") } }
+                        val detail = action.value("command").ifBlank {
+                            action.value("path").ifBlank { action.value("reason") }
+                        }
                         BackgroundWorkCoordinator.notifyApprovalNeeded(
                             graph.context, toolRecord.id, chatId,
                             graph.context.getString(R.string.at_waiting),
                             "${action.tool}: $detail"
                         )
-                        declined = !decision.await()
-                        BackgroundWorkCoordinator.clearApprovalNotification(graph.context, toolRecord.id)
-                        pending.update { it - chatId }
-                        approvals.remove(chatId)
-                        if (declined) throw IllegalStateException("action_declined")
+                        val approved = try {
+                            decision.await()
+                        } finally {
+                            BackgroundWorkCoordinator.clearApprovalNotification(graph.context, toolRecord.id)
+                            pending.update { current ->
+                                if (current[chatId]?.id == toolRecord.id) current - chatId else current
+                            }
+                            approvals.remove(chatId, decision)
+                        }
+                        if (!approved) {
+                            declined = true
+                            throw IllegalStateException("action_declined")
+                        }
                         toolRecord = toolRecord.copy(status = "running")
                         graph.dao.saveMessage(toolRecord)
                     }
-                    BackgroundWorkCoordinator.updateTask(graph.context, "ai-$chatId", "${action.tool}…")
-                    result = executor.execute(action, chat, model)
-                    val ok = runCatching { JSONObject(result).optBoolean("ok", true) }.getOrDefault(true)
-                    toolRecord = toolRecord.copy(status = if (ok) "complete" else "failed")
-                } catch (timeout: TimeoutCancellationException) {
-                    result = JSONObject().put("ok", false).put("error", "Tool timed out waiting for a result. A dispatched Termux command may still be running; do not repeat it automatically.").toString()
-                    toolRecord = toolRecord.copy(status = "failed", metadata = toolMeta.toString())
+                    prepared += PreparedAgentTool(action, toolRecord, toolMeta)
                 } catch (cancelled: CancellationException) {
-                    withContext(NonCancellable) { graph.dao.saveMessage(toolRecord.copy(status = "interrupted", metadata = toolMeta.toString())) }
+                    withContext(NonCancellable) {
+                        graph.dao.saveMessage(toolRecord.copy(status = "interrupted", metadata = toolMeta.toString()))
+                    }
                     throw cancelled
                 } catch (error: Exception) {
-                    result = JSONObject().put("ok", false).put("error", error.message ?: "tool_failed").toString()
-                    toolRecord = toolRecord.copy(status = if (declined) "declined" else "failed", metadata = toolMeta.toString())
+                    failedOutput = JSONObject()
+                        .put("ok", false)
+                        .put("error", error.message ?: "tool_failed")
+                        .toString()
+                    toolRecord = toolRecord.copy(
+                        status = if (declined) "declined" else "failed",
+                        metadata = toolMeta.put("tool_status", if (declined) "declined" else "failed").toString()
+                    )
+                    withContext(NonCancellable) {
+                        graph.dao.saveMessage(toolRecord)
+                        message(chatId, "tool_output", failedOutput, toolMeta.toString())
+                    }
+                    if (!failures.add((action?.json ?: call?.arguments.orEmpty()) + failedOutput)) {
+                        message(chatId, "status", "agent_no_progress")
+                        return
+                    }
                 }
-                toolMeta.put("elapsed_ms", android.os.SystemClock.elapsedRealtime() - started).put("tool_status", toolRecord.status)
-                withContext(NonCancellable) {
-                    graph.dao.saveMessage(toolRecord.copy(metadata = toolMeta.toString()))
-                    message(chatId, "tool_output", result, toolMeta.toString())
-                }
-                if (declined) { message(chatId, "status", "action_declined"); return }
-                if (toolRecord.status == "failed" && !failures.add((action?.json ?: call?.arguments.orEmpty()) + result)) {
-                    message(chatId, "status", "agent_no_progress")
-                    return
-                }
+            }
+
+            // All approvals are complete. Run the prepared batch concurrently, with a
+            // bounded worker count to keep Termux responsive and avoid unbounded processes.
+            val semaphore = Semaphore(4)
+            val completed = coroutineScope {
+                prepared.map { item ->
+                    async(Dispatchers.IO) {
+                        semaphore.withPermit {
+                            var toolRecord = item.record.copy(status = "running")
+                            val toolMeta = item.metadata
+                            val started = android.os.SystemClock.elapsedRealtime()
+                            val result: String
+                            try {
+                                BackgroundWorkCoordinator.updateTask(
+                                    graph.context,
+                                    "ai-$chatId",
+                                    "${item.action.tool}…"
+                                )
+                                result = executor.execute(item.action, chat, model)
+                                val ok = runCatching { JSONObject(result).optBoolean("ok", true) }.getOrDefault(true)
+                                toolRecord = toolRecord.copy(status = if (ok) "complete" else "failed")
+                            } catch (timeout: TimeoutCancellationException) {
+                                val timeoutResult = JSONObject()
+                                    .put("ok", false)
+                                    .put("error", "Tool timed out waiting for a result. A dispatched Termux command may still be running; do not repeat it automatically.")
+                                    .toString()
+                                toolRecord = toolRecord.copy(status = "failed")
+                                toolMeta.put("elapsed_ms", android.os.SystemClock.elapsedRealtime() - started)
+                                    .put("tool_status", "failed")
+                                withContext(NonCancellable) {
+                                    graph.dao.saveMessage(toolRecord.copy(metadata = toolMeta.toString()))
+                                    message(chatId, "tool_output", timeoutResult, toolMeta.toString())
+                                }
+                                return@withPermit CompletedAgentTool(item.action, toolRecord, toolMeta, timeoutResult)
+                            } catch (cancelled: CancellationException) {
+                                withContext(NonCancellable) {
+                                    graph.dao.saveMessage(toolRecord.copy(status = "interrupted", metadata = toolMeta.toString()))
+                                }
+                                throw cancelled
+                            } catch (error: Exception) {
+                                val failure = JSONObject()
+                                    .put("ok", false)
+                                    .put("error", error.message ?: "tool_failed")
+                                    .toString()
+                                toolRecord = toolRecord.copy(status = "failed")
+                                toolMeta.put("elapsed_ms", android.os.SystemClock.elapsedRealtime() - started)
+                                    .put("tool_status", "failed")
+                                withContext(NonCancellable) {
+                                    graph.dao.saveMessage(toolRecord.copy(metadata = toolMeta.toString()))
+                                    message(chatId, "tool_output", failure, toolMeta.toString())
+                                }
+                                return@withPermit CompletedAgentTool(item.action, toolRecord, toolMeta, failure)
+                            }
+
+                            toolMeta.put("elapsed_ms", android.os.SystemClock.elapsedRealtime() - started)
+                                .put("tool_status", toolRecord.status)
+                            withContext(NonCancellable) {
+                                graph.dao.saveMessage(toolRecord.copy(metadata = toolMeta.toString()))
+                                message(chatId, "tool_output", result, toolMeta.toString())
+                            }
+                            CompletedAgentTool(item.action, toolRecord, toolMeta, result)
+                        }
+                    }
+                }.awaitAll()
+            }
+
+            val repeatedFailure = completed.firstOrNull { item ->
+                item.record.status == "failed" &&
+                    !failures.add(item.action.json + item.output)
+            }
+            if (repeatedFailure != null) {
+                message(chatId, "status", "agent_no_progress")
+                return
             }
         }
     }

@@ -539,4 +539,9 @@
     <string name="choose_fallback_provider">اختَر المزوّد الاحتياطي</string>
     <string name="fallback_provider_required">اختَر مزوّدًا احتياطيًا قبل تفعيل التحويل إليه.</string>
     <string name="fallback_model_required">أدخل معرّف النموذج الاحتياطي أو حمّل النماذج من المزوّد.</string>
+    <string name="opencode_direct_desc">اربط TFM مباشرة مع OpenCode Console (المعروف سابقًا باسم Zen) أو OpenCode Go باستخدام مفتاح API من Console. نماذج Console المجانية متاحة داخل تطبيق OpenCode الرسمي فقط. نماذج Console المدفوعة ونماذج اشتراك Go مدعومة في TFM.</string>
+    <string name="opencode_console">فتح OpenCode Console</string>
+    <string name="search_models">البحث في النماذج</string>
+    <string name="no_models_found">ماكو نماذج تطابق البحث.</string>
+    <string name="tools_used_count">تم استخدام %1$d أداة</string>
 </resources>

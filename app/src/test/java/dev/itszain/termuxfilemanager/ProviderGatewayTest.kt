@@ -124,7 +124,7 @@ class ProviderGatewayTest {
         assertTrue(job.isCancelled)
     }
     @Test fun allExistingProviderIdsRemainSupported() {
-        assertEquals(setOf("chatgpt","gemini","anthropic","openai","openrouter","groq","mistral","cohere","deepseek","xai","together","ollama","opencode"), AiProvider.all().map { it.id }.toSet())
+        assertEquals(setOf("chatgpt","gemini","anthropic","openai","openrouter","groq","mistral","cohere","deepseek","xai","together","ollama","opencode","opencode-go"), AiProvider.all().map { it.id }.toSet())
     }
     @Test fun endpointPolicyAllowsLoopbackHttpAndEnforcesHttpsRemotely() {
         assertTrue(AiProvider.isAllowedEndpoint("https://api.openai.com/v1/chat/completions"))
@@ -187,6 +187,80 @@ class ProviderGatewayTest {
             assertTrue(error.message!!.contains("function name or arguments"))
             assertTrue(error.message!!.contains("MALFORMED_FUNCTION_CALL"))
         }
+    }
+
+
+    @Test fun openCodeDirectInferenceUsesNativeParallelToolsAndDecodesMultipleCalls() = runBlocking {
+        AiSecureStore.settings(context).edit().putInt("rate_gap_seconds", 0).commit()
+        server.enqueue(
+            MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+                """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-a","type":"function","function":{"name":"app_info","arguments":"{}"}}]}}]}
+
+data: {"choices":[{"delta":{"tool_calls":[{"index":1,"id":"call-b","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"~/README.md\"}"}}]}}]}
+
+data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
+
+"""
+            )
+        )
+        val events = gateway("opencode", "/v1/chat/completions")
+            .stream(
+                AiRequest(
+                    "opencode",
+                    listOf("user" to "Inspect the workspace"),
+                    nativeTools = setOf("app_info", "read_file")
+                )
+            ).toList()
+        val calls = events.filterIsInstance<AiEvent.ToolCall>()
+        assertEquals(2, calls.size)
+        assertEquals(setOf("call-a", "call-b"), calls.map { it.id }.toSet())
+        assertEquals(setOf("app_info", "read_file"), calls.map { it.name }.toSet())
+        assertEquals("{\"path\":\"~/README.md\"}", calls.single { it.name == "read_file" }.arguments)
+        assertEquals("", (events.last() as AiEvent.Complete).value)
+        val request = server.takeRequest()
+        assertEquals("Bearer test-key", request.getHeader("Authorization"))
+        val body = JSONObject(request.body.readUtf8())
+        assertTrue(body.getBoolean("parallel_tool_calls"))
+        assertEquals("auto", body.getString("tool_choice"))
+        assertEquals(2, body.getJSONArray("tools").length())
+        assertTrue(body.getJSONArray("messages").getJSONObject(0).getString("content").contains("provided termux namespace functions"))
+    }
+
+    @Test fun openCodeCatalogFiltersOpenCodeFreeModelsButKeepsGoIncludedModels() = runBlocking {
+        val paths = mutableListOf<String>()
+        val routed = client.newBuilder().addInterceptor { chain ->
+            paths += chain.request().url.encodedPath
+            chain.proceed(chain.request().newBuilder().url(server.url("/catalog")).build())
+        }.build()
+        val api = ProviderGateway(context, routed, { "test-key" }, { true })
+        server.enqueue(
+            MockResponse().setBody(
+                """{"data":[
+                    {"id":"paid-chat","type":"chat","name":"Paid chat","cost":{"text":{"input":{"price":0.5}}}},
+                    {"id":"free-chat","type":"chat","name":"Free chat","cost":{"text":{"input":{"price":0}}}},
+                    {"id":"image-model","type":"image","name":"Image model","cost":{"text":{"input":{"price":0.5}}}}
+                ]}"""
+            )
+        )
+        assertEquals(listOf("paid-chat"), api.models("opencode"))
+        val coreRequest = server.takeRequest()
+        assertEquals("Bearer test-key", coreRequest.getHeader("Authorization"))
+
+        server.enqueue(
+            MockResponse().setBody(
+                """{"data":[
+                    {"id":"go-included","type":"chat","name":"Go included","cost":{"text":{"input":{"price":0}}}},
+                    {"id":"go-image","type":"image","name":"Go image","cost":{"text":{"input":{"price":0}}}}
+                ]}"""
+            )
+        )
+        assertEquals(listOf("go-included"), api.models("opencode-go"))
+        val goRequest = server.takeRequest()
+        assertEquals("Bearer test-key", goRequest.getHeader("Authorization"))
+        assertEquals(
+            listOf("/inference/v1/models", "/inference/go/v1/models"),
+            paths
+        )
     }
 
 }

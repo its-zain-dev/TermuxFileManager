@@ -156,6 +156,35 @@ object AgentTools {
         )
     }
 
+    /** OpenAI Chat Completions function tools for OpenCode Console and compatible providers. */
+    @JvmStatic
+    fun openAiSchemas(names: Set<String>): JSONArray {
+        val tools = JSONArray()
+        all.filter { it.name in names }.forEach { tool ->
+            val properties = JSONObject()
+            tool.fields.forEach { field ->
+                properties.put(field, JSONObject().put("type", "string"))
+            }
+            val parameters = JSONObject()
+                .put("type", "object")
+                .put("properties", properties)
+                .put("required", JSONArray(tool.fields))
+                .put("additionalProperties", false)
+            tools.put(
+                JSONObject()
+                    .put("type", "function")
+                    .put(
+                        "function",
+                        JSONObject()
+                            .put("name", tool.name)
+                            .put("description", tool.guidance.take(1024))
+                            .put("parameters", parameters)
+                    )
+            )
+        }
+        return tools
+    }
+
     /** Gemini uses Google's functionDeclarations schema, not the OpenAI Responses tool envelope. */
     @JvmStatic
     fun geminiSchemas(names: Set<String>): JSONArray {

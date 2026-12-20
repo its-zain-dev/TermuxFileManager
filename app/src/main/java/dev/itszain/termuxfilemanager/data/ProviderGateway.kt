@@ -35,14 +35,12 @@ class ProviderGateway(
 ) : AiGateway {
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
 
-    override fun stream(request: AiRequest): Flow<AiEvent> {
-        if (request.provider == "opencode") return requireNotNull(openCode) { "opencode_unavailable" }.stream(request)
-        return remoteStream(request)
-    }
+    override fun stream(request: AiRequest): Flow<AiEvent> = remoteStream(request)
 
     private fun remoteStream(request: AiRequest): Flow<AiEvent> = callbackFlow {
         val provider = AiProvider.byId(request.provider)
-        var address = if (provider.id == "chatgpt") "https://api.openai.com/v1/responses" else AiSecureStore.getEndpoint(context, provider.id)
+        var address = if (provider.id == "chatgpt") "https://api.openai.com/v1/responses" else
+            AiSecureStore.getEndpoint(context, provider.id).ifBlank { provider.endpoint }
         val loopback = AiProvider.isLoopbackEndpoint(address)
         val key = if (provider.id == "chatgpt") planToken() else keyFor(provider.id)
         require(key.isNotBlank() || loopback) { "missing_key" }
@@ -87,12 +85,22 @@ class ProviderGateway(
                         var hasThinking = false
                         var providerDiagnostic = ""
                         val seenToolCalls = mutableSetOf<String>()
+                        val openAiToolParts = linkedMapOf<Int, Array<StringBuilder>>()
                         val onCall: (AiEvent.ToolCall) -> Unit = {
-                            val signature = "${it.namespace}:${it.name}:${it.arguments}"
+                            val signature = it.id.takeIf(String::isNotBlank) ?: "${it.namespace}:${it.name}:${it.arguments}"
                             if (seenToolCalls.add(signature)) {
                                 hasToolCalls = true
                                 trySendBlocking(it)
                             }
+                        }
+                        fun flushOpenAiToolCalls() {
+                            openAiToolParts.toSortedMap().values.forEach { parts ->
+                                val id = parts[0].toString().ifBlank { UUID.randomUUID().toString() }
+                                val name = parts[1].toString()
+                                val arguments = parts[2].toString().ifBlank { "{}" }
+                                if (name.isNotBlank()) onCall(AiEvent.ToolCall(id, name, arguments, "termux"))
+                            }
+                            openAiToolParts.clear()
                         }
                         val onOutput: (List<String>) -> Unit = { items ->
                             if (items.any { runCatching { JSONObject(it).optString("type") == "reasoning" }.getOrDefault(false) }) hasThinking = true
@@ -108,6 +116,13 @@ class ProviderGateway(
                             override fun onToolCall(name: String, arguments: String) {
                                 onCall(AiEvent.ToolCall(UUID.randomUUID().toString(), name, arguments, "termux"))
                             }
+                            override fun onToolCallDelta(index: Int, id: String, name: String, arguments: String) {
+                                val parts = openAiToolParts.getOrPut(index) { Array(3) { StringBuilder() } }
+                                parts[0].append(id)
+                                parts[1].append(name)
+                                parts[2].append(arguments)
+                            }
+                            override fun onToolCallsComplete() { flushOpenAiToolCalls() }
                         }
                         val source = requireNotNull(reply.body).source()
                         if (reply.header("Content-Type", "").orEmpty().contains("text/event-stream", ignoreCase = true) ||
@@ -138,6 +153,7 @@ class ProviderGateway(
                             else providerDiagnostic = decode(provider.type, raw, listener, output) ?: providerDiagnostic
                         }
                         if (!call.isCanceled()) {
+                            flushOpenAiToolCalls()
                             check(provider.id != "chatgpt" || completed) { "chatgpt_incomplete" }
                             if (provider.type == "gemini" && providerDiagnostic.contains("MALFORMED_FUNCTION_CALL")) {
                                 throw IOException(providerDiagnostic)
@@ -227,15 +243,18 @@ class ProviderGateway(
     }
 
     suspend fun models(providerId: String): List<String> {
-        if (providerId == "opencode") return requireNotNull(openCode) { "opencode_unavailable" }.models()
         val provider = AiProvider.byId(providerId)
         val endpoint = AiSecureStore.getEndpoint(context, providerId)
-        val address = when (provider.type) {
+        val address = when (providerId) {
+            "opencode" -> "https://opencode.ai/inference/v1/models"
+            "opencode-go" -> "https://opencode.ai/inference/go/v1/models"
+            else -> when (provider.type) {
             "chatgpt_plan" -> "https://api.openai.com/v1/models"
             "gemini" -> endpoint.substringBefore("/models/") + "/models"
             "anthropic" -> endpoint.replace("/messages", "/models")
             "cohere" -> endpoint.substringBefore("/v2/") + "/v1/models?endpoint=chat"
             else -> endpoint.replace("/chat/completions", "/models")
+            }
         }
         val key = if (providerId == "chatgpt") planToken() else keyFor(providerId)
         val call = client.newCall(requestBuilder(provider, address, key).get().build())
@@ -267,7 +286,22 @@ class ProviderGateway(
                 return@mapNotNull slug
             }
             if (provider.type == "gemini" && item.has("supportedGenerationMethods") && !item.getJSONArray("supportedGenerationMethods").toString().contains("generateContent")) return@mapNotNull null
-            item.optString("id", item.optString("name", item.optString("model"))).removePrefix("models/").takeIf(String::isNotBlank)
+            val modelId = item.optString("id", item.optString("name", item.optString("model"))).removePrefix("models/")
+            if (providerId == "opencode" || providerId == "opencode-go") {
+                // These are inference catalogs, so expose chat models only (not image,
+                // embedding or decision endpoints that this assistant cannot call).
+                if (item.optString("type", "chat") != "chat") return@mapNotNull null
+                val inputPrice = item.optJSONObject("cost")?.optJSONObject("text")?.optJSONObject("input")?.opt("price")
+                val free = (inputPrice as? Number)?.toDouble() == 0.0 ||
+                    item.optBoolean("free", false) ||
+                    item.optString("tier").equals("free", ignoreCase = true)
+                // Console free models are OpenCode-client-only. Go is a separate
+                // subscription entitlement, so zero price must not hide its models.
+                if (providerId == "opencode" && free) return@mapNotNull null
+                modelNames[modelId] = item.optString("name").ifBlank { modelId }
+                return@mapNotNull modelId.takeIf(String::isNotBlank)
+            }
+            modelId.takeIf(String::isNotBlank)
         }.distinct()
         return if (providerId == "chatgpt") models else models.sorted()
     }

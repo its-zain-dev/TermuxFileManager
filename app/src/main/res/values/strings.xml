@@ -539,4 +539,9 @@
     <string name="choose_fallback_provider">Choose a fallback provider</string>
     <string name="fallback_provider_required">Choose a fallback provider before enabling fallback.</string>
     <string name="fallback_model_required">Enter a fallback model ID or discover one from the provider.</string>
+    <string name="opencode_direct_desc">Connect TFM directly to OpenCode Console (formerly Zen) or OpenCode Go with a Console API key. Free Console chat models are only available inside the official OpenCode app. Paid Console models and Go subscription models are supported in TFM.</string>
+    <string name="opencode_console">Open OpenCode Console</string>
+    <string name="search_models">Search models</string>
+    <string name="no_models_found">No models match this search.</string>
+    <string name="tools_used_count">%1$d tools used</string>
 </resources>
