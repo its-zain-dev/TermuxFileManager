@@ -52,6 +52,7 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
         private const val REMOTE_SECRET_KEY_ID = "opencode_remote_pw"
         private const val REMOTE_ENABLED = "opencode_remote_enabled"
         private const val REMOTE_URL = "opencode_remote_url"
+        private const val INFERENCE_WORKSPACE = "$TERMUX_HOME/.local/share/tfm-opencode-inference"
         private const val OWNER = "opencode"
         private const val INSTALL_TIMEOUT = 20 * 60_000L
         private const val VERIFY_COMMAND_TIMEOUT = 60_000L
@@ -114,6 +115,7 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
     @Volatile private var modelsCache: List<String> = emptyList()
     @Volatile private var modelsAt = 0L
     @Volatile private var installing = false
+    @Volatile private var inferenceWorkspaceReady = false
 
     fun isSupported(): Boolean = Build.VERSION.SDK_INT >= 29 && isArm64()
     fun supportReason(): String = when {
@@ -217,6 +219,44 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
             modelsAt = now
         }
         found
+    }
+
+    /**
+     * Creates an isolated project for TFM's inference-only sessions.
+     * OpenCode 2.2.3+ is required because older clients ignore MCP/plugin/skill policies.
+     */
+    suspend fun inferenceWorkspace(): String {
+        check(!isRemoteActive()) { "opencode_inference_requires_local_runtime" }
+        val current = status.value
+        check(current.installed && current.compatible) { "opencode_not_installed" }
+        check(supportsInferencePolicies(current.version)) { "opencode_inference_requires_2_2_3" }
+        if (inferenceWorkspaceReady) return INFERENCE_WORKSPACE
+
+        val config = """
+            {
+              "$schema": "https://opencode.ai/config.json",
+              "snapshots": false,
+              "plugins": ["-*"],
+              "policies": [
+                { "action": "tool.use", "resource": "*", "effect": "deny" },
+                { "action": "mcp.use", "resource": "*", "effect": "deny" },
+                { "action": "skill.use", "resource": "*", "effect": "deny" }
+              ]
+            }
+        """.trimIndent()
+        val command = "mkdir -p \"$INFERENCE_WORKSPACE\" && cat > \"$INFERENCE_WORKSPACE/opencode.json\" <<'TFM_OPENCODE_CONFIG'\n$config\nTFM_OPENCODE_CONFIG"
+        val result = run(command, 30_000)
+        check(result.exitCode == 0) { "opencode_inference_config_failed" }
+        inferenceWorkspaceReady = true
+        return INFERENCE_WORKSPACE
+    }
+
+    private fun supportsInferencePolicies(version: String): Boolean {
+        val match = Regex("""v?(\d+)\.(\d+)\.(\d+)""").find(version) ?: return false
+        val major = match.groupValues[1].toIntOrNull() ?: return false
+        val minor = match.groupValues[2].toIntOrNull() ?: return false
+        val patch = match.groupValues[3].toIntOrNull() ?: return false
+        return major > 2 || (major == 2 && (minor > 2 || (minor == 2 && patch >= 3)))
     }
 
     suspend fun pairUrl(): String = stateMutex.withLock {
