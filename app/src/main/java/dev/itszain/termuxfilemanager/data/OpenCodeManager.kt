@@ -250,7 +250,7 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
 
         val config = """
             {
-              "$schema": "https://opencode.ai/config.json",
+              "${'schema": "https://opencode.ai/config.json",}schema": "https://opencode.ai/config.json",
               "default_agent": "$INFERENCE_AGENT",
               "agents": {
                 "$INFERENCE_AGENT": {
