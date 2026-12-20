@@ -85,6 +85,13 @@ class ProviderGateway(
                         var providerDiagnostic = ""
                         val seenToolCalls = mutableSetOf<String>()
                         val openAiToolParts = linkedMapOf<Int, Array<StringBuilder>>()
+                        val onCall: (AiEvent.ToolCall) -> Unit = {
+                            val signature = "${it.namespace}:${it.name}:${it.arguments}"
+                            if (seenToolCalls.add(signature)) {
+                                hasToolCalls = true
+                                trySendBlocking(it)
+                            }
+                        }
                         fun flushOpenAiToolCalls() {
                             openAiToolParts.toSortedMap().values.forEach { parts ->
                                 val id = parts[0].toString().ifBlank { UUID.randomUUID().toString() }
@@ -93,13 +100,6 @@ class ProviderGateway(
                                 if (name.isNotBlank()) onCall(AiEvent.ToolCall(id, name, arguments, "termux"))
                             }
                             openAiToolParts.clear()
-                        }
-                        val onCall: (AiEvent.ToolCall) -> Unit = {
-                            val signature = "${it.namespace}:${it.name}:${it.arguments}"
-                            if (seenToolCalls.add(signature)) {
-                                hasToolCalls = true
-                                trySendBlocking(it)
-                            }
                         }
                         val onOutput: (List<String>) -> Unit = { items ->
                             if (items.any { runCatching { JSONObject(it).optString("type") == "reasoning" }.getOrDefault(false) }) hasThinking = true
