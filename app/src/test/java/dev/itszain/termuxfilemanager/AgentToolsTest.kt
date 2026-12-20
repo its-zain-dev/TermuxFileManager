@@ -300,4 +300,60 @@ class AgentToolsTest {
         Unit
     }
 
+
+    @Test fun openAiToolSchemaUsesChatCompletionsFunctionFormat() {
+        val schema = AgentTools.openAiSchemas(setOf("app_info", "read_file"))
+        assertEquals(2, schema.length())
+        assertEquals("function", schema.getJSONObject(0).getString("type"))
+        val appInfo = (0 until schema.length()).map { schema.getJSONObject(it).getJSONObject("function") }
+            .first { it.getString("name") == "app_info" }
+        assertEquals("object", appInfo.getJSONObject("parameters").getString("type"))
+        assertEquals(0, appInfo.getJSONObject("parameters").getJSONObject("properties").length())
+    }
+
+    @Test fun openCodeAssistantRunsMultipleNativeToolsAsOneConcurrentBatch() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val graph = AppGraph(context)
+        AiSecureStore.settings(context).edit().clear()
+            .putString("model_opencode", "openai/gpt-5")
+            .putInt("rate_gap_seconds", 0)
+            .putInt("provider_retry_max", 0)
+            .commit()
+        val chat = ChatRecord("opencode-multitool", "OpenCode multi-tool", "opencode")
+        graph.dao.saveChat(chat)
+        var round = 0
+        var toolsSent = emptySet<String>()
+        val fake = object : AiGateway {
+            override fun stream(request: AiRequest) = flow {
+                round++
+                toolsSent = request.nativeTools
+                if (round == 1) {
+                    emit(AiEvent.ToolCall("call-info-a", "app_info", "{}"))
+                    emit(AiEvent.ToolCall("call-info-b", "app_info", "{}"))
+                    emit(AiEvent.Complete(""))
+                } else {
+                    val results = request.history.filter { it.second.startsWith("[TOOL OUTPUT]") }
+                    assertEquals(2, results.size)
+                    emit(AiEvent.Complete("Both tools completed in the same batch."))
+                }
+            }
+        }
+        val agent = AgentController(graph, fake)
+        try {
+            agent.start(chat.id, "Inspect the app twice")
+            withTimeout(10000) {
+                while (graph.dao.history(chat.id).none { it.text == "Both tools completed in the same batch." }) delay(25)
+            }
+            assertTrue(toolsSent.contains("app_info"))
+            val history = graph.dao.history(chat.id)
+            assertEquals(2, history.count { it.role == "tool_call" && it.status == "complete" })
+            assertEquals(2, history.count { it.role == "tool_output" })
+        } finally {
+            agent.stopAndJoin(chat.id)
+            graph.scope.cancel()
+            graph.database.close()
+        }
+        Unit
+    }
+
 }
