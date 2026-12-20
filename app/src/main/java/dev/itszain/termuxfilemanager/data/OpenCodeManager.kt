@@ -183,7 +183,6 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
                     status.value = status.value.copy(running = true, url = cached.url, checked = true)
                     return cached
                 }
-                dropConnection()
             }
             storedConnection()?.let { stored ->
                 if (isAlive(stored)) {
@@ -192,11 +191,12 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
                     status.value = status.value.copy(running = true, url = stored.url, checked = true)
                     return stored
                 }
-                dropConnection()
             }
         }
 
-        return stateMutex.withLock { connectionLocked(force = true) }
+        // Re-check inside the mutex: another chat may have repaired the service while
+        // this caller was probing an obsolete port.
+        return stateMutex.withLock { connectionLocked(force) }
     }
 
     fun invalidate() {
@@ -581,11 +581,23 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
         check(current.installed) { "opencode_not_installed" }
         val now = System.currentTimeMillis()
         connectionCache?.let { cached ->
-            if (!force && isAlive(cached)) {
+            if (isAlive(cached)) {
                 connectionAt = now
+                status.value = status.value.copy(running = true, url = cached.url, checked = true)
                 return cached
             }
             dropConnection()
+        }
+        if (!force) {
+            storedConnection()?.let { stored ->
+                if (isAlive(stored)) {
+                    connectionCache = stored
+                    connectionAt = now
+                    status.value = status.value.copy(running = true, url = stored.url, checked = true)
+                    return stored
+                }
+                dropConnection()
+            }
         }
 
         fun parseConnection(stdout: String): OpenCodeConnection {
