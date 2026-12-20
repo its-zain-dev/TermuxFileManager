@@ -7,11 +7,8 @@ import dev.itszain.termuxfilemanager.BackgroundWorkCoordinator
 import dev.itszain.termuxfilemanager.R
 import dev.itszain.termuxfilemanager.core.CommandResult
 import dev.itszain.termuxfilemanager.core.CommandSpec
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -105,7 +102,6 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
     private val prefs = AiSecureStore.settings(context)
     private val stateMutex = Mutex()
     private val installMutex = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val probe = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS).readTimeout(4, TimeUnit.SECONDS).build()
 
@@ -255,7 +251,10 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
               "agents": {
                 "$INFERENCE_AGENT": {
                   "description": "Termux File Manager inference-only assistant",
-                  "mode": "primary"
+                  "mode": "primary",
+                  "permissions": [
+                    { "action": "*", "resource": "*", "effect": "deny" }
+                  ]
                 }
               },
               "snapshots": false,
@@ -264,8 +263,7 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
                 { "action": "tool.use", "resource": "*", "effect": "deny" },
                 { "action": "mcp.use", "resource": "*", "effect": "deny" },
                 { "action": "plugin.use", "resource": "*", "effect": "deny" },
-                { "action": "skill.use", "resource": "*", "effect": "deny" },
-                { "action": "subagent", "resource": "*", "effect": "deny" }
+                { "action": "skill.use", "resource": "*", "effect": "deny" }
               ]
             }
         """.trimIndent()
