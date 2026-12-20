@@ -304,6 +304,10 @@ public final class AiApiClient {
     public static String systemPrompt(Context context) { return systemPrompt(context, false); }
 
     public static String systemPrompt(Context context, boolean nativeTools) {
+        return systemPrompt(context, nativeTools, true);
+    }
+
+    public static String systemPrompt(Context context, boolean nativeTools, boolean includeSkills) {
         SharedPreferences p = AiSecureStore.settings(context);
         StringBuilder prompt = new StringBuilder("""
         You are a programming assistant in Termux File Manager on Android. Respond in the user's language.
@@ -316,7 +320,7 @@ public final class AiApiClient {
         Prefer list_files/read_file/search_files/grep_files/git_status/git_log/project_inspect to arbitrary shell for inspections. Prefer edit_file for surgical text edits, or read a file before write_file and pass its fingerprint to prevent overwriting external edits.
         Changing files or running commands requires the app's review policy. Never claim approval or bypass it.
         After a tool result, check its ok/exit_code before continuing; use errors to correct arguments or explain the failure. A turn can use up to 24 tool rounds. A reasoning-only generation is not a final answer: continue working until ready to answer or call a tool, and never expose internal reasoning.
-        Match installed skill descriptions to the task; activate a relevant skill before following it. Search the web for facts requiring current external verification and cite returned URLs.
+        Search the web for facts requiring current external verification and cite returned URLs.
         Persistent non-secret memory lives in ~/.TFM-setting/Memory.md. The workspace also contains config.json, instructions.md and system-propmet.md. Config changes do not prove the identity of a model used by an earlier request.
         """);
         prompt.append(dev.itszain.termuxfilemanager.features.AgentTools.protocol(nativeTools));
@@ -325,8 +329,13 @@ public final class AiApiClient {
             String value = p.getString(key, "").trim();
             if (!value.isEmpty()) prompt.append("\n[").append(key).append("]\n").append(value);
         }
-        if (p.getBoolean("agent_skills_enabled", true)) {
-            prompt.append("\n[INSTALLED SKILLS]\n").append(AgentSkillManager.catalog(context));
+        if (includeSkills && p.getBoolean("agent_skills_enabled", true)) {
+            prompt.append("\nMatch installed skill descriptions to the task; activate a relevant skill before following it.")
+                    .append("\n[INSTALLED SKILLS]\n").append(AgentSkillManager.catalog(context));
+        } else if (!includeSkills) {
+            prompt.append("\n[INFERENCE-ONLY MODE] OpenCode is used only for inference and session handling. ")
+                    .append("Do not use its tools, MCP servers, plugins, skills, or subagents. ")
+                    .append("Use only the TFM tfm_action protocol for app and Termux actions.");
         }
         return prompt.toString();
     }
