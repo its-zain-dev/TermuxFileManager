@@ -67,31 +67,8 @@ private fun SettingsCategoryHome(onSelect: (String) -> Unit) {
         Triple("updates", stringResource(R.string.update_title), Icons.Outlined.SystemUpdateAlt),
         Triple("about", stringResource(R.string.about), Icons.Outlined.Info)
     )
-    val categoryTitle = when (selectedCategory) {
-        "appearance" -> R.string.appearance
-        "workspace" -> R.string.workspace_prefs
-        "chatgpt" -> R.string.chatgpt_title
-        "provider" -> R.string.provider
-        "model" -> R.string.model
-        "api" -> R.string.api_settings
-        "ai" -> R.string.usage_limits
-        "retry" -> R.string.retry_settings
-        "agent" -> R.string.agent_options
-        "opencode" -> R.string.opencode
-        "skills" -> R.string.skills
-        "updates" -> R.string.update_title
-        else -> R.string.about
-    }
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, stringResource(R.string.back)) }
-            Text(stringResource(categoryTitle), style = MaterialTheme.typography.titleLarge)
-        }
-        LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 8.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
@@ -105,8 +82,7 @@ private fun SettingsCategoryHome(onSelect: (String) -> Unit) {
         }
         items(categories) { (id, label, icon) ->
             Surface(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .clickable { onSelect(id) },
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onSelect(id) },
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shape = RoundedCornerShape(16.dp)
@@ -243,12 +219,34 @@ private fun SettingsCategoryContent(
         }
     }
 
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        if (selectedCategory == "appearance") {
+    val categoryTitle = when (selectedCategory) {
+        "appearance" -> R.string.appearance
+        "workspace" -> R.string.workspace_prefs
+        "chatgpt" -> R.string.chatgpt_title
+        "provider" -> R.string.provider
+        "model" -> R.string.model
+        "api" -> R.string.api_settings
+        "ai" -> R.string.usage_limits
+        "retry" -> R.string.retry_settings
+        "agent" -> R.string.agent_options
+        "opencode" -> R.string.opencode
+        "skills" -> R.string.skills
+        "updates" -> R.string.update_title
+        else -> R.string.about
+    }
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(categoryTitle), style = MaterialTheme.typography.titleLarge)
+        }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
         if (selectedCategory == "appearance") {
         // Appearance & Themes
         item { SectionTitle(stringResource(R.string.appearance), icon = Icons.Outlined.Palette) }
