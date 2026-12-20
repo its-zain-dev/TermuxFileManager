@@ -73,6 +73,7 @@ class AgentController(
         var effectiveProvider = chat.provider
         var effectiveModel = ""
         var fallbackUsed = false
+        var fallbackReason = ""
         val expanded = AgentSkillManager.expandSlashCommand(graph.context, prompt) ?: error("unknown_skill")
         message(chatId, "user", prompt, JSONObject().put("expanded_prompt", expanded).toString())
         val failures = mutableSetOf<String>()
@@ -101,7 +102,14 @@ class AgentController(
             val facts = JSONObject().put("provider", effectiveProvider).put("model", model)
                 .put("workdir", graph.dao.session(chat.sessionId)?.workdir ?: "~/")
                 .put("enabled_tools", JSONArray(enabled.toList()))
-            val meta = JSONObject().put("request_provider", effectiveProvider).put("request_model", model).put("request_account", account)
+            val meta = JSONObject().put("request_provider", effectiveProvider).put("request_model", model).put("request_account", account).apply {
+                if (fallbackUsed) {
+                    put("fallback_used", true)
+                        .put("fallback_provider", effectiveProvider)
+                        .put("fallback_model", model)
+                        .put("fallback_reason", fallbackReason)
+                }
+            }
             var record = MessageRecord(UUID.randomUUID().toString(), chatId, "assistant", "", status = "streaming", metadata = meta.toString())
             graph.dao.saveMessage(record)
             val requestContext = buildString {
@@ -188,6 +196,7 @@ class AgentController(
                                 .put("enabled_tools", JSONArray(enabled.toList()))
                             effectiveProvider = fallbackProvider
                             effectiveModel = selectedFallbackModel
+                            fallbackReason = error.message.orEmpty().take(400)
                             activeRequest = aiRequest.copy(
                                 provider = fallbackProvider,
                                 model = selectedFallbackModel,
