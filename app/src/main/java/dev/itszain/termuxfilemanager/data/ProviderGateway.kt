@@ -16,6 +16,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -54,14 +55,20 @@ class ProviderGateway(
         } else {
             AiApiClient.payload(
                 context, provider, model, history, request.imagePath,
-                AiSecureStore.settings(context).getInt("output_budget_tokens", 2048)
+                AiSecureStore.settings(context).getInt("output_budget_tokens", 2048),
+                request.nativeTools
             )
         }
         if (provider.type == "gemini") {
             address = address.replace("{model}", URLEncoder.encode(model, "UTF-8")).replace(":generateContent", ":streamGenerateContent")
             address += (if ('?' in address) "&" else "?") + "alt=sse"
         }
-        val call = client.newCall(
+        val timeoutSeconds = AiSecureStore.settings(context).getInt("provider_timeout_seconds", 90).coerceIn(15, 600)
+        val requestClient = client.newBuilder()
+            .callTimeout(timeoutSeconds.toLong(), TimeUnit.SECONDS)
+            .readTimeout(timeoutSeconds.toLong(), TimeUnit.SECONDS)
+            .build()
+        val call = requestClient.newCall(
             requestBuilder(provider, address, key)
                 .header("Accept", "text/event-stream, application/json")
                 .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
@@ -79,7 +86,14 @@ class ProviderGateway(
                         var hasToolCalls = false
                         var hasThinking = false
                         var providerDiagnostic = ""
-                        val onCall: (AiEvent.ToolCall) -> Unit = { hasToolCalls = true; trySendBlocking(it) }
+                        val seenToolCalls = mutableSetOf<String>()
+                        val onCall: (AiEvent.ToolCall) -> Unit = {
+                            val signature = "${it.namespace}:${it.name}:${it.arguments}"
+                            if (seenToolCalls.add(signature)) {
+                                hasToolCalls = true
+                                trySendBlocking(it)
+                            }
+                        }
                         val onOutput: (List<String>) -> Unit = { items ->
                             if (items.any { runCatching { JSONObject(it).optString("type") == "reasoning" }.getOrDefault(false) }) hasThinking = true
                             trySendBlocking(AiEvent.ResponseOutput(items))
@@ -90,6 +104,9 @@ class ProviderGateway(
                             override fun onThinking(fragment: String) {
                                 if (fragment.isNotBlank()) hasThinking = true
                                 trySendBlocking(AiEvent.Thinking(fragment))
+                            }
+                            override fun onToolCall(name: String, arguments: String) {
+                                onCall(AiEvent.ToolCall(UUID.randomUUID().toString(), name, arguments, "termux"))
                             }
                         }
                         val source = requireNotNull(reply.body).source()
@@ -170,6 +187,9 @@ class ProviderGateway(
             if (candidates != null) {
                 for (index in 0 until candidates.length()) {
                     val reason = candidates.optJSONObject(index)?.optString("finishReason").orEmpty()
+                    if (reason == "MALFORMED_FUNCTION_CALL") {
+                        return "Gemini rejected a tool call because its function name or arguments did not match the declared tool schema (finishReason=MALFORMED_FUNCTION_CALL). The app now sends Gemini-native function declarations; check that the selected model supports function calling."
+                    }
                     if (reason.isNotBlank() && reason !in setOf("STOP", "FINISH_REASON_UNSPECIFIED")) {
                         return "Gemini finished without text (finishReason=$reason)"
                     }
