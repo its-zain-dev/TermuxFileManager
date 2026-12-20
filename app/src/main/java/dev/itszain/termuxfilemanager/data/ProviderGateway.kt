@@ -15,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -75,6 +76,7 @@ class ProviderGateway(
                         var completed = false
                         var hasToolCalls = false
                         var hasThinking = false
+                        var providerDiagnostic = ""
                         val onCall: (AiEvent.ToolCall) -> Unit = { hasToolCalls = true; trySendBlocking(it) }
                         val onOutput: (List<String>) -> Unit = { items ->
                             if (items.any { runCatching { JSONObject(it).optString("type") == "reasoning" }.getOrDefault(false) }) hasThinking = true
@@ -98,7 +100,7 @@ class ProviderGateway(
                                 event.setLength(0)
                                 if (data.isBlank() || data == "[DONE]") return
                                 if (provider.id == "chatgpt") completed = ResponsesCodec.decode(data, listener, output, eventName, onCall, onOutput) || completed
-                                else decode(provider.type, data, listener, output)
+                                else decode(provider.type, data, listener, output)?.let { providerDiagnostic = it }
                             }
                             while (!completed && !source.exhausted() && !call.isCanceled()) {
                                 val line = source.readUtf8Line() ?: break
@@ -114,11 +116,13 @@ class ProviderGateway(
                         } else {
                             val raw = source.readUtf8()
                             if (provider.id == "chatgpt") completed = ResponsesCodec.decode(raw, listener, output, onCall = onCall, onOutput = onOutput)
-                            else decode(provider.type, raw, listener, output)
+                            else providerDiagnostic = decode(provider.type, raw, listener, output) ?: providerDiagnostic
                         }
                         if (!call.isCanceled()) {
                             check(provider.id != "chatgpt" || completed) { "chatgpt_incomplete" }
-                            check(output.isNotBlank() || hasToolCalls || hasThinking) { "empty_response" }
+                            if (output.isBlank() && !hasToolCalls && !hasThinking) {
+                                throw IOException(providerDiagnostic.ifBlank { "empty_response" })
+                            }
                             trySendBlocking(AiEvent.Complete(output.toString()))
                             close()
                         }
@@ -131,10 +135,46 @@ class ProviderGateway(
         awaitClose { call.cancel() }
     }
 
-    private fun decode(type: String, data: String, listener: AiApiClient.StreamListener, output: StringBuilder) {
+    private fun decode(type: String, data: String, listener: AiApiClient.StreamListener, output: StringBuilder): String? {
         val root = JSONObject(data)
-        if (root.has("error")) throw ApiFailure(200, root.optJSONObject("error")?.optString("message") ?: "provider_error")
+        val apiError = root.optJSONObject("error")
+        if (apiError != null) {
+            val rawCode = apiError.opt("code")
+            val numericCode = (rawCode as? Number)?.toInt() ?: rawCode?.toString()?.toIntOrNull()
+            val providerStatus = apiError.optString("status").uppercase(Locale.ROOT)
+            val mappedStatus = when (providerStatus) {
+                "RESOURCE_EXHAUSTED", "RATE_LIMIT_EXCEEDED" -> 429
+                "UNAVAILABLE", "SERVICE_UNAVAILABLE", "OVERLOADED", "ABORTED" -> 503
+                "INTERNAL", "INTERNAL_ERROR" -> 500
+                "DEADLINE_EXCEEDED" -> 504
+                else -> 0
+            }
+            val status = numericCode?.takeIf { it in 100..599 } ?: mappedStatus.takeIf { it != 0 } ?: 200
+            val detail = apiError.optString("message").ifBlank {
+                providerStatus.ifBlank { "provider_error" }
+            }
+            val retryAfter = apiError.optString("retryAfter", apiError.optString("retry_after"))
+            throw ApiFailure(status, detail.take(1000), retryAfter)
+        }
+
         AiApiClient.decode(type, root, listener, output)
+        if (type == "gemini") {
+            val blockReason = root.optJSONObject("promptFeedback")?.optString("blockReason").orEmpty()
+            if (blockReason.isNotBlank() && blockReason != "BLOCK_REASON_UNSPECIFIED") {
+                return "Gemini blocked the response: $blockReason"
+            }
+            val candidates = root.optJSONArray("candidates")
+            if (candidates != null && candidates.length() == 0) return "Gemini returned no candidates"
+            if (candidates != null) {
+                for (index in 0 until candidates.length()) {
+                    val reason = candidates.optJSONObject(index)?.optString("finishReason").orEmpty()
+                    if (reason.isNotBlank() && reason !in setOf("STOP", "FINISH_REASON_UNSPECIFIED")) {
+                        return "Gemini finished without text (finishReason=$reason)"
+                    }
+                }
+            }
+        }
+        return null
     }
 
     private fun requestBuilder(provider: AiProvider, address: String, key: String): Request.Builder {
