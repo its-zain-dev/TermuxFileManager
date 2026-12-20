@@ -139,6 +139,9 @@ class ProviderGateway(
                         }
                         if (!call.isCanceled()) {
                             check(provider.id != "chatgpt" || completed) { "chatgpt_incomplete" }
+                            if (provider.type == "gemini" && providerDiagnostic.contains("MALFORMED_FUNCTION_CALL")) {
+                                throw IOException(providerDiagnostic)
+                            }
                             if (output.isBlank() && !hasToolCalls && !hasThinking) {
                                 throw IOException(providerDiagnostic.ifBlank { "empty_response" })
                             }
