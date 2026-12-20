@@ -368,6 +368,10 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
     val cs = MaterialTheme.colorScheme
     var expanded by remember(message.id) { mutableStateOf(false) }
     var thinking by remember(message.id) { mutableStateOf(false) }
+    val retryInfo = remember(message.id, message.metadata) {
+        val meta = runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
+        Triple(meta.optInt("retry_delay_seconds"), meta.optInt("retry_attempt"), meta.optInt("retry_max"))
+    }
 
     if (message.role == "agent_control") return
     if (message.role == "tool_call" || message.role == "tool_output") {
@@ -430,7 +434,19 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
                         } else {
                             TfmMarkdownView(message.text, if (user) null else run)
                         }
-                        if (message.status == "streaming") LinearProgressIndicator(Modifier.width(80.dp))
+                        if (message.status == "streaming") {
+                            if (retryInfo.second > 0) {
+                                Text(
+                                    stringResource(R.string.provider_retrying, retryInfo.first, retryInfo.second, retryInfo.third),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant
+                                )
+                            }
+                            LinearProgressIndicator(Modifier.width(80.dp))
+                        }
+                        if (message.status == "failed") {
+                            Text(stringResource(R.string.failed), style = MaterialTheme.typography.labelSmall, color = cs.error)
+                        }
                         if (message.status == "interrupted") {
                             Text(stringResource(R.string.interrupted), style = MaterialTheme.typography.labelSmall, color = cs.error)
                         }
