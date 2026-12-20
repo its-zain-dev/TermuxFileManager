@@ -32,12 +32,13 @@ class OpenCodeConsoleAuthTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private lateinit var server: MockWebServer
     private lateinit var scope: CoroutineScope
+    private var storedCredential: String = ""
 
     @Before fun setUp() {
         server = MockWebServer()
         server.start()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        AiSecureStore.saveKey(context, "opencode_console_oauth", "")
+        storedCredential = ""
     }
 
     @After fun tearDown() {
@@ -52,7 +53,9 @@ class OpenCodeConsoleAuthTest {
         client = OkHttpClient(),
         server = server.url("/console").toString().trimEnd('/'),
         openVerification = opened,
-        wait = { delay(1) }
+        wait = { delay(1) },
+        readStoredCredential = { storedCredential },
+        writeStoredCredential = { storedCredential = it }
     )
 
     @Test fun deviceOAuthOpensVerificationUrlPollsValidatesAndStoresOrganization() = runBlocking {
@@ -119,7 +122,7 @@ class OpenCodeConsoleAuthTest {
             .put("email", "zain@example.com")
             .put("orgID", "org-1")
             .put("orgName", "Workspace")
-        AiSecureStore.saveKey(context, "opencode_console_oauth", saved.toString())
+        storedCredential = saved.toString()
         server.enqueue(
             MockResponse().setBody(
                 """{"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600}"""
@@ -134,7 +137,7 @@ class OpenCodeConsoleAuthTest {
         val body = JSONObject(request.body.readUtf8())
         assertEquals("refresh_token", body.getString("grant_type"))
         assertEquals("old-refresh", body.getString("refresh_token"))
-        val stored = JSONObject(AiSecureStore.getKey(context, "opencode_console_oauth"))
+        val stored = JSONObject(storedCredential)
         assertEquals("new-access", stored.getString("access"))
         assertEquals("new-refresh", stored.getString("refresh"))
         assertTrue(stored.getLong("expiresAt") > System.currentTimeMillis())
@@ -159,7 +162,7 @@ class OpenCodeConsoleAuthTest {
         val request = server.takeRequest()
         assertEquals("/console/auth/oauth/revoke", request.path)
         assertTrue(request.body.readUtf8().contains("refresh-live"))
-        assertTrue(AiSecureStore.getKey(context, "opencode_console_oauth").isNotBlank())
-        assertFalse(JSONObject(AiSecureStore.getKey(context, "opencode_console_oauth")).has("access"))
+        assertTrue(storedCredential.isNotBlank())
+        assertFalse(JSONObject(storedCredential).has("access"))
     }
 }
