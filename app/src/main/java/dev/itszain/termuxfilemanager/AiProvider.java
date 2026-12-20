@@ -34,7 +34,7 @@ public final class AiProvider {
         ALL.add(new AiProvider("ollama", "Ollama / Local (Termux)", "http://127.0.0.1:11434/v1/chat/completions", "qwen2.5-coder:7b", "https://github.com/ollama/ollama/blob/main/docs/api.md", "openai"));
         // OpenCode Models (formerly Zen) and Go are direct Console inference APIs.
         // Free models remain restricted to the official OpenCode client by the service.
-        ALL.add(new AiProvider("opencode", "OpenCode Core / Zen", "https://opencode.ai/inference/openai/v1/chat/completions", "", "https://opencode.ai/docs/console/models", "openai"));
+        ALL.add(new AiProvider("opencode", "OpenCode Console / Zen", "https://opencode.ai/inference/openai/v1/chat/completions", "", "https://opencode.ai/docs/console/models", "openai"));
         ALL.add(new AiProvider("opencode-go", "OpenCode Go", "https://opencode.ai/inference/go/openai/v1/chat/completions", "", "https://opencode.ai/docs/console/models", "openai"));
     }
 
