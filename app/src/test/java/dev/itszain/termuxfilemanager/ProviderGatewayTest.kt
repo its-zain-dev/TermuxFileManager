@@ -196,7 +196,7 @@ class ProviderGatewayTest {
             MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
                 """data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call-a","type":"function","function":{"name":"app_info","arguments":"{}"}}]}}]}
 
-data: {"choices":[{"delta":{"tool_calls":[{"index":1,"id":"call-b","type":"function","function":{"name":"read_file","arguments":"{\\"path\\":\\"~/README.md\\"}"}}]}}]}
+data: {"choices":[{"delta":{"tool_calls":[{"index":1,"id":"call-b","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"~/README.md\"}"}}]}}]}
 
 data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
 
@@ -215,6 +215,7 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
         assertEquals(2, calls.size)
         assertEquals(setOf("call-a", "call-b"), calls.map { it.id }.toSet())
         assertEquals(setOf("app_info", "read_file"), calls.map { it.name }.toSet())
+        assertEquals("{\"path\":\"~/README.md\"}", calls.single { it.name == "read_file" }.arguments)
         assertEquals("", (events.last() as AiEvent.Complete).value)
         val request = server.takeRequest()
         assertEquals("Bearer test-key", request.getHeader("Authorization"))
@@ -224,7 +225,6 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
         assertEquals(2, body.getJSONArray("tools").length())
         assertTrue(body.getJSONArray("messages").getJSONObject(0).getString("content").contains("provided termux namespace functions"))
     }
-
 
     @Test fun openCodeCatalogFiltersOpenCodeFreeModelsButKeepsGoIncludedModels() = runBlocking {
         val paths = mutableListOf<String>()
