@@ -86,7 +86,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                 check(!connection.remote) { "opencode_inference_requires_local_runtime" }
                 val directory = manager.inferenceWorkspace()
                 val model = resolveModel(request)
-                val key = "tfm-inference-" + request.sessionKey.ifBlank { "adhoc" }
+                val key = "tfm-inference-v2-" + request.sessionKey.ifBlank { "adhoc" }
                 var sessionId = manager.sessionFor(key)
                 var fresh = false
                 if (sessionId.isBlank() || !sessionExists(connection, sessionId)) {
@@ -97,6 +97,9 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                     // Keep a reused OpenCode session in sync with the app's model choice.
                     switchModel(connection, sessionId, model)
                 }
+                // Never inherit the user's global default_agent (which may not exist in
+                // this isolated project). Explicitly select TFM's known primary agent.
+                switchAgent(connection, sessionId, OpenCodeManager.INFERENCE_AGENT)
                 sessionRef.set(sessionId)
                 val output = StringBuilder()
                 val thinking = StringBuilder()
@@ -318,6 +321,19 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
     private suspend fun switchModel(connection: OpenCodeConnection, sessionId: String, model: String) {
         val body = JSONObject().put("model", modelJson(model))
         val reply = api.newCall(auth(connection, "/api/session/${encode(sessionId)}/model")
+            .post(body.toString().toRequestBody(json)).build()).await()
+        reply.use { response ->
+            if (response.code == 401) {
+                manager.invalidate()
+                throw IOException(context.getString(R.string.opencode_auth_failed))
+            }
+            if (!response.isSuccessful) throw failure(response)
+        }
+    }
+
+    private suspend fun switchAgent(connection: OpenCodeConnection, sessionId: String, agent: String) {
+        val body = JSONObject().put("agent", agent)
+        val reply = api.newCall(auth(connection, "/api/session/${encode(sessionId)}/agent")
             .post(body.toString().toRequestBody(json)).build()).await()
         reply.use { response ->
             if (response.code == 401) {

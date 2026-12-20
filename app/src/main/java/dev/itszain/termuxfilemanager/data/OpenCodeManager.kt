@@ -7,11 +7,8 @@ import dev.itszain.termuxfilemanager.BackgroundWorkCoordinator
 import dev.itszain.termuxfilemanager.R
 import dev.itszain.termuxfilemanager.core.CommandResult
 import dev.itszain.termuxfilemanager.core.CommandSpec
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -52,7 +49,8 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
         private const val REMOTE_SECRET_KEY_ID = "opencode_remote_pw"
         private const val REMOTE_ENABLED = "opencode_remote_enabled"
         private const val REMOTE_URL = "opencode_remote_url"
-        private const val INFERENCE_WORKSPACE = "$TERMUX_HOME/.local/share/tfm-opencode-inference"
+        const val INFERENCE_AGENT = "tfm-inference"
+        private const val INFERENCE_WORKSPACE = "$TERMUX_HOME/.local/share/tfm-opencode-inference-v2"
         private const val OWNER = "opencode"
         private const val INSTALL_TIMEOUT = 20 * 60_000L
         private const val VERIFY_COMMAND_TIMEOUT = 60_000L
@@ -104,7 +102,6 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
     private val prefs = AiSecureStore.settings(context)
     private val stateMutex = Mutex()
     private val installMutex = Mutex()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val probe = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS).readTimeout(4, TimeUnit.SECONDS).build()
 
@@ -176,15 +173,22 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
     suspend fun connection(force: Boolean = false): OpenCodeConnection {
         if (isRemoteActive()) return remoteConnectionChecked(force)
         check(isSupported()) { supportReason() }
-        val now = System.currentTimeMillis()
-        connectionCache?.let { if (!force && now - connectionAt < CONNECTION_CACHE_MS) return it }
-        if (!force) storedConnection()?.let { stored ->
-            connectionCache = stored
-            connectionAt = now
-            verifyStored(stored)
-            return stored
+
+        // Serialize health checks and recovery so concurrent chats cannot restart a
+        // service another chat has just brought online.
+        return try {
+            stateMutex.withLock { connectionLocked(force) }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            status.value = status.value.copy(
+                running = false,
+                url = "",
+                checked = true,
+                message = error.message.orEmpty()
+            )
+            throw error
         }
-        return stateMutex.withLock { connectionLocked(force) }
     }
 
     fun invalidate() {
@@ -234,6 +238,17 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
 
         val config = """
             {
+              "${'$'}schema": "https://opencode.ai/config.json",
+              "default_agent": "$INFERENCE_AGENT",
+              "agents": {
+                "$INFERENCE_AGENT": {
+                  "description": "Termux File Manager inference-only assistant",
+                  "mode": "primary",
+                  "permissions": [
+                    { "action": "*", "resource": "*", "effect": "deny" }
+                  ]
+                }
+              },
               "snapshots": false,
               "plugins": ["-*"],
               "policies": [
@@ -557,41 +572,61 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
         val current = status.value
         check(current.installed) { "opencode_not_installed" }
         val now = System.currentTimeMillis()
-        connectionCache?.let { if (!force && now - connectionAt < CONNECTION_CACHE_MS) return it }
-        val result = run(serviceScript, SERVICE_COMMAND_TIMEOUT, secret = true)
-        val url = result.stdout.lineSequence().firstOrNull { it.startsWith("url=") }?.removePrefix("url=")?.trim().orEmpty()
-        val password = result.stdout.lineSequence().firstOrNull { it.startsWith("pwd=") }?.removePrefix("pwd=")?.trim().orEmpty()
-        check(url.isNotBlank()) { "opencode_start_failed" }
-        check(password.isNotBlank()) { "opencode_no_password" }
-        val connection = OpenCodeConnection(url.trimEnd('/'), password)
-        connectionCache = connection
-        connectionAt = now
-        storeConnection(connection)
-        status.value = status.value.copy(running = true, url = connection.url, checked = true)
-        return connection
-    }
-
-    private fun verifyStored(connection: OpenCodeConnection) {
-        scope.launch {
-            val alive = runCatching { probe.isAlive(connection) }.getOrDefault(false)
-            if (alive) {
-                connectedStatus(connection)
-            } else {
-                if (connectionCache == connection) dropConnection()
-                runCatching { stateMutex.withLock { connectionLocked(true) } }
+        connectionCache?.let { cached ->
+            if (isAlive(cached)) {
+                connectionAt = now
+                status.value = status.value.copy(running = true, url = cached.url, checked = true)
+                return cached
+            }
+            dropConnection()
+        }
+        if (!force) {
+            storedConnection()?.let { stored ->
+                if (isAlive(stored)) {
+                    connectionCache = stored
+                    connectionAt = now
+                    status.value = status.value.copy(running = true, url = stored.url, checked = true)
+                    return stored
+                }
+                dropConnection()
             }
         }
+
+        fun parseConnection(stdout: String): OpenCodeConnection {
+            val url = stdout.lineSequence().firstOrNull { it.startsWith("url=") }
+                ?.removePrefix("url=")?.trim().orEmpty()
+            val password = stdout.lineSequence().firstOrNull { it.startsWith("pwd=") }
+                ?.removePrefix("pwd=")?.trim().orEmpty()
+            check(url.isNotBlank()) { "opencode_start_failed" }
+            check(password.isNotBlank()) { "opencode_no_password" }
+            return OpenCodeConnection(url.trimEnd('/'), password)
+        }
+
+        var candidate = parseConnection(run(serviceScript, SERVICE_COMMAND_TIMEOUT, secret = true).stdout)
+        if (!isAlive(candidate)) {
+            // The CLI can report a stale service URL after Android has killed its process.
+            // Stop that stale service record, start it again, and verify the new listener.
+            run("opencode service stop >/dev/null 2>&1 || true; sleep 1", 60_000)
+            candidate = parseConnection(run(serviceScript, SERVICE_COMMAND_TIMEOUT, secret = true).stdout)
+        }
+        check(isAlive(candidate)) { "opencode_service_unreachable" }
+
+        connectionCache = candidate
+        connectionAt = System.currentTimeMillis()
+        storeConnection(candidate)
+        status.value = status.value.copy(running = true, url = candidate.url, checked = true)
+        return candidate
     }
 
-    private fun connectedStatus(connection: OpenCodeConnection) {
-        status.value = status.value.copy(running = true, url = connection.url, checked = true)
+    private suspend fun isAlive(connection: OpenCodeConnection): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            probe.newCall(
+                Request.Builder().url(connection.url + "/api/model/default")
+                    .header("Authorization", Credentials.basic("opencode", connection.password))
+                    .build()
+            ).execute().use { response -> response.isSuccessful }
+        }.getOrDefault(false)
     }
-
-    private fun OkHttpClient.isAlive(connection: OpenCodeConnection): Boolean =
-        newCall(
-            Request.Builder().url(connection.url + "/api/model/default")
-                .header("Authorization", Credentials.basic("opencode", connection.password)).build()
-        ).execute().use { it.code != 401 && it.code != 403 }
 
     private fun storedConnection(): OpenCodeConnection? {
         val url = prefs.getString("opencode_conn_url", "").orEmpty()
