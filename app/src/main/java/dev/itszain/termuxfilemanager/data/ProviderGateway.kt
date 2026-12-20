@@ -35,8 +35,37 @@ class ProviderGateway(
     private val openCodeAuth: OpenCodeConsoleAuth? = null
 ) : AiGateway {
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val openCodeFreeModels: MutableSet<String> =
+        java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
 
-    override fun stream(request: AiRequest): Flow<AiEvent> = remoteStream(request)
+    init {
+        runCatching {
+            val stored = JSONArray(AiSecureStore.settings(context).getString("opencode_console_free_models", "[]"))
+            for (index in 0 until stored.length()) {
+                stored.optString(index).takeIf(String::isNotBlank)?.let {
+                    openCodeFreeModels.add(it.lowercase(Locale.ROOT))
+                }
+            }
+        }
+    }
+
+    private fun isOpenCodeFreeModel(model: String): Boolean {
+        val normalized = model.substringBefore('#').trim().lowercase(Locale.ROOT)
+        val bareId = normalized.substringAfterLast('/')
+        return normalized in openCodeFreeModels ||
+            bareId in openCodeFreeModels ||
+            bareId.endsWith("-free") ||
+            bareId.endsWith(":free")
+    }
+
+    override fun stream(request: AiRequest): Flow<AiEvent> {
+        if (request.provider == "opencode" && isOpenCodeFreeModel(request.model)) {
+            return openCode?.stream(request) ?: callbackFlow {
+                close(IOException("opencode_inference_unavailable"))
+            }
+        }
+        return remoteStream(request)
+    }
 
     private fun remoteStream(request: AiRequest): Flow<AiEvent> = callbackFlow {
         val provider = AiProvider.byId(request.provider)
@@ -310,6 +339,7 @@ class ProviderGateway(
         }
         val root = JSONObject(raw)
         val array = root.optJSONArray("data") ?: root.optJSONArray("models") ?: root.optJSONObject("data")?.optJSONArray("models") ?: JSONArray()
+        val catalogFreeModels = linkedSetOf<String>()
         val models = (0 until array.length()).mapNotNull {
             val item = array.optJSONObject(it) ?: return@mapNotNull null
             if (providerId == "chatgpt") {
@@ -328,14 +358,27 @@ class ProviderGateway(
                 val free = (inputPrice as? Number)?.toDouble() == 0.0 ||
                     item.optBoolean("free", false) ||
                     item.optString("tier").equals("free", ignoreCase = true)
-                // Console free models are OpenCode-client-only. Go is a separate
-                // subscription entitlement, so zero price must not hide its models.
-                if (providerId == "opencode" && free) return@mapNotNull null
+                // OpenCode Console Free models are exposed in TFM but routed through
+                // the genuine local OpenCode runtime, never the direct Console endpoint.
+                if (providerId == "opencode" && free) {
+                    if (modelId.isNotBlank()) {
+                        catalogFreeModels.add(modelId.lowercase(Locale.ROOT))
+                        modelNames[modelId] = item.optString("name").ifBlank { modelId }
+                    }
+                    return@mapNotNull modelId.takeIf(String::isNotBlank)
+                }
                 modelNames[modelId] = item.optString("name").ifBlank { modelId }
                 return@mapNotNull modelId.takeIf(String::isNotBlank)
             }
             modelId.takeIf(String::isNotBlank)
         }.distinct()
+        if (providerId == "opencode") {
+            openCodeFreeModels.clear()
+            openCodeFreeModels.addAll(catalogFreeModels)
+            AiSecureStore.settings(context).edit()
+                .putString("opencode_console_free_models", JSONArray(openCodeFreeModels.toList()).toString())
+                .apply()
+        }
         return if (providerId == "chatgpt") models else models.sorted()
     }
 }
