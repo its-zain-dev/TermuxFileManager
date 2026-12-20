@@ -32,7 +32,6 @@ object ProviderRetryPolicy {
             "unavailable",
             "overloaded",
             "rate limit",
-            "rate_limit",
             "try again later",
             "server error",
             "internal error",
