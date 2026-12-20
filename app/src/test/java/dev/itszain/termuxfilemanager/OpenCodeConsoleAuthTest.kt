@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
@@ -45,6 +46,9 @@ class OpenCodeConsoleAuthTest {
         scope.cancel()
         server.shutdown()
     }
+
+    private fun takeRequest() = server.takeRequest(3, TimeUnit.SECONDS)
+        ?: throw AssertionError("OpenCode OAuth did not send the expected HTTP request")
 
     private fun auth(opened: (String) -> Unit = {}) = OpenCodeConsoleAuth(
         context = context,
@@ -93,23 +97,23 @@ class OpenCodeConsoleAuthTest {
         )
         assertEquals("access-live", auth.accessToken())
 
-        val deviceRequest = server.takeRequest()
+        val deviceRequest = takeRequest()
         assertEquals("/console/auth/device/code", deviceRequest.path)
         val deviceBody = JSONObject(deviceRequest.body.readUtf8())
         assertEquals("opencode-cli", deviceBody.getString("client_id"))
         assertTrue(deviceBody.getBoolean("supports_org_scope"))
 
-        val pendingRequest = server.takeRequest()
+        val pendingRequest = takeRequest()
         assertEquals("/console/auth/device/token", pendingRequest.path)
         assertEquals(
             "urn:ietf:params:oauth:grant-type:device_code",
             JSONObject(pendingRequest.body.readUtf8()).getString("grant_type")
         )
-        val completedRequest = server.takeRequest()
+        val completedRequest = takeRequest()
         assertEquals("/console/auth/device/token", completedRequest.path)
         assertEquals("device-123", JSONObject(completedRequest.body.readUtf8()).getString("device_code"))
-        assertEquals("Bearer access-live", server.takeRequest().getHeader("Authorization"))
-        assertEquals("Bearer access-live", server.takeRequest().getHeader("Authorization"))
+        assertEquals("Bearer access-live", takeRequest().getHeader("Authorization"))
+        assertEquals("Bearer access-live", takeRequest().getHeader("Authorization"))
     }
 
     @Test fun expiredAccessTokenRefreshesAndPersistsRotatedRefreshToken() = runBlocking {
@@ -132,7 +136,7 @@ class OpenCodeConsoleAuthTest {
         auth.load()
 
         assertEquals("new-access", auth.accessToken())
-        val request = server.takeRequest()
+        val request = takeRequest()
         assertEquals("/console/auth/device/token", request.path)
         val body = JSONObject(request.body.readUtf8())
         assertEquals("refresh_token", body.getString("grant_type"))
@@ -159,7 +163,7 @@ class OpenCodeConsoleAuthTest {
         auth.logout()
 
         assertFalse(auth.state.value.connected)
-        val request = server.takeRequest()
+        val request = takeRequest()
         assertEquals("/console/auth/oauth/revoke", request.path)
         assertTrue(request.body.readUtf8().contains("refresh-live"))
         assertTrue(storedCredential.isNotBlank())
