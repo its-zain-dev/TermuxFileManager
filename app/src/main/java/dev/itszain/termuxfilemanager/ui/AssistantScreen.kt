@@ -105,7 +105,6 @@ fun AssistantScreen(
     }
 
     LaunchedEffect(suggested) { suggested?.let { prompt = it; model.suggestedPrompt.value = null } }
-    LaunchedEffect(providerId) { if (providerId == "opencode") runCatching { model.graph.openCode.refresh() } }
 
     val list = rememberLazyListState()
     LaunchedEffect(chatId) { if (messages.isNotEmpty()) list.scrollToItem(messages.lastIndex) }
@@ -185,32 +184,6 @@ fun AssistantScreen(
             if (autoOn) TfmStatusBadge(stringResource(R.string.auto_short), tfm.warning)
         }
 
-        if (providerId == "opencode") {
-            val ready = openCodeStatus.installed && openCodeStatus.compatible
-            Surface(color = cs.secondaryContainer, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Extension, null, tint = cs.onSecondaryContainer)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.opencode), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            when {
-                                openCodeStatus.remote && openCodeStatus.running -> stringResource(R.string.opencode_remote_connected)
-                                openCodeStatus.remote -> stringResource(R.string.opencode_remote_unreachable_short)
-                                !openCodeStatus.supported -> stringResource(R.string.opencode_not_supported)
-                                !ready -> stringResource(R.string.opencode_install_short)
-                                else -> stringResource(R.string.opencode_ready)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSecondaryContainer
-                        )
-                    }
-                    TextButton(onClick = openOpenCode) {
-                        Text(stringResource(if (ready) R.string.opencode_open_ui else R.string.opencode_setup_action))
-                    }
-                }
-            }
-        }
 
         // Chat transcript
         LazyColumn(
