@@ -525,4 +525,16 @@
     <string name="patch_ambiguous">تطابق النص المستهدف في عدة مواضع؛ قدّم سياقًا أوضح.</string>
     <string name="invalid_encrypted_key">صيغة المفتاح المشفّر غير صالحة؛ أعد حفظ المفتاح من الإعدادات.</string>
     <string name="web_search_no_results">لم يُرجع البحث نتائج قابلة للقراءة. جرّب صياغة أقصر أو مختلفة.</string>
+    <string name="settings_categories_subtitle">اختَر قسم الإعدادات. كل قسم يجمع الخيارات المرتبطة ببعضها.</string>
+    <string name="back">رجوع</string>
+    <string name="api_settings">واجهة API</string>
+    <string name="retry_settings">إعادة المحاولة والنموذج الاحتياطي</string>
+    <string name="retry_settings_desc">تحكّم بعدد المحاولات التلقائية ومهلة الطلب والمزوّد والنموذج الاحتياطي. تُعاد طلبات المزوّد فقط، ولا يُعاد تنفيذ الأدوات التي اكتمل تنفيذها.</string>
+    <string name="retry_attempts">عدد المحاولات الإضافية (0–10)</string>
+    <string name="retry_delay_seconds">التأخير الأولي لإعادة المحاولة بالثواني</string>
+    <string name="request_timeout_seconds">مهلة الطلب بالثواني</string>
+    <string name="fallback_enabled">استخدام مزوّد احتياطي بعد فشل المحاولات</string>
+    <string name="fallback_model">معرّف النموذج الاحتياطي</string>
+    <string name="discover_fallback_models">تحميل نماذج المزوّد الاحتياطي</string>
+    <string name="choose_fallback_provider">اختَر المزوّد الاحتياطي</string>
 </resources>
