@@ -43,7 +43,6 @@ class OpenCodeConsoleAuthTest {
 
     @After fun tearDown() {
         scope.cancel()
-        AiSecureStore.saveKey(context, "opencode_console_oauth", "")
         server.shutdown()
     }
 
@@ -151,7 +150,7 @@ class OpenCodeConsoleAuthTest {
             .put("expiresAt", System.currentTimeMillis() + 3_600_000)
             .put("server", server.url("/console").toString().trimEnd('/'))
             .put("email", "zain@example.com")
-        AiSecureStore.saveKey(context, "opencode_console_oauth", saved.toString())
+        storedCredential = saved.toString()
         val auth = auth()
         auth.load()
         server.enqueue(MockResponse().setResponseCode(204))
