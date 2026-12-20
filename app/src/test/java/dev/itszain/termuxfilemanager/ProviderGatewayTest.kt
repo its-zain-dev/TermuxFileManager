@@ -226,7 +226,7 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
         assertTrue(body.getJSONArray("messages").getJSONObject(0).getString("content").contains("provided termux namespace functions"))
     }
 
-    @Test fun openCodeCatalogFiltersOpenCodeFreeModelsButKeepsGoIncludedModels() = runBlocking {
+    @Test fun openCodeCatalogExposesFreeModelsForLocalRuntimeAndKeepsGoIncludedModels() = runBlocking {
         val paths = mutableListOf<String>()
         val routed = client.newBuilder().addInterceptor { chain ->
             paths += chain.request().url.encodedPath
@@ -242,7 +242,13 @@ data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}
                 ]}"""
             )
         )
-        assertEquals(listOf("paid-chat"), api.models("opencode"))
+        assertEquals(listOf("free-chat", "paid-chat"), api.models("opencode"))
+        try {
+            api.stream(AiRequest("opencode", listOf("user" to "test"), model = "free-chat")).toList()
+            fail("Free Console models must be routed through the local OpenCode runtime")
+        } catch (error: java.io.IOException) {
+            assertEquals("opencode_inference_unavailable", error.message)
+        }
         val coreRequest = server.takeRequest()
         assertEquals("Bearer test-key", coreRequest.getHeader("Authorization"))
 
