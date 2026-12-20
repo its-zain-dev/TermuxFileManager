@@ -85,6 +85,7 @@ class AgentController(
             val requestIndex = requestCount++
             val model = AiSecureStore.getModel(graph.context, chat.provider)
             val native = chat.provider == "chatgpt"
+            val supportsNativeTools = native || AiProvider.byId(chat.provider).type == "gemini"
             val account = if (native) graph.chatGpt.active.value else ""
             val enabled = AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name }.toSet()
             val rows = graph.dao.history(chatId).filter { it.status != "invalid" }.takeLast(64)
@@ -109,7 +110,7 @@ class AgentController(
             val calls = linkedMapOf<String, AiEvent.ToolCall>()
             val aiRequest = AiRequest(
                 chat.provider, requestHistory, if (native || requestIndex == 0) image else "",
-                if (native) enabled else emptySet(),
+                if (supportsNativeTools) enabled else emptySet(),
                 if (native) ResponsesHistory.build(rows, model, account) else null,
                 model, requestContext,
                 sessionKey = chatId, sessionTitle = chat.name,
@@ -117,6 +118,10 @@ class AgentController(
                 autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
             )
             var retryCount = 0
+            var fallbackUsed = false
+            var activeRequest = aiRequest
+            val maxRetries = preferences.getInt("provider_retry_max", 3).coerceIn(0, 10)
+            val retryBaseSeconds = preferences.getInt("provider_retry_delay_seconds", 3).coerceIn(1, 300)
             while (true) {
                 var lastSave = 0L
                 try {
@@ -129,7 +134,7 @@ class AgentController(
                     meta.remove("response_output")
                     record = record.copy(metadata = meta.toString())
                     graph.dao.saveMessage(record)
-                    ai.stream(aiRequest).collect { event ->
+                    ai.stream(activeRequest).collect { event ->
                         when (event) {
                             is AiEvent.Text -> record = record.copy(text = record.text + event.value)
                             is AiEvent.Thinking -> record = record.copy(thinking = record.thinking + event.value)
@@ -151,10 +156,55 @@ class AgentController(
                     withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "interrupted")) }
                     throw cancelled
                 } catch (error: Exception) {
-                    val retryDelay = if (retryCount < ProviderRetryPolicy.MAX_RETRIES) {
-                        ProviderRetryPolicy.delayMillis(error, retryCount + 1, preferences.getInt("rate_gap_seconds", 3))
+                    val retryDelay = if (retryCount < maxRetries) {
+                        ProviderRetryPolicy.delayMillis(
+                            error,
+                            retryCount + 1,
+                            preferences.getInt("rate_gap_seconds", 3),
+                            retryBaseSeconds
+                        )
                     } else null
                     if (retryDelay == null) {
+                        val fallbackProvider = preferences.getString("fallback_provider", "").orEmpty()
+                        val fallbackModel = preferences.getString("fallback_model", "").orEmpty()
+                        val fallbackEnabled = preferences.getBoolean("fallback_enabled", false)
+                        val blockedFallbackErrors = setOf("rate_limit", "missing_key", "https_required", "opencode_unavailable")
+                        val fallbackAllowed = fallbackEnabled && !fallbackUsed &&
+                            fallbackProvider.isNotBlank() &&
+                            AiProvider.all().any { it.id == fallbackProvider } &&
+                            error.message !in blockedFallbackErrors &&
+                            (fallbackProvider == "opencode" || fallbackModel.isNotBlank())
+                        if (fallbackAllowed) {
+                            val selectedFallbackModel = fallbackModel.ifBlank {
+                                AiSecureStore.getModel(graph.context, fallbackProvider)
+                            }
+                            val fallbackNative = fallbackProvider == "chatgpt" ||
+                                AiProvider.byId(fallbackProvider).type == "gemini"
+                            val fallbackAccount = if (fallbackProvider == "chatgpt") graph.chatGpt.active.value else ""
+                            activeRequest = aiRequest.copy(
+                                provider = fallbackProvider,
+                                model = selectedFallbackModel,
+                                nativeTools = if (fallbackNative) enabled else emptySet(),
+                                responseItems = if (fallbackProvider == "chatgpt") {
+                                    ResponsesHistory.build(rows, selectedFallbackModel, fallbackAccount)
+                                } else null,
+                                context = requestContext + "\n[FALLBACK] The primary provider failed. Continue the same user task using provider=$fallbackProvider model=$selectedFallbackModel."
+                            )
+                            fallbackUsed = true
+                            retryCount = 0
+                            calls.clear()
+                            meta.remove("response_output")
+                            meta.put("fallback_used", true)
+                                .put("fallback_provider", fallbackProvider)
+                                .put("fallback_model", selectedFallbackModel)
+                                .put("fallback_reason", error.message.orEmpty().take(400))
+                                .put("request_provider", fallbackProvider)
+                                .put("request_model", selectedFallbackModel)
+                                .put("request_account", fallbackAccount)
+                            record = record.copy(text = "", thinking = "", status = "streaming", metadata = meta.toString())
+                            graph.dao.saveMessage(record)
+                            continue
+                        }
                         withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "failed")) }
                         throw error
                     }
@@ -165,7 +215,7 @@ class AgentController(
                     val waitSeconds = ((retryDelay + 999L) / 1000L).toInt()
                     meta.put("retry_attempt", retryCount)
                         .put("retry_delay_seconds", waitSeconds)
-                        .put("retry_max", ProviderRetryPolicy.MAX_RETRIES)
+                        .put("retry_max", maxRetries)
                     record = record.copy(text = "", thinking = "", status = "streaming", metadata = meta.toString())
                     graph.dao.saveMessage(record)
                     try {
