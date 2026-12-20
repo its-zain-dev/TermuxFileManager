@@ -35,7 +35,8 @@ class ProviderGateway(
     private val openCodeAuth: OpenCodeConsoleAuth? = null
 ) : AiGateway {
     val modelNames = java.util.concurrent.ConcurrentHashMap<String, String>()
-    private val openCodeFreeModels = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val openCodeFreeModels: MutableSet<String> =
+        java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
 
     init {
         runCatching {
