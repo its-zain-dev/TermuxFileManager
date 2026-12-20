@@ -12,7 +12,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 data class ToolApproval(val id: String, val action: AgentAction)
 
-class AgentController(private val graph: AppGraph, private val ai: AiGateway = graph.ai) {
+class AgentController(
+    private val graph: AppGraph,
+    private val ai: AiGateway = graph.ai,
+    private val retryWait: suspend (Long) -> Unit = { waitMs -> delay(waitMs) }
+) {
     private val jobs = ConcurrentHashMap<String, Job>()
     private val approvals = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
     private val executor = AgentToolExecutor(graph)
@@ -103,49 +107,85 @@ class AgentController(private val graph: AppGraph, private val ai: AiGateway = g
             val requestHistory = if (silentThinkingContext.isBlank()) history else
                 history + ("user" to ("[CONTINUATION CONTEXT]\n" + silentThinkingContext))
             val calls = linkedMapOf<String, AiEvent.ToolCall>()
-            var lastSave = 0L
-            try {
-                ai.stream(
-                    AiRequest(
-                        chat.provider, requestHistory, if (native || requestIndex == 0) image else "",
-                        if (native) enabled else emptySet(),
-                        if (native) ResponsesHistory.build(rows, model, account) else null,
-                        model, requestContext,
-                        sessionKey = chatId, sessionTitle = chat.name,
-                        workdir = graph.dao.session(chat.sessionId)?.workdir ?: "~/",
-                        autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
-                    )
-                ).collect { event ->
-                    when (event) {
-                        is AiEvent.Text -> record = record.copy(text = record.text + event.value)
-                        is AiEvent.Thinking -> record = record.copy(thinking = record.thinking + event.value)
-                        is AiEvent.ToolCall -> calls[event.id] = event
-                        is AiEvent.ResponseOutput -> {
-                            meta.put("response_output", JSONArray(event.items.map { JSONObject(it) }))
-                            record = record.copy(metadata = meta.toString())
-                        }
-                        is AiEvent.Complete -> record = record.copy(text = event.value, status = "complete")
+            val aiRequest = AiRequest(
+                chat.provider, requestHistory, if (native || requestIndex == 0) image else "",
+                if (native) enabled else emptySet(),
+                if (native) ResponsesHistory.build(rows, model, account) else null,
+                model, requestContext,
+                sessionKey = chatId, sessionTitle = chat.name,
+                workdir = graph.dao.session(chat.sessionId)?.workdir ?: "~/",
+                autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
+            )
+            var retryCount = 0
+            while (true) {
+                var lastSave = 0L
+                try {
+                    if (retryCount > 0) {
+                        meta.remove("retry_attempt")
+                        meta.remove("retry_delay_seconds")
+                        meta.remove("retry_max")
                     }
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (now - lastSave > 80 || event is AiEvent.Complete) {
-                        graph.dao.saveMessage(record)
-                        lastSave = now
-                    }
-                }
-                if (calls.isNotEmpty() && !meta.has("response_output")) {
-                    meta.put(
-                        "response_output",
-                        JSONArray(calls.values.map {
-                            JSONObject().put("type", "function_call").put("name", it.name)
-                                .put("namespace", it.namespace).put("call_id", it.id).put("arguments", it.arguments)
-                        })
-                    )
+                    calls.clear()
+                    meta.remove("response_output")
                     record = record.copy(metadata = meta.toString())
                     graph.dao.saveMessage(record)
+                    ai.stream(aiRequest).collect { event ->
+                        when (event) {
+                            is AiEvent.Text -> record = record.copy(text = record.text + event.value)
+                            is AiEvent.Thinking -> record = record.copy(thinking = record.thinking + event.value)
+                            is AiEvent.ToolCall -> calls[event.id] = event
+                            is AiEvent.ResponseOutput -> {
+                                meta.put("response_output", JSONArray(event.items.map { JSONObject(it) }))
+                                record = record.copy(metadata = meta.toString())
+                            }
+                            is AiEvent.Complete -> record = record.copy(text = event.value, status = "complete")
+                        }
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now - lastSave > 80 || event is AiEvent.Complete) {
+                            graph.dao.saveMessage(record)
+                            lastSave = now
+                        }
+                    }
+                    break
+                } catch (cancelled: CancellationException) {
+                    withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "interrupted")) }
+                    throw cancelled
+                } catch (error: Exception) {
+                    val retryDelay = if (retryCount < ProviderRetryPolicy.MAX_RETRIES) {
+                        ProviderRetryPolicy.delayMillis(error, retryCount + 1, preferences.getInt("rate_gap_seconds", 3))
+                    } else null
+                    if (retryDelay == null) {
+                        withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "failed")) }
+                        throw error
+                    }
+
+                    retryCount++
+                    calls.clear()
+                    meta.remove("response_output")
+                    val waitSeconds = ((retryDelay + 999L) / 1000L).toInt()
+                    meta.put("retry_attempt", retryCount)
+                        .put("retry_delay_seconds", waitSeconds)
+                        .put("retry_max", ProviderRetryPolicy.MAX_RETRIES)
+                    record = record.copy(text = "", thinking = "", status = "streaming", metadata = meta.toString())
+                    graph.dao.saveMessage(record)
+                    try {
+                        retryWait(retryDelay)
+                    } catch (cancelled: CancellationException) {
+                        withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "interrupted")) }
+                        throw cancelled
+                    }
                 }
-            } catch (error: Exception) {
-                withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "interrupted")) }
-                throw error
+            }
+            if (calls.isNotEmpty() && !meta.has("response_output")) {
+                meta.put(
+                    "response_output",
+                    JSONArray(calls.values.map {
+                        JSONObject().put("type", "function_call").put("name", it.name)
+                            .put("namespace", it.namespace).put("call_id", it.id).put("arguments", it.arguments)
+                    })
+                )
+                record = record.copy(metadata = meta.toString())
+                graph.dao.saveMessage(record)
             }
             currentCoroutineContext().ensureActive()
             if (chat.provider == "opencode") return

@@ -67,6 +67,20 @@ class ProviderGatewayTest {
         try { gateway("openai").stream(AiRequest("openai", listOf("user" to "hi"))).toList(); fail("Expected HTTP error") }
         catch(error: ApiFailure) { assertEquals(429, error.status); assertEquals("20", error.retryAfter) }
     }
+    @Test fun geminiStreamingErrorPreservesProviderStatusForRetryPolicy() = runBlocking {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
+            .setBody("data: {\\"error\\":{\\"code\\":503,\\"status\\":\\"UNAVAILABLE\\",\\"message\\":\\"This model is currently experiencing high demand.\\"}}\\n\\n"))
+        try {
+            gateway("gemini", "/v1/models/{model}:generateContent")
+                .stream(AiRequest("gemini", listOf("user" to "Hi"))).toList()
+            fail("Expected provider overload")
+        } catch (error: ApiFailure) {
+            assertEquals(503, error.status)
+            assertTrue(ProviderRetryPolicy.shouldRetry(error))
+        }
+        assertNotNull(server.takeRequest())
+    }
+
     @Test fun normalJsonFallbackAndMalformedEvents() = runBlocking {
         server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("{\"choices\":[{\"message\":{\"content\":\"answer\"}}]}"))
         assertEquals("answer", (gateway("openai").stream(AiRequest("openai", listOf("user" to "hi"))).toList().last() as AiEvent.Complete).value)

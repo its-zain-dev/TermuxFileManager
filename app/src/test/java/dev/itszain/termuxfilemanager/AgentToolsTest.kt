@@ -100,6 +100,62 @@ class AgentToolsTest {
         } finally { graph.scope.cancel();graph.database.close() }
         Unit
     }
+    @Test fun providerRetryPolicyRetriesTransientErrorsButNotPermanentFailures() {
+        assertTrue(ProviderRetryPolicy.shouldRetry(ApiFailure(503, "UNAVAILABLE")))
+        assertTrue(ProviderRetryPolicy.shouldRetry(ApiFailure(200, "This model is currently experiencing high demand.")))
+        assertTrue(ProviderRetryPolicy.shouldRetry(java.io.IOException("empty_response")))
+        assertFalse(ProviderRetryPolicy.shouldRetry(ApiFailure(401, "Invalid API key")))
+        assertFalse(ProviderRetryPolicy.shouldRetry(IllegalStateException("rate_limit")))
+        assertFalse(ProviderRetryPolicy.shouldRetry(CancellationException("user stopped")))
+        assertEquals(3000L, ProviderRetryPolicy.delayMillis(ApiFailure(503, "busy"), 1, 0))
+        assertEquals(6000L, ProviderRetryPolicy.delayMillis(ApiFailure(503, "busy"), 2, 0))
+        assertEquals(20000L, ProviderRetryPolicy.delayMillis(ApiFailure(429, "busy", "20"), 1, 0))
+        assertEquals(240000L, ProviderRetryPolicy.delayMillis(ApiFailure(429, "busy", "240"), 1, 0))
+        assertNull(ProviderRetryPolicy.delayMillis(ApiFailure(400, "bad request"), 1, 0))
+    }
+
+    @Test fun providerOverloadRetriesTheSameTurnWithoutRunningPartialToolCalls() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val graph = AppGraph(context)
+        AiSecureStore.settings(context).edit().clear()
+            .putString("model_openai", "actual-model")
+            .putInt("rate_gap_seconds", 0)
+            .commit()
+        val chat = ChatRecord("provider-retry", "Retry", "openai")
+        graph.dao.saveChat(chat)
+        var attempts = 0
+        val waits = mutableListOf<Long>()
+        val fake = object: AiGateway {
+            override fun stream(request: AiRequest) = flow {
+                attempts++
+                if (attempts == 1) {
+                    emit(AiEvent.ToolCall("partial-call", "app_info", "{}"))
+                    throw ApiFailure(503, "This model is currently experiencing high demand.")
+                }
+                emit(AiEvent.Complete("Recovered after automatic retry."))
+            }
+        }
+        val agent = AgentController(graph, fake) { waitMs -> waits += waitMs }
+        try {
+            agent.start(chat.id, "Inspect the current model")
+            withTimeout(5000) {
+                while (graph.dao.history(chat.id).none { it.text == "Recovered after automatic retry." }) delay(20)
+            }
+            val history = graph.dao.history(chat.id)
+            assertEquals(2, attempts)
+            assertEquals(listOf(3000L), waits)
+            assertEquals(1, history.count { it.role == "user" })
+            assertTrue(history.none { it.role == "tool_call" || it.role == "tool_output" })
+            assertTrue(history.none { it.role == "assistant" && it.status == "interrupted" })
+            assertTrue(history.any { it.role == "assistant" && it.status == "complete" && it.text == "Recovered after automatic retry." })
+        } finally {
+            agent.stopAndJoin(chat.id)
+            graph.scope.cancel()
+            graph.database.close()
+        }
+        Unit
+    }
+
     @Test fun shellRequestWaitsForApprovalAndDeclineDoesNotExecute() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val graph = AppGraph(context)

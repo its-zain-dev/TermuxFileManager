@@ -166,6 +166,7 @@
     <string name="send">Send</string>
     <string name="stop">Stop</string>
     <string name="thinking">Reasoning summary</string>
+    <string name="provider_retrying">Provider is temporarily busy. Retrying in %1$d seconds (retry %2$d of %3$d).</string>
     <string name="tool_output">Tool output</string>
     <string name="approve">Approve and run</string>
     <string name="decline">Decline</string>
