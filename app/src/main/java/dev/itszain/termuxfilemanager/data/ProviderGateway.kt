@@ -95,10 +95,11 @@ class ProviderGateway(
             address = address.replace("{model}", URLEncoder.encode(model, "UTF-8")).replace(":generateContent", ":streamGenerateContent")
             address += (if ('?' in address) "&" else "?") + "alt=sse"
         }
-        val timeoutSeconds = AiSecureStore.settings(context).getInt("provider_timeout_seconds", 90).coerceIn(15, 600)
+        // Streaming responses must not be aborted by a total or idle timeout while the
+        // model is still thinking or typing. The user can always stop the response.
         val requestClient = client.newBuilder()
-            .callTimeout(timeoutSeconds.toLong(), TimeUnit.SECONDS)
-            .readTimeout(timeoutSeconds.toLong(), TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.MILLISECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
             .build()
         val call = requestClient.newCall(
             requestBuilder(provider, address, key).apply {
