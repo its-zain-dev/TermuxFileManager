@@ -5,7 +5,7 @@
   "versionCode": 11,
   "package": "dev.itszain.termuxfilemanager",
   "asset": "Termux-File-Manager-v2.0.0-Android-signed.apk",
-  "size_bytes": 2500000,
-  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "size_bytes": 2494132,
+  "sha256": "5481c23e83ae3ab356afdd07f8768123bc3c86d5e74d56f4e7c857227854bb8a",
   "download_url": "https://github.com/its-zain-dev/TermuxFileManager/releases/download/v2.0.0-build.91/Termux-File-Manager-v2.0.0-Android-signed.apk"
 }
