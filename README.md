@@ -33,7 +33,7 @@
 
 </div>
 
-> **Termux File Manager (TFM)** is a native, open-source Android file manager and developer workspace built for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, manage developer tools, and collaborate with local or cloud AI coding assistants — all without root. **Version 1.1.0** adds **remote OpenCode servers** (connect the OpenCode tab and AI provider to OpenCode on another machine over HTTPS or a loopback tunnel) and **in-app GitHub updates** (check for newer signed releases, verify SHA-256 and signature, and install over the previous app while keeping files and settings), on top of the v1.0.0 UI overhaul: multi-tab browsing, full-text `grep` content search, image viewer, archive inspector/creator/extractor, checksums, disk usage analyzer, syntax-highlighted editor, ANSI terminal, local **Ollama / llama.cpp** support, encrypted OpenCode integration, and F-Droid reproducible-build hardening.
+> **Termux File Manager (TFM)** is a native, open-source Android file manager and developer workspace built for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored shell commands, inspect archives, manage developer tools, and collaborate with local or cloud AI coding assistants — all without root. **Version 2.0.0** fixes slow AI responses being cut off by a timeout while the model is thinking or typing, on top of the v1.1.0 **remote OpenCode servers** and **in-app GitHub updates** and the v1.0.0 UI overhaul: multi-tab browsing, full-text `grep` content search, image viewer, archive inspector/creator/extractor, checksums, disk usage analyzer, syntax-highlighted editor, ANSI terminal, local **Ollama / llama.cpp** support, encrypted OpenCode integration, and F-Droid reproducible-build hardening.
 
 ---
 
@@ -180,7 +180,7 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 <img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
 1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
-2. Download the file named like `Termux-File-Manager-v1.1.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
+2. Download the file named like `Termux-File-Manager-v2.0.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
 3. Open the downloaded APK with Android's package installer. If Android blocks installation, allow **Install unknown apps** for the browser or file manager you are using. Revoke this permission afterward if desired.
 4. Open Termux File Manager. If Termux is not installed, install it separately from an official source via [termux.dev](https://termux.dev/) and open Termux once.
 5. In TFM, choose **Connect to Termux** and grant the Android permission to **Run commands in Termux environment**. Copy and run the setup command shown by TFM inside Termux; it configures external app access and required tools.
@@ -194,10 +194,10 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 In a terminal with `sha256sum`, keep the APK and its matching checksum file in the same folder and run:
 
 ```sh
-sha256sum -c Termux-File-Manager-v1.1.0-Android-signed.apk.sha256
+sha256sum -c Termux-File-Manager-v2.0.0-Android-signed.apk.sha256
 ```
 
-Replace `v1.1.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
+Replace `v2.0.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
 
 ### Updating an existing installation
 

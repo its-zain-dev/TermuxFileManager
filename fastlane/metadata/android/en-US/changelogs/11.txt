@@ -1,0 +1,1 @@
+Version 2.0.0: Slow AI responses are no longer cut off by a timeout while the model is thinking or typing. Official version 2 release of Termux File Manager.

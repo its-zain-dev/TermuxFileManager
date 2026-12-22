@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0
+
+- **Official v2 release**: Bumped the app to version `2.0.0` / `versionCode 11`.
+- **Fixed slow AI responses being cut off**: Removed the whole-request and idle timeouts from streaming provider requests, so slow models can keep thinking and typing without the app stopping them mid-response with a timeout error.
+
 ## 1.1.0
 
 - **Remote OpenCode servers**: The **OpenCode** tab and the **OpenCode** AI provider can now connect to an OpenCode server running on another machine. Configure a server URL and optional password from Settings or the OpenCode tab; the URL is validated (HTTPS required, plain HTTP only for loopback/SSH tunnels), probed before switching, and the password is stored encrypted with Android Keystore. Remote sessions omit the local Termux working directory, and the embedded WebView signs in to the server with HTTP Basic auth.
