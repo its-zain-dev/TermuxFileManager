@@ -39,8 +39,8 @@ manager, editor, terminal, and local tools work fully offline.
 |---|---|
 | Artifact URL | https://github.com/its-zain-dev/TermuxFileManager/releases/download/v2.1.0-build.94/Termux-File-Manager-v2.1.0-Android-signed.apk |
 | File name | `Termux-File-Manager-v2.1.0-Android-signed.apk` |
-| Size | 2,500,000 bytes (2.50 MB) |
-| SHA-256 | `0000000000000000000000000000000000000000000000000000000000000000` |
+| Size | 2,494,131 bytes (2.49 MB) |
+| SHA-256 | `4e2dfd282550fb8859287bef472571fdcb133c0855fedc02c4ebac1040b2ee19` |
 | Signing | Permanent release key, same identity as previous builds |
 | Latest GitHub release | https://github.com/its-zain-dev/TermuxFileManager/releases/latest |
 
@@ -48,7 +48,7 @@ Verify before uploading:
 
 ```sh
 sha256sum Termux-File-Manager-v2.1.0-Android-signed.apk
-# expected: 0000000000000000000000000000000000000000000000000000000000000000
+# expected: 4e2dfd282550fb8859287bef472571fdcb133c0855fedc02c4ebac1040b2ee19
 ```
 
 F-Droid builds the app from source at tag `v2.1.0` and signs it with the F-Droid key. F-Droid and

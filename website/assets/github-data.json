@@ -1,11 +1,11 @@
 {
   "repo": "its-zain-dev/TermuxFileManager",
-  "updated_at": "2026-12-22T23:15:00Z",
+  "updated_at": "2026-12-23T00:29:32Z",
   "stars": 3,
   "downloads": 0,
-  "version": "v2.0.0",
-  "apk_name": "Termux-File-Manager-v2.0.0-Android-signed.apk",
-  "apk_size": 2494132,
-  "apk_url": "https://github.com/its-zain-dev/TermuxFileManager/releases/download/v2.0.0-build.91/Termux-File-Manager-v2.0.0-Android-signed.apk",
-  "apk_sha256": "5481c23e83ae3ab356afdd07f8768123bc3c86d5e74d56f4e7c857227854bb8a"
+  "version": "v2.1.0",
+  "apk_name": "Termux-File-Manager-v2.1.0-Android-signed.apk",
+  "apk_size": 2494131,
+  "apk_url": "https://github.com/its-zain-dev/TermuxFileManager/releases/download/v2.1.0-build.94/Termux-File-Manager-v2.1.0-Android-signed.apk",
+  "apk_sha256": "4e2dfd282550fb8859287bef472571fdcb133c0855fedc02c4ebac1040b2ee19"
 }
