@@ -90,7 +90,7 @@ object AgentHistory {
                 row.role == SUMMARY -> "user" to SUMMARY_HEADER + row.text
                 row.role == "tool_output" -> {
                     val label = names[meta(row).optString("call_id")] ?: meta(row).optString("tool_name", "tool")
-                    "user" to "[TOOL RESULT of $label]\n${row.text.take(16000)}\n[END TOOL RESULT]"
+                    "user" to "[TOOL OUTPUT]\nfrom: $label\n${row.text.take(16000)}\n[END TOOL OUTPUT]"
                 }
                 row.role in setOf("assistant", "agent_control") && row.text.isNotBlank() ->
                     (if (row.role == "assistant") "assistant" else "user") to row.text
