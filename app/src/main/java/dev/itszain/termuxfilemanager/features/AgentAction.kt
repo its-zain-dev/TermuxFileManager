@@ -22,7 +22,9 @@ data class AgentAction(val tool: String, val json: String) {
             require(call.namespace in setOf("", "termux")) { "unknown_tool_namespace" }
             val name = AgentTools.canonical(call.name)
             val spec = AgentTools.find(name) ?: error("unknown_action")
-            val args = JSONObject(call.arguments)
+            val args = runCatching { JSONObject(call.arguments) }.getOrElse {
+                error("Tool arguments were cut off or are not valid JSON (output token limit). Write large files in parts: create_file with the first part, then edit_file to add the rest.")
+            }
             spec.fields.forEach { require(args.opt(it) is String) { "Missing string argument: $it" } }
             return validated(args.put("tool", name)) ?: error("invalid_tool_arguments")
         }
@@ -38,6 +40,7 @@ data class AgentAction(val tool: String, val json: String) {
                 "save_memory" -> "content"
                 "install_skill" -> "url"
                 "activate_skill" -> "name"
+                "generate_image" -> "prompt"
                 else -> ""
             }
             if (required.isNotBlank() && result.value(required).isBlank()) return null

@@ -26,8 +26,8 @@ object ResponsesHistory {
                             .put("output", results[id]?.take(16000) ?: "Tool execution was interrupted or declined. No automatic replay was performed.").toString()) }
                     }
                     row.role == "tool_output" && metadata.optString("call_id").isNotBlank() -> Unit
-                    row.role in setOf("user", "assistant", "tool_output", "agent_control") && row.text.isNotBlank() -> {
-                        val text = if(row.role == "user") metadata.optString("expanded_prompt", row.text) else if(row.role == "tool_output") "[TOOL OUTPUT]\n${row.text.take(16000)}\n[END TOOL OUTPUT]" else row.text
+                    row.role in setOf("user", "assistant", "tool_output", "agent_control", "summary") && row.text.isNotBlank() -> {
+                        val text = if(row.role == "user") metadata.optString("expanded_prompt", row.text) else if(row.role == "tool_output") "[TOOL OUTPUT]\n${row.text.take(16000)}\n[END TOOL OUTPUT]" else if(row.role == "summary") "[CONVERSATION SUMMARY]\n${row.text}" else row.text
                         add(JSONObject().put("role", if(row.role == "assistant") "assistant" else "user").put("content", text).toString())
                     }
                 }

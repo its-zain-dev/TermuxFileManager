@@ -324,11 +324,7 @@ public final class AiApiClient {
         Persistent non-secret memory lives in ~/.TFM-setting/Memory.md. The workspace also contains config.json, instructions.md and system-propmet.md. Config changes do not prove the identity of a model used by an earlier request.
         """);
         prompt.append(dev.itszain.termuxfilemanager.features.AgentTools.protocol(nativeTools));
-        String[] keys = {"custom_system_prompt", "agent_instructions", "agent_workspace_memory", "agent_workspace_instructions", "agent_workspace_system_prompt"};
-        for (String key : keys) {
-            String value = p.getString(key, "").trim();
-            if (!value.isEmpty()) prompt.append("\n[").append(key).append("]\n").append(value);
-        }
+        prompt.append("\nFinish the whole task. Do not repeat a call that already succeeded. After starting a server, verify it with curl and give the user the URL.\n");
         if (includeSkills && p.getBoolean("agent_skills_enabled", true)) {
             prompt.append("\nMatch installed skill descriptions to the task; activate a relevant skill before following it.")
                     .append("\n[INSTALLED SKILLS]\n").append(AgentSkillManager.catalog(context));
@@ -336,6 +332,14 @@ public final class AiApiClient {
             prompt.append("\n[INFERENCE-ONLY MODE] OpenCode is used only for inference and session handling. ")
                     .append("Do not use its tools, MCP servers, plugins, skills, or subagents. ")
                     .append("Use only the TFM tfm_action protocol for app and Termux actions.");
+        }
+        // User instructions go last and only once (the workspace copies repeat the app settings).
+        String[] keys = {"agent_workspace_memory", "custom_system_prompt", "agent_workspace_system_prompt", "agent_instructions", "agent_workspace_instructions"};
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String key : keys) {
+            String value = p.getString(key, "").trim();
+            if (value.isEmpty() || !seen.add(value)) continue;
+            prompt.append(key.equals("agent_workspace_memory") ? "\n[MEMORY]\n" : "\n[USER INSTRUCTIONS - follow these exactly]\n").append(value);
         }
         return prompt.toString();
     }

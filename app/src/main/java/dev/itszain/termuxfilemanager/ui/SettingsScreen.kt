@@ -140,7 +140,7 @@ private fun SettingsCategoryContent(
     val preferences = AiSecureStore.settings(context)
     var daily by remember(revision) { mutableStateOf(preferences.getInt("rate_daily_max", 40).toString()) }
     var gap by remember(revision) { mutableStateOf(preferences.getInt("rate_gap_seconds", 3).toString()) }
-    var output by remember(revision) { mutableStateOf(preferences.getInt("output_budget_tokens", 2048).toString()) }
+    var output by remember(revision) { mutableStateOf(preferences.getInt("output_budget_tokens", 8192).toString()) }
     var thinking by remember(revision) { mutableStateOf(preferences.getInt("thinking_budget_tokens", 0).toString()) }
     var retries by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_max", 3).toString()) }
     var retryDelay by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_delay_seconds", 3).toString()) }
@@ -632,6 +632,7 @@ private fun SettingsCategoryContent(
         
         }
         if (selectedCategory == "ai") {
+        item { AiExtrasCard(graph) }
         // Agent Behavior
         item { SectionTitle(stringResource(R.string.agent_options), icon = Icons.Outlined.Psychology) }
         item {

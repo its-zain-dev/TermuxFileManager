@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -118,10 +119,11 @@ fun AssistantScreen(
 
     val visibleMessages = remember(messages) { collapseAgentActivity(messages) }
 
-    val slashMatches = remember(prompt, installedSkills) {
+    val compactHint = stringResource(R.string.at_compact_desc)
+    val slashMatches = remember(prompt, installedSkills, compactHint) {
         if (prompt.startsWith("/") && !prompt.contains(' ') && !prompt.contains('\n')) {
             val needle = prompt.removePrefix("/").lowercase()
-            installedSkills.filter { it.first.lowercase().contains(needle) }
+            (listOf("compact" to compactHint) + installedSkills).filter { it.first.lowercase().contains(needle) }
         } else emptyList()
     }
 
@@ -594,6 +596,11 @@ private fun AgentActivityBubble(message: MessageRecord, approve: ((Boolean) -> U
                     }
                 }
             }
+            tools.filter { it.optString("name") == "generate_image" }.forEach { entry ->
+                val path = runCatching { JSONObject(entry.optString("output")).optString("preview") }.getOrDefault("")
+                val bitmap = remember(path) { if (path.isBlank()) null else BitmapFactory.decodeFile(path) }
+                if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.fillMaxWidth().heightIn(max = 360.dp))
+            }
             if (expanded) {
                 groups.forEach { (name, entries) ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -688,6 +695,10 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (message.role) {
+                    "summary" -> {
+                        TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.compacted)) }
+                        if (expanded) TfmMarkdownView(message.text, null)
+                    }
                     "status" -> Text(errorText(message.text), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     "error" -> ErrorNotice(message.text)
                     "terminal" -> {

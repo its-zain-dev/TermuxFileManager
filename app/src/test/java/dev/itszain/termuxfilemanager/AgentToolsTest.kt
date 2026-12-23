@@ -29,7 +29,7 @@ class AgentToolsTest {
         val schemas = AgentTools.schemas(AgentTools.all.map { it.name }.toSet())
         assertEquals("namespace", schemas.getJSONObject(0).getString("type"))
         val functions = schemas.getJSONObject(0).getJSONArray("tools")
-        assertEquals(16, functions.length())
+        assertEquals(18, functions.length())
         for(i in 0 until functions.length()) {
             val f = functions.getJSONObject(i);val p = f.getJSONObject("parameters")
             assertFalse(p.getBoolean("additionalProperties"));assertEquals(p.getJSONObject("properties").length(),p.getJSONArray("required").length())
