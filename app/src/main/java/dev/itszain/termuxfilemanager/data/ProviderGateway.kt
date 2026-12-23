@@ -87,9 +87,9 @@ class ProviderGateway(
         } else {
             AiApiClient.payload(
                 context, provider, model, history, request.imagePath,
-                AiSecureStore.settings(context).getInt("output_budget_tokens", 2048),
+                AiSecureStore.settings(context).getInt("output_budget_tokens", 8192),
                 request.nativeTools
-            )
+            ).also { completeBody(it, provider.type, request) }
         }
         if (provider.type == "gemini") {
             address = address.replace("{model}", URLEncoder.encode(model, "UTF-8")).replace(":generateContent", ":streamGenerateContent")
@@ -209,6 +209,38 @@ class ProviderGateway(
             }
         })
         awaitClose { call.cancel() }
+    }
+
+    /** Adds paired tool history and the per-request facts that the Java builders do not know about. */
+    private fun completeBody(body: JSONObject, type: String, request: AiRequest) {
+        val messages = body.optJSONArray("messages")
+        val paired = request.chatMessages
+        if (type == "openai" && messages != null && paired != null) {
+            val rebuilt = JSONArray().put(messages.getJSONObject(0))
+            paired.forEach { rebuilt.put(JSONObject(it)) }
+            // Keep the attached image, which the builder placed on the last user message.
+            val last = messages.getJSONObject(messages.length() - 1)
+            val image = last.optJSONArray("content")?.optJSONObject(1)
+            if (image != null) {
+                for (i in rebuilt.length() - 1 downTo 1) {
+                    val item = rebuilt.getJSONObject(i)
+                    if (item.optString("role") == "user") {
+                        item.put("content", JSONArray()
+                            .put(JSONObject().put("type", "text").put("text", item.optString("content"))).put(image))
+                        break
+                    }
+                }
+            }
+            body.put("messages", rebuilt)
+        }
+        if (request.context.isBlank()) return
+        when (type) {
+            "gemini" -> body.getJSONObject("systemInstruction").getJSONArray("parts")
+                .put(JSONObject().put("text", request.context))
+            "anthropic" -> body.put("system", body.optString("system") + "\n" + request.context)
+            else -> body.optJSONArray("messages")?.optJSONObject(0)
+                ?.let { it.put("content", it.optString("content") + "\n" + request.context) }
+        }
     }
 
     private fun decode(type: String, data: String, listener: AiApiClient.StreamListener, output: StringBuilder): String? {

@@ -72,6 +72,8 @@ fun errorText(code: String): String {
         "agent_stopped" -> R.string.agent_stopped
         "agent_no_progress" -> R.string.agent_no_progress
         "agent_step_limit" -> R.string.agent_step_limit
+        "compact_nothing" -> R.string.compact_nothing
+        "compact_failed" -> R.string.compact_failed
         "tool_disabled" -> R.string.tool_disabled
         "manual_approval_required" -> R.string.manual_approval_required
         "action_declined" -> R.string.action_declined

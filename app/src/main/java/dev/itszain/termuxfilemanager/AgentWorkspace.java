@@ -182,7 +182,7 @@ public final class AgentWorkspace {
             agent.put("webSearch", p.getBoolean("agent_web_search_enabled", true));
             agent.put("thinkingBudgetTokens", p.getInt("thinking_budget_tokens", 0));
             agent.put("thinkingLevel", p.getString("thinking_level", "medium"));
-            agent.put("outputBudgetTokens", p.getInt("output_budget_tokens", 2048));
+            agent.put("outputBudgetTokens", p.getInt("output_budget_tokens", 8192));
             limits.put("dailyMax", p.getInt("rate_daily_max", 40));
             limits.put("gapSeconds", p.getInt("rate_gap_seconds", 3));
             root.put("providers", providers).put("agent", agent).put("rateLimits", limits);

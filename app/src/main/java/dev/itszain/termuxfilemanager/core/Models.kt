@@ -142,7 +142,8 @@ data class AiRequest(
     val sessionKey: String = "",
     val sessionTitle: String = "",
     val workdir: String = "",
-    val autoApprove: Boolean = false
+    val autoApprove: Boolean = false,
+    val chatMessages: List<String>? = null
 )
 
 interface AiGateway {

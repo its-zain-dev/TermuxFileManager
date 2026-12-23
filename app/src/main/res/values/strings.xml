@@ -557,4 +557,16 @@
     <string name="opencode_sign_out">Sign out of OpenCode</string>
     <string name="opencode_go_api_key_note">OpenCode Go currently uses API-key authentication. Device OAuth is available for OpenCode Console only.</string>
     <string name="opencode_oauth_active">OAuth account connected. This API key is an optional fallback.</string>
+    <string name="at_image">Generate images</string>
+    <string name="at_image_desc">Create an image from a description.</string>
+    <string name="at_compact">Compact conversation</string>
+    <string name="at_compact_desc">Summarize the conversation to free context.</string>
+    <string name="image_endpoint">Image API URL (…/v1)</string>
+    <string name="image_model">Image model (optional)</string>
+    <string name="image_key">Image API key (empty keeps the saved one)</string>
+    <string name="auto_compact">Compact automatically</string>
+    <string name="context_window">Model context window (tokens)</string>
+    <string name="compacted">Conversation compacted</string>
+    <string name="compact_nothing">Nothing to compact yet.</string>
+    <string name="compact_failed">Compaction failed; the conversation is unchanged.</string>
 </resources>

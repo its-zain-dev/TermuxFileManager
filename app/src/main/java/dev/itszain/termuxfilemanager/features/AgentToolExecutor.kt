@@ -83,10 +83,15 @@ class AgentToolExecutor(private val graph: AppGraph) {
                     else -> action.value("command")
                 }
                 val dir = if (action.tool == "run_shell") AgentPaths.workdir(action.value("workdir"), directory) else path
+                require(action.tool != "run_shell" || !AgentHistory.blocksForever(command)) {
+                    "This server command never exits. Run it as: nohup CMD > ~/server.log 2>&1 < /dev/null & then check it with curl."
+                }
                 val result = graph.commands.execute(CommandSpec(command, dir, "AI · ${action.tool}", chat.sessionId.ifBlank { chat.id }))
                 JSONObject().put("ok", result.exitCode == 0).put("exit_code", result.exitCode)
                     .put("stdout", result.stdout.takeLast(12000)).put("stderr", result.stderr.takeLast(3000)).toString()
             }
+            "generate_image" -> ImageTool.generate(graph, action.value("prompt"), chat.id)
+            "compact_context" -> JSONObject().put("ok", true).put("note", "The conversation will be summarized now.").toString()
             "web_search" -> AgentWebSearch.search(action.value("query"))
             "save_memory" -> {
                 val result = graph.commands.execute(CommandSpec(AgentWorkspace.appendMemoryCommand(action.value("content")), ownerId = chat.id, label = "Memory", kind = "workspace"))

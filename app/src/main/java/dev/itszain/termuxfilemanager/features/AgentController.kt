@@ -89,6 +89,11 @@ class AgentController(
         var effectiveModel = ""
         var fallbackUsed = false
         var fallbackReason = ""
+        if (prompt.trim().equals("/compact", ignoreCase = true)) {
+            val done = compact(chatId, chat.provider, AiSecureStore.getModel(graph.context, chat.provider), 0)
+            if (!done) message(chatId, "status", "compact_nothing")
+            return
+        }
         val expanded = AgentSkillManager.expandSlashCommand(graph.context, prompt) ?: error("unknown_skill")
         message(chatId, "user", prompt, JSONObject().put("expanded_prompt", expanded).toString())
         val failures = mutableSetOf<String>()
@@ -96,6 +101,8 @@ class AgentController(
         var requestCount = 0
         var toolRounds = 0
         var silentThinkingContext = ""
+        var overflowRetried = false
+        var forceCompact = false
         while (true) {
             currentCoroutineContext().ensureActive()
             chat = graph.dao.chat(chatId) ?: return
@@ -107,13 +114,18 @@ class AgentController(
             val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type in setOf("gemini", "openai")
             val account = if (native) graph.chatGpt.active.value else ""
             val enabled = AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name }.toSet()
-            val rows = graph.dao.history(chatId).filter { it.status != "invalid" }.takeLast(64)
-            val history = rows.filter { it.role in setOf("user", "assistant", "tool_output", "agent_control") && it.text.isNotBlank() }.map { row ->
-                val text = if (row.role == "user") JSONObject(row.metadata).optString("expanded_prompt", row.text)
-                else if (row.role == "tool_output") "[TOOL OUTPUT]\n${row.text.take(16000)}\n[END TOOL OUTPUT]"
-                else row.text
-                (if (row.role == "assistant") "assistant" else "user") to text
+            val autoCompact = preferences.getBoolean("auto_compact_enabled", true)
+            var rows = AgentHistory.activeRows(graph.dao.history(chatId))
+            val window = preferences.getInt("context_window_tokens", 32000)
+            val reserved = 4000 + preferences.getInt("output_budget_tokens", 8192).coerceAtMost(window / 4)
+            if (forceCompact || (autoCompact && AgentHistory.estimateTokens(rows) + reserved > window)) {
+                val keep = if (forceCompact) 2 else 6
+                forceCompact = false
+                if (compact(chatId, effectiveProvider, model, keep)) rows = AgentHistory.activeRows(graph.dao.history(chatId))
             }
+            // Without compaction, still bound the request size.
+            if (!autoCompact) rows = rows.drop(AgentHistory.cutIndex(rows, 200.coerceAtMost(rows.size)))
+            val history = AgentHistory.textHistory(rows)
             val facts = JSONObject().put("provider", effectiveProvider).put("model", model)
                 .put("workdir", AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()))
                 .put("enabled_tools", JSONArray(enabled.toList()))
@@ -141,12 +153,16 @@ class AgentController(
                 model, requestContext,
                 sessionKey = chatId, sessionTitle = chat.name,
                 workdir = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()),
-                autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
+                autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false),
+                chatMessages = AgentHistory.chatMessages(rows) +
+                    if (silentThinkingContext.isBlank()) emptyList() else
+                        listOf(JSONObject().put("role", "user").put("content", "[CONTINUATION CONTEXT]\n$silentThinkingContext").toString())
             )
             var retryCount = 0
             var activeRequest = aiRequest
             val maxRetries = preferences.getInt("provider_retry_max", 3).coerceIn(0, 10)
             val retryBaseSeconds = preferences.getInt("provider_retry_delay_seconds", 3).coerceIn(1, 300)
+            var overflow = false
             while (true) {
                 var lastSave = 0L
                 try {
@@ -181,6 +197,11 @@ class AgentController(
                     withContext(NonCancellable) { graph.dao.saveMessage(record.copy(status = "interrupted")) }
                     throw cancelled
                 } catch (error: Exception) {
+                    if (autoCompact && !overflowRetried && AgentHistory.isOverflow(error)) {
+                        overflowRetried = true
+                        overflow = true
+                        break
+                    }
                     val retryDelay = if (retryCount < maxRetries) {
                         ProviderRetryPolicy.delayMillis(
                             error,
@@ -256,6 +277,11 @@ class AgentController(
                         throw cancelled
                     }
                 }
+            }
+            if (overflow) {
+                forceCompact = true
+                graph.dao.saveMessage(record.copy(status = "invalid"))
+                continue
             }
             if (calls.isNotEmpty() && !meta.has("response_output")) {
                 meta.put(
@@ -457,6 +483,37 @@ class AgentController(
                 message(chatId, "status", "agent_no_progress")
                 return
             }
+            if (completed.any { it.action.tool == "compact_context" && it.record.status == "complete" }) {
+                compact(chatId, effectiveProvider, model, 0)
+            }
+        }
+    }
+
+    /** Replaces older rows with a model-written summary. Rows stay visible in the chat. */
+    private suspend fun compact(chatId: String, provider: String, model: String, keep: Int): Boolean {
+        val all = graph.dao.history(chatId)
+        val rows = AgentHistory.activeRows(all)
+        val head = rows.take(AgentHistory.cutIndex(rows, keep))
+        if (head.size < 2) return false
+        val preferences = AiSecureStore.settings(graph.context)
+        val gap = preferences.getInt("rate_gap_seconds", 3).coerceIn(0, 3600) * 1000L
+        val window = preferences.getInt("context_window_tokens", 32000)
+        return try {
+            delay(gap)
+            var summary = ""
+            val request = AiRequest(provider, listOf("user" to AgentHistory.summaryPrompt(head, window)), model = model, sessionKey = "compact-$chatId")
+            ai.stream(request).collect { if (it is AiEvent.Complete) summary = it.value }
+            delay(gap)
+            check(summary.isNotBlank()) { "empty_summary" }
+            val latest = all.lastOrNull { it.role == "user" }?.let { AgentHistory.userText(it).take(4000) }.orEmpty()
+            if (latest.isNotBlank()) summary += "\n\nLatest user request (verbatim):\n$latest"
+            message(chatId, AgentHistory.SUMMARY, summary, JSONObject().put("upto", head.last().id).toString())
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            message(chatId, "status", "compact_failed")
+            false
         }
     }
 }

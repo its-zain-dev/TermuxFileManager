@@ -557,4 +557,16 @@
     <string name="opencode_sign_out">تسجيل الخروج من OpenCode</string>
     <string name="opencode_go_api_key_note">OpenCode Go يستخدم حالياً مصادقة مفتاح API. تسجيل الدخول عبر Device OAuth متاح لـ OpenCode Console فقط.</string>
     <string name="opencode_oauth_active">حساب OAuth متصل. مفتاح API خيار احتياطي اختياري.</string>
+    <string name="at_image">توليد الصور</string>
+    <string name="at_image_desc">إنشاء صورة من وصف.</string>
+    <string name="at_compact">ضغط المحادثة</string>
+    <string name="at_compact_desc">تلخيص المحادثة لتوفير مساحة السياق.</string>
+    <string name="image_endpoint">رابط واجهة الصور (…/v1)</string>
+    <string name="image_model">موديل الصور (اختياري)</string>
+    <string name="image_key">مفتاح الصور (الفارغ يبقي المحفوظ)</string>
+    <string name="auto_compact">ضغط تلقائي</string>
+    <string name="context_window">سعة سياق الموديل (توكن)</string>
+    <string name="compacted">تم ضغط المحادثة</string>
+    <string name="compact_nothing">لا يوجد ما يُضغط بعد.</string>
+    <string name="compact_failed">فشل الضغط، المحادثة لم تتغير.</string>
 </resources>
