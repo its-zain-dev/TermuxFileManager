@@ -1,8 +1,8 @@
 # Privacy Policy — Termux File Manager
 
 **Effective date:** 17 December 2026
-**Applies to:** `dev.itszain.termuxfilemanager` (Termux File Manager), version 2.0.0
-(versionCode 11), and the corresponding open-source repository.
+**Applies to:** `dev.itszain.termuxfilemanager` (Termux File Manager), version 2.1.0
+(versionCode 12), and the corresponding open-source repository.
 
 Termux File Manager (TFM) is a local-first Android file manager and developer workspace for Termux.
 The developer operates no backend service and does not receive your files, terminal output, prompts,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- **Fixed AI agent path errors**: File tools now normalize `/` and `~/`/`$HOME` shorthand to the absolute Termux home path (`/data/data/com.termux/files/home`), and relative paths resolve against the selected session directory.
+- **Valid shell working directory**: `run_shell` now always receives a non-empty absolute `workdir` (the selected session directory by default) instead of `/` or `~/`, and assistant prompts/tool descriptions instruct the model to use absolute Termux paths.
+- Bumped app version to `2.1.0` / `versionCode 12` so v2.0.0 installations receive this as an in-app update.
+
 ## 2.0.0
 
 - **Official v2 release**: Bumped the app to version `2.0.0` / `versionCode 11`.

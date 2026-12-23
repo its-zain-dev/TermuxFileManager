@@ -1,0 +1,1 @@
+Version 2.1.0: AI agent file tools now normalize / and ~/ to the absolute Termux home path, and run_shell always receives a valid non-empty workdir so commands and file edits stop failing with permission errors.

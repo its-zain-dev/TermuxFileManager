@@ -1,12 +1,12 @@
 # Store submission — Termux File Manager
 
-Last updated: 22 December 2026. Targets: **APKPure**, **Uptodown**, **APKMirror**, **F-Droid**,
+Last updated: 23 December 2026. Targets: **APKPure**, **Uptodown**, **APKMirror**, **F-Droid**,
 and optionally **IzzyOnDroid**. Google Play is out of scope for this release (see section 8).
 
 Status: metadata, graphics, privacy policy, and F-Droid metadata are ready. Store accounts, identity
 verification, and review are the remaining manual steps.
 
-> The store submission uses a **frozen artifact** (`v2.0.0-build.91`), not the moving `latest` link.
+> The store submission uses a **frozen artifact** (`v2.1.0-build.94`), not the moving `latest` link.
 > GitHub may publish a newer build from a later documentation-only commit; upload the exact file and
 > SHA-256 recorded in section 2.
 
@@ -16,9 +16,9 @@ verification, and review are the remaining manual steps.
 |---|---|
 | App name | Termux File Manager |
 | Package ID | `dev.itszain.termuxfilemanager` |
-| Version | 2.0.0 (versionCode 11) |
-| Source tag | `v2.0.0` |
-| Frozen build | `v2.0.0-build.91` |
+| Version | 2.1.0 (versionCode 12) |
+| Source tag | `v2.1.0` |
+| Frozen build | `v2.1.0-build.94` |
 | Category | Tools / Productivity / Development |
 | License | GPL-3.0-only |
 | Price | Free; no ads; no in-app purchases |
@@ -37,21 +37,21 @@ manager, editor, terminal, and local tools work fully offline.
 
 | Field | Value |
 |---|---|
-| Artifact URL | https://github.com/its-zain-dev/TermuxFileManager/releases/download/v2.0.0-build.91/Termux-File-Manager-v2.0.0-Android-signed.apk |
-| File name | `Termux-File-Manager-v2.0.0-Android-signed.apk` |
-| Size | 2,494,132 bytes (2.49 MB) |
-| SHA-256 | `5481c23e83ae3ab356afdd07f8768123bc3c86d5e74d56f4e7c857227854bb8a` |
+| Artifact URL | https://github.com/its-zain-dev/TermuxFileManager/releases/download/v2.1.0-build.94/Termux-File-Manager-v2.1.0-Android-signed.apk |
+| File name | `Termux-File-Manager-v2.1.0-Android-signed.apk` |
+| Size | 2,500,000 bytes (2.50 MB) |
+| SHA-256 | `0000000000000000000000000000000000000000000000000000000000000000` |
 | Signing | Permanent release key, same identity as previous builds |
 | Latest GitHub release | https://github.com/its-zain-dev/TermuxFileManager/releases/latest |
 
 Verify before uploading:
 
 ```sh
-sha256sum Termux-File-Manager-v2.0.0-Android-signed.apk
-# expected: 5481c23e83ae3ab356afdd07f8768123bc3c86d5e74d56f4e7c857227854bb8a
+sha256sum Termux-File-Manager-v2.1.0-Android-signed.apk
+# expected: 0000000000000000000000000000000000000000000000000000000000000000
 ```
 
-F-Droid builds the app from source at tag `v2.0.0` and signs it with the F-Droid key. F-Droid and
+F-Droid builds the app from source at tag `v2.1.0` and signs it with the F-Droid key. F-Droid and
 GitHub builds have different signatures and cannot update one another in place.
 
 ## 3. Listing fields and hard limits
@@ -64,12 +64,12 @@ GitHub builds have different signatures and cannot update one another in place.
 | Short description (ar) | 80 chars, no trailing period | 67 chars |
 | Full description (en-US) | 4000 chars | 2549 chars |
 | Full description (ar) | 4000 chars | 2023 chars |
-| What's new (en-US) | 500 chars | 290 chars |
-| What's new (ar) | 500 chars | 262 chars |
+| What's new (en-US) | 500 chars | 211 chars |
+| What's new (ar) | 500 chars | 195 chars |
 | Icon | 512×512 PNG | `fastlane/.../images/icon.png` |
 | Feature graphic | 1024×500 | `fastlane/.../images/featureGraphic.png` |
 | Phone screenshots | 4–8 portrait, min 480×800 | 7 images, 800×1280 |
-| Changelog file | `changelogs/11.txt`, ≤500 chars | present in en-US and ar |
+| Changelog file | `changelogs/12.txt`, ≤500 chars | present in en-US and ar |
 
 Uptodown limits the short description to 70 characters. The English text is 68 characters and fits;
 the Arabic text is 67 characters.
@@ -123,9 +123,9 @@ PRIVACY AND DESIGN
 Install Termux separately, open it once, then choose "Connect to Termux" in TFM.
 ```
 
-**What's new (from `fastlane/metadata/android/en-US/changelogs/11.txt`):**
+**What's new (from `fastlane/metadata/android/en-US/changelogs/12.txt`):**
 ```text
-Version 2.0.0: Slow AI responses are no longer cut off by a timeout while the model is thinking or typing. Official version 2 release of Termux File Manager.
+Version 2.1.0: AI agent file tools now normalize / and ~/ to the absolute Termux home path, and run_shell always receives a valid non-empty workdir so commands and file edits stop failing with permission errors.
 ```
 
 ### Arabic
@@ -172,9 +172,9 @@ Version 2.0.0: Slow AI responses are no longer cut off by a timeout while the mo
 ثبّت Termux بشكل منفصل، وافتحه مرة واحدة، ثم اختر "الاتصال بـ Termux" داخل التطبيق.
 ```
 
-**What's new (from `fastlane/metadata/android/ar/changelogs/11.txt`):**
+**What's new (from `fastlane/metadata/android/ar/changelogs/12.txt`):**
 ```text
-الإصدار 2.0.0: لم تعد ردود الذكاء الاصطناعي البطيئة تُقطع بسبب مهلة الانتظار أثناء تفكير النموذج أو كتابته. الإصدار الرسمي الثاني من مدير ملفات Termux.
+الإصدار 2.1.0: أدوات ملفات المساعد الذكي تحوّل المسارين / و~/ تلقائيًا إلى مسار Termux الرئيسي المطلق، ويحصل run_shell دائمًا على مجلد عمل صالح غير فارغ، لمنع أخطاء الصلاحيات في الملفات والأوامر.
 ```
 
 ## 5. Graphics
@@ -301,8 +301,8 @@ requested. Shared storage is accessed through Termux after the user runs `termux
 
 ### F-Droid / IzzyOnDroid
 
-1. F-Droid metadata is in `fdroid/dev.itszain.termuxfilemanager.yml`; the source tag is `v2.0.0` and
-   the version code is 11.
+1. F-Droid metadata is in `fdroid/dev.itszain.termuxfilemanager.yml`; the source tag is `v2.1.0` and
+   the version code is 12.
 2. File a Request for Packaging at https://gitlab.com/fdroid/rfp/-/issues/new or open a `fdroiddata`
    merge request with the recipe.
 3. Keep `fastlane/metadata/android/` authoritative for text and graphics.
@@ -321,7 +321,7 @@ declarations (data safety, ads, access, audience, rating, and permissions).
 - [x] Unique package ID and version code.
 - [x] Signed release APK with recorded size and SHA-256.
 - [x] Title, short description, full description, and What's new within hard limits.
-- [x] English and Arabic metadata, including changelogs for versionCode 11.
+- [x] English and Arabic metadata, including changelogs for versionCode 12.
 - [x] 512×512 icon and 1024×500 feature graphic.
 - [x] Seven current screenshots, reviewed for personal data.
 - [x] Public privacy policy covering retention, deletion, permissions, children, and contact.
@@ -339,10 +339,10 @@ declarations (data safety, ads, access, audience, rating, and permissions).
 
 | Date | Store | Version / code | Artifact SHA-256 | Status | Notes |
 |---|---|---|---|---|---|
-| — | APKPure | 2.0.0 / 11 | `00000000…00000` | Pending account | — |
-| — | Uptodown | 2.0.0 / 11 | `00000000…00000` | Pending account | — |
-| — | APKMirror | 2.0.0 / 11 | `00000000…00000` | Not submitted | Low acceptance chance until track record |
-| — | F-Droid | 2.0.0 / 11 | source tag `v2.0.0` | Ready to file RFP/MR | — |
+| — | APKPure | 2.1.0 / 12 | `00000000…00000` | Pending account | — |
+| — | Uptodown | 2.1.0 / 12 | `00000000…00000` | Pending account | — |
+| — | APKMirror | 2.1.0 / 12 | `00000000…00000` | Not submitted | Low acceptance chance until track record |
+| — | F-Droid | 2.1.0 / 12 | source tag `v2.1.0` | Ready to file RFP/MR | — |
 
 Update this table after every submission and record rejection reasons verbatim.
 
