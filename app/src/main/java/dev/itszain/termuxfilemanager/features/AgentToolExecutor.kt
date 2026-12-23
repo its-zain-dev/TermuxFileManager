@@ -9,14 +9,13 @@ import org.json.JSONObject
 
 class AgentToolExecutor(private val graph: AppGraph) {
     suspend fun execute(action: AgentAction, chat: ChatRecord, model: String): String {
-        val directory = graph.dao.session(chat.sessionId)?.workdir ?: "~/"
+        val directory = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty())
         val requested = action.value("path").ifBlank { directory }
-        val path = if (requested.startsWith("/") || requested == "~" || requested.startsWith("~/")) requested
-        else directory.trimEnd('/') + "/" + requested
+        val path = AgentPaths.resolve(requested, directory)
         return when (action.tool) {
             "app_info" -> JSONObject().put("ok", true).put("provider", chat.provider).put("model", model)
                 .put("identity_source", "Configured model ID sent in this request; backend weights are not independently attested.")
-                .put("session", graph.dao.session(chat.sessionId)?.let { JSONObject().put("name", it.name).put("workdir", it.workdir) } ?: JSONObject.NULL)
+                .put("session", graph.dao.session(chat.sessionId)?.let { JSONObject().put("name", it.name).put("workdir", AgentPaths.sessionWorkdir(it.workdir)) } ?: JSONObject.NULL)
                 .put("termux_permission", TermuxCommandRunner.hasPermission(graph.context))
                 .put("tools", JSONArray(AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name })).toString()
             "list_files", "search_files" -> {
@@ -83,7 +82,7 @@ class AgentToolExecutor(private val graph: AppGraph) {
                     "project_inspect" -> "pwd; ls -la; for c in git python node npm java javac clang make cargo go; do command -v \"\$c\" || true; done"
                     else -> action.value("command")
                 }
-                val dir = if (action.tool == "run_shell") action.value("workdir").ifBlank { path } else path
+                val dir = if (action.tool == "run_shell") AgentPaths.workdir(action.value("workdir"), directory) else path
                 val result = graph.commands.execute(CommandSpec(command, dir, "AI · ${action.tool}", chat.sessionId.ifBlank { chat.id }))
                 JSONObject().put("ok", result.exitCode == 0).put("exit_code", result.exitCode)
                     .put("stdout", result.stdout.takeLast(12000)).put("stderr", result.stderr.takeLast(3000)).toString()

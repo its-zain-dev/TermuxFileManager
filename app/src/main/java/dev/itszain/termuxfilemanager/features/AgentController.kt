@@ -115,7 +115,7 @@ class AgentController(
                 (if (row.role == "assistant") "assistant" else "user") to text
             }
             val facts = JSONObject().put("provider", effectiveProvider).put("model", model)
-                .put("workdir", graph.dao.session(chat.sessionId)?.workdir ?: "~/")
+                .put("workdir", AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()))
                 .put("enabled_tools", JSONArray(enabled.toList()))
             val meta = JSONObject().put("request_provider", effectiveProvider).put("request_model", model).put("request_account", account).apply {
                 if (fallbackUsed) {
@@ -140,7 +140,7 @@ class AgentController(
                 if (native) ResponsesHistory.build(rows, model, account) else null,
                 model, requestContext,
                 sessionKey = chatId, sessionTitle = chat.name,
-                workdir = graph.dao.session(chat.sessionId)?.workdir ?: "~/",
+                workdir = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()),
                 autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
             )
             var retryCount = 0
@@ -207,7 +207,7 @@ class AgentController(
                             val fallbackFacts = JSONObject()
                                 .put("provider", fallbackProvider)
                                 .put("model", selectedFallbackModel)
-                                .put("workdir", graph.dao.session(chat.sessionId)?.workdir ?: "~/")
+                                .put("workdir", AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()))
                                 .put("enabled_tools", JSONArray(enabled.toList()))
                             effectiveProvider = fallbackProvider
                             effectiveModel = selectedFallbackModel

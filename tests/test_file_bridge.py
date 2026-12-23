@@ -260,5 +260,27 @@ class FileBridgeTests(unittest.TestCase):
         payload = json.loads(result.stdout)
         self.assertTrue(payload['ok']); self.assertEqual(1, payload['version']); self.assertEqual('', result.stderr)
 
+    def test_home_and_prefix_shorthand_expand(self):
+        home = self.root / 'home'; prefix = self.root / 'usr'
+        home.mkdir(); prefix.mkdir()
+        (home / 'note.txt').write_text('ok')
+        old_home, old_prefix = bridge.HOME, bridge.PREFIX
+        try:
+            bridge.HOME, bridge.PREFIX = str(home), str(prefix)
+            for value in ('~', '~/', '~/', '$HOME', '${HOME}', '$HOME/', '${HOME}/'):
+                result = bridge.dispatch('list', {'version': 1, 'path': value})
+                self.assertTrue(result['ok'], value)
+                self.assertEqual(str(home), result['path'], value)
+            for value in ('~/note.txt', '$HOME/note.txt', '${HOME}/note.txt'):
+                result = bridge.dispatch('read', {'version': 1, 'path': value})
+                self.assertTrue(result['ok'], value)
+                self.assertEqual('ok', result['text'], value)
+            result = bridge.dispatch('list', {'version': 1, 'path': '$PREFIX'})
+            self.assertTrue(result['ok']); self.assertEqual(str(prefix), result['path'])
+            result = bridge.dispatch('list', {'version': 1, 'path': '${PREFIX}/'})
+            self.assertTrue(result['ok']); self.assertEqual(str(prefix), result['path'])
+        finally:
+            bridge.HOME, bridge.PREFIX = old_home, old_prefix
+
 
 if __name__ == '__main__': unittest.main()
