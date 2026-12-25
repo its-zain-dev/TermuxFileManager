@@ -569,4 +569,17 @@
     <string name="compacted">تم ضغط المحادثة</string>
     <string name="compact_nothing">لا يوجد ما يُضغط بعد.</string>
     <string name="compact_failed">فشل الضغط، المحادثة لم تتغير.</string>
+    <string name="terminals_title">الطرفيات</string>
+    <string name="terminals_desc">اختر الطرفية التي تنفّذ الأوامر في تبويب الطرفية، والطرفية التي يستخدمها وكيل الذكاء الاصطناعي. يبقى Termux متاحًا.</string>
+    <string name="primary_terminal">الطرفية الأساسية</string>
+    <string name="agent_terminal">طرفية الوكيل</string>
+    <string name="terminal_builtin">لينكس مدمج</string>
+    <string name="terminal_termux">Termux</string>
+    <string name="terminal_follow_primary">نفس الأساسية</string>
+    <string name="terminal_builtin_hint">لينكس المدمج يتضمن bash 5.2 ويستخدم أدوات الهاتف الموجودة. يبدأ بسرعة ولا يحتاج تطبيقًا إضافيًا. مجلده الرئيسي داخل التطبيق.</string>
+    <string name="agent_terminal_hint">يستخدم الوكيل هذه الطرفية لأوامر الصدفة. أدوات الملفات ما زالت تقرأ الملفات عبر Termux.</string>
+    <string name="terminal_builtin_home">المجلد الرئيسي: %1$s</string>
+    <string name="agent_uses_terminal">الوكيل يستخدم %1$s</string>
+    <string name="run_interactive_builtin">تشغيل تفاعلي (الصدفة المدمجة)</string>
+    <string name="command_notice_builtin">يعمل هذا الأمر كمستخدم هذا التطبيق في صدفة لينكس المدمجة، داخل مجلد التطبيق الرئيسي.</string>
 </resources>

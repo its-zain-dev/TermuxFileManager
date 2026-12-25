@@ -3,6 +3,7 @@ package dev.itszain.termuxfilemanager.features
 import dev.itszain.termuxfilemanager.*
 import dev.itszain.termuxfilemanager.core.*
 import dev.itszain.termuxfilemanager.data.ChatRecord
+import dev.itszain.termuxfilemanager.data.TerminalChoice
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,11 +13,20 @@ class AgentToolExecutor(private val graph: AppGraph) {
         val directory = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty())
         val requested = action.value("path").ifBlank { directory }
         val path = AgentPaths.resolve(requested, directory)
+        val terminalPrefs = AiSecureStore.settings(graph.context)
+        val agentTerminal = TerminalChoice.normalizeAgent(terminalPrefs.getString(TerminalChoice.KEY_AGENT, TerminalChoice.PRIMARY))
+        val requestedTerminal = when (agentTerminal) {
+            TerminalChoice.TERMUX -> TerminalChoice.TERMUX
+            TerminalChoice.BUILTIN -> TerminalChoice.BUILTIN
+            else -> TerminalChoice.AUTO
+        }
         return when (action.tool) {
             "app_info" -> JSONObject().put("ok", true).put("provider", chat.provider).put("model", model)
                 .put("identity_source", "Configured model ID sent in this request; backend weights are not independently attested.")
                 .put("session", graph.dao.session(chat.sessionId)?.let { JSONObject().put("name", it.name).put("workdir", AgentPaths.sessionWorkdir(it.workdir)) } ?: JSONObject.NULL)
                 .put("termux_permission", TermuxCommandRunner.hasPermission(graph.context))
+                .put("terminal_primary", TerminalChoice.normalizePrimary(terminalPrefs.getString(TerminalChoice.KEY_PRIMARY, TerminalChoice.BUILTIN)))
+                .put("terminal_agent", agentTerminal)
                 .put("tools", JSONArray(AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name })).toString()
             "list_files", "search_files" -> {
                 val page = graph.files.list(
@@ -86,7 +96,7 @@ class AgentToolExecutor(private val graph: AppGraph) {
                 require(action.tool != "run_shell" || !AgentHistory.blocksForever(command)) {
                     "This server command never exits. Run it as: nohup CMD > ~/server.log 2>&1 < /dev/null & then check it with curl."
                 }
-                val result = graph.commands.execute(CommandSpec(command, dir, "AI · ${action.tool}", chat.sessionId.ifBlank { chat.id }))
+                val result = graph.commands.execute(CommandSpec(command, dir, "AI · ${action.tool}", chat.sessionId.ifBlank { chat.id }, terminal = requestedTerminal))
                 JSONObject().put("ok", result.exitCode == 0).put("exit_code", result.exitCode)
                     .put("stdout", result.stdout.takeLast(12000)).put("stderr", result.stderr.takeLast(3000)).toString()
             }
@@ -94,7 +104,7 @@ class AgentToolExecutor(private val graph: AppGraph) {
             "compact_context" -> JSONObject().put("ok", true).put("note", "The conversation will be summarized now.").toString()
             "web_search" -> AgentWebSearch.search(action.value("query"))
             "save_memory" -> {
-                val result = graph.commands.execute(CommandSpec(AgentWorkspace.appendMemoryCommand(action.value("content")), ownerId = chat.id, label = "Memory", kind = "workspace"))
+                val result = graph.commands.execute(CommandSpec(AgentWorkspace.appendMemoryCommand(action.value("content")), ownerId = chat.id, label = "Memory", kind = "workspace", terminal = TerminalChoice.TERMUX))
                 if (result.exitCode == 0) {
                     val old = AiSecureStore.settings(graph.context).getString("agent_workspace_memory", "").orEmpty()
                     graph.settings.set("agent_workspace_memory", old + "\n" + action.value("content"))

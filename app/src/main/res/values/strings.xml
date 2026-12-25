@@ -569,4 +569,17 @@
     <string name="compacted">Conversation compacted</string>
     <string name="compact_nothing">Nothing to compact yet.</string>
     <string name="compact_failed">Compaction failed; the conversation is unchanged.</string>
+    <string name="terminals_title">Terminals</string>
+    <string name="terminals_desc">Choose which terminal runs commands in the Terminal tab and which terminal the AI agent uses. Termux stays available.</string>
+    <string name="primary_terminal">Primary terminal</string>
+    <string name="agent_terminal">Agent terminal</string>
+    <string name="terminal_builtin">Built-in Linux</string>
+    <string name="terminal_termux">Termux</string>
+    <string name="terminal_follow_primary">Same as primary</string>
+    <string name="terminal_builtin_hint">Built-in Linux includes bash 5.2 and uses the phone\'s own tools. It starts fast and needs no extra app. Its home folder is inside this app.</string>
+    <string name="agent_terminal_hint">The agent uses this terminal for shell commands. File tools still read files through Termux.</string>
+    <string name="terminal_builtin_home">Home: %1$s</string>
+    <string name="agent_uses_terminal">Agent uses %1$s</string>
+    <string name="run_interactive_builtin">Run interactively (built-in shell)</string>
+    <string name="command_notice_builtin">This command runs as this app\'s user in the built-in Linux shell, inside the app\'s own home folder.</string>
 </resources>

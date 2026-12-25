@@ -1,0 +1,21 @@
+--- a/bashline.c	2022-04-17 22:37:12.000000000 +0000
++++ b/bashline.c	2026-12-24 13:39:28.402863675 +0000
+@@ -2645,7 +2645,7 @@
+      const char *text;
+      int state;
+ {
+-#if defined (__WIN32__) || defined (__OPENNT) || !defined (HAVE_GRP_H)
++#if defined (__WIN32__) || defined (__OPENNT) || defined (__ANDROID__) || !defined (HAVE_GRP_H)
+   return ((char *)NULL);
+ #else
+   static char *gname = (char *)NULL;
+--- a/lib/termcap/tparam.c	2009-01-04 19:40:09.000000000 +0000
++++ b/lib/termcap/tparam.c	2026-12-24 13:39:28.418403717 +0000
+@@ -55,6 +55,7 @@
+ #endif /* not HAVE_CONFIG_H */
+ 
+ #include "ltcap.h"
++#include <unistd.h>
+ 
+ #ifndef NULL
+ #define NULL (char *) 0

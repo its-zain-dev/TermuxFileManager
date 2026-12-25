@@ -17,10 +17,14 @@ class AppGraph(val context: Context) {
     val database = AppDatabase.create(context)
     val dao = database.dao()
     val settings = SettingsRepository(context)
-    val commands = TermuxGateway(context, dao)
-    val files = TermuxFileRepository(context, commands)
+    val termux = TermuxGateway(context, dao)
+    val builtin = BuiltinShellGateway(context, dao, scope)
+    val commands = TerminalRoutingGateway(termux, builtin) {
+        TerminalChoice.normalizePrimary(AiSecureStore.settings(context).getString(TerminalChoice.KEY_PRIMARY, TerminalChoice.BUILTIN))
+    }
+    val files = TermuxFileRepository(context, termux)
     val chatGpt = ChatGptAuth(context, scope) { agent.stopAll() }
-    val openCode = OpenCodeManager(context, commands)
+    val openCode = OpenCodeManager(context, termux)
     val openCodeAuth = OpenCodeConsoleAuth(context, scope)
     val ai = ProviderGateway(
         context,

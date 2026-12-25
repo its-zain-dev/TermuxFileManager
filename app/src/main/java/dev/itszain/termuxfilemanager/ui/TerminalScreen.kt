@@ -19,8 +19,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.itszain.termuxfilemanager.R
+import dev.itszain.termuxfilemanager.data.TerminalChoice
 import dev.itszain.termuxfilemanager.features.AgentAction
 import dev.itszain.termuxfilemanager.features.WorkspaceModel
+import kotlinx.coroutines.launch
 
 @Composable
 fun TerminalScreen(
@@ -38,6 +40,9 @@ fun TerminalScreen(
     val current = sessions.firstOrNull { it.id == activeId }
     val clipboard = LocalClipboardManager.current
     val cs = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val primary = prefs.primaryTerminal
+    val builtinHome = model.graph.builtin.home.absolutePath
 
     var command by rememberSaveable { mutableStateOf("") }
     var directory by rememberSaveable { mutableStateOf("~/") }
@@ -109,7 +114,48 @@ fun TerminalScreen(
             }
         }
 
-        // Working directory + Open Termux shell button
+        // Terminal switcher: built-in Linux or Termux
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(
+                selected = primary == TerminalChoice.BUILTIN,
+                onClick = { scope.launch { model.graph.settings.set(TerminalChoice.KEY_PRIMARY, TerminalChoice.BUILTIN) } },
+                label = { Text(stringResource(R.string.terminal_builtin)) },
+                leadingIcon = { Icon(Icons.Outlined.Bolt, null, Modifier.size(16.dp)) }
+            )
+            FilterChip(
+                selected = primary == TerminalChoice.TERMUX,
+                onClick = { scope.launch { model.graph.settings.set(TerminalChoice.KEY_PRIMARY, TerminalChoice.TERMUX) } },
+                label = { Text(stringResource(R.string.terminal_termux)) },
+                leadingIcon = { Icon(Icons.Outlined.Terminal, null, Modifier.size(16.dp)) }
+            )
+            val agentName = stringResource(
+                when (prefs.agentTerminal) {
+                    TerminalChoice.TERMUX -> R.string.terminal_termux
+                    TerminalChoice.BUILTIN -> R.string.terminal_builtin
+                    else -> if (primary == TerminalChoice.TERMUX) R.string.terminal_termux else R.string.terminal_builtin
+                }
+            )
+            Text(
+                stringResource(R.string.agent_uses_terminal, agentName),
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (primary == TerminalChoice.BUILTIN) {
+            Text(
+                stringResource(R.string.terminal_builtin_home, builtinHome),
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // Working directory + Open shell button
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(
                 directory, { directory = it },
@@ -125,7 +171,10 @@ fun TerminalScreen(
                 }
             )
             FilledTonalIconButton(
-                onClick = { model.runCommand("bash -l", directory, interactive = true, label = "Interactive Shell") },
+                onClick = {
+                    val builtinCommand = if (model.graph.builtin.hasBundledBash) "bash" else "sh"
+                    model.runCommand(if (primary == TerminalChoice.BUILTIN) builtinCommand else "bash -l", directory, interactive = true, label = "Interactive Shell")
+                },
                 modifier = Modifier.size(50.dp)
             ) {
                 Icon(Icons.Outlined.OpenInNew, stringResource(R.string.open_terminal))
@@ -199,7 +248,11 @@ fun TerminalScreen(
                 )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(interactive, { interactive = it })
-                    Text(stringResource(R.string.run_interactive), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(if (primary == TerminalChoice.BUILTIN) R.string.run_interactive_builtin else R.string.run_interactive),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     IconButton(onClick = { historyDialog = true }, enabled = commands.isNotEmpty()) {
                         Icon(Icons.Outlined.History, stringResource(R.string.command_history))
                     }
@@ -214,7 +267,7 @@ fun TerminalScreen(
         Spacer(Modifier.height(2.dp))
     }
 
-    if (confirm || broadcast) CommandConfirmation(command, directory, broadcast, { confirm = false; broadcast = false }) {
+    if (confirm || broadcast) CommandConfirmation(command, directory, broadcast, builtin = primary == TerminalChoice.BUILTIN, dismiss = { confirm = false; broadcast = false }) {
         if (broadcast) model.broadcast(command, interactive) else model.runCommand(command, directory, interactive = interactive)
         confirm = false; broadcast = false; command = ""
     }
@@ -300,13 +353,17 @@ fun TerminalScreen(
 }
 
 @Composable
-fun CommandConfirmation(command: String, path: String, broadcast: Boolean = false, dismiss: () -> Unit, confirm: () -> Unit) {
+fun CommandConfirmation(command: String, path: String, broadcast: Boolean = false, builtin: Boolean = false, dismiss: () -> Unit, confirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(stringResource(R.string.review_command)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(if (broadcast) R.string.broadcast_notice else R.string.command_notice))
+                Text(stringResource(when {
+                    broadcast -> R.string.broadcast_notice
+                    builtin -> R.string.command_notice_builtin
+                    else -> R.string.command_notice
+                }))
                 Text(path, style = MaterialTheme.typography.labelMedium, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary)
                 Box(Modifier.heightIn(max = 300.dp)) {
                     LazyColumn { item { TfmCodeBlock(command, language = "bash", copy = true) } }

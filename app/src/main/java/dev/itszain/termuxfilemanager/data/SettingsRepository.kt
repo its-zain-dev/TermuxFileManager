@@ -27,7 +27,9 @@ data class AppSettings(
     val editorTabSize: Int = 4,
     val editorAutoIndent: Boolean = true,
     val terminalConfirmRun: Boolean = true,
-    val backgroundNotifications: Boolean = true
+    val backgroundNotifications: Boolean = true,
+    val primaryTerminal: String = TerminalChoice.BUILTIN,
+    val agentTerminal: String = TerminalChoice.PRIMARY
 )
 
 class SettingsRepository(private val context: Context) {
@@ -49,7 +51,9 @@ class SettingsRepository(private val context: Context) {
             editorTabSize = (p[intPreferencesKey("editor_tab_size")] ?: 4).coerceIn(2, 8),
             editorAutoIndent = p[booleanPreferencesKey("editor_auto_indent")] ?: true,
             terminalConfirmRun = p[booleanPreferencesKey("terminal_confirm_run")] ?: true,
-            backgroundNotifications = p[booleanPreferencesKey("background_notifications")] ?: true
+            backgroundNotifications = p[booleanPreferencesKey("background_notifications")] ?: true,
+            primaryTerminal = TerminalChoice.normalizePrimary(p[stringPreferencesKey(TerminalChoice.KEY_PRIMARY)]),
+            agentTerminal = TerminalChoice.normalizeAgent(p[stringPreferencesKey(TerminalChoice.KEY_AGENT)])
         )
     }
 

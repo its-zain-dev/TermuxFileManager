@@ -77,7 +77,9 @@ data class CommandSpec(
     val executable: String = "\$PREFIX/bin/bash",
     val arguments: List<String> = listOf("-lc", command),
     val stdin: String? = null,
-    val kind: String = "shell"
+    val kind: String = "shell",
+    /** "auto" follows the primary terminal; "builtin" or "termux" forces one. */
+    val terminal: String = "auto"
 )
 
 data class CommandResult(val id: Long, val stdout: String, val stderr: String, val exitCode: Int) {

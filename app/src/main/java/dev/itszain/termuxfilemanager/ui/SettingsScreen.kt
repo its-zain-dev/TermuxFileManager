@@ -39,6 +39,7 @@ import dev.itszain.termuxfilemanager.R
 import dev.itszain.termuxfilemanager.core.*
 import dev.itszain.termuxfilemanager.data.AppSettings
 import dev.itszain.termuxfilemanager.data.OpenCodeManager
+import dev.itszain.termuxfilemanager.data.TerminalChoice
 import kotlinx.coroutines.*
 
 @Composable
@@ -310,6 +311,42 @@ private fun SettingsCategoryContent(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.connect_termux))
                 }
+            }
+        }
+        item { SectionTitle(stringResource(R.string.terminals_title), icon = Icons.Outlined.Terminal) }
+        item {
+            SettingsCard {
+                Text(stringResource(R.string.terminals_desc), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text(stringResource(R.string.primary_terminal), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = appearance.primaryTerminal == TerminalChoice.BUILTIN,
+                        onClick = { scope.launch { graph.settings.set(TerminalChoice.KEY_PRIMARY, TerminalChoice.BUILTIN) } },
+                        label = { Text(stringResource(R.string.terminal_builtin)) },
+                        leadingIcon = { Icon(Icons.Outlined.Bolt, null, Modifier.size(16.dp)) }
+                    )
+                    FilterChip(
+                        selected = appearance.primaryTerminal == TerminalChoice.TERMUX,
+                        onClick = { scope.launch { graph.settings.set(TerminalChoice.KEY_PRIMARY, TerminalChoice.TERMUX) } },
+                        label = { Text(stringResource(R.string.terminal_termux)) },
+                        leadingIcon = { Icon(Icons.Outlined.Terminal, null, Modifier.size(16.dp)) }
+                    )
+                }
+                Text(stringResource(R.string.terminal_builtin_hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text(stringResource(R.string.agent_terminal), style = MaterialTheme.typography.labelLarge)
+                val agentTerminals = listOf(TerminalChoice.PRIMARY, TerminalChoice.BUILTIN, TerminalChoice.TERMUX)
+                val agentLabels = mapOf(
+                    TerminalChoice.PRIMARY to stringResource(R.string.terminal_follow_primary),
+                    TerminalChoice.BUILTIN to stringResource(R.string.terminal_builtin),
+                    TerminalChoice.TERMUX to stringResource(R.string.terminal_termux)
+                )
+                ChoiceMenu(
+                    agentLabels.getValue(appearance.agentTerminal),
+                    agentTerminals,
+                    { agentLabels.getValue(it) },
+                    { scope.launch { graph.settings.set(TerminalChoice.KEY_AGENT, it) } }
+                )
+                Text(stringResource(R.string.agent_terminal_hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
 
@@ -655,7 +692,7 @@ private fun SettingsCategoryContent(
                         enabled = !busy,
                         onClick = {
                             task {
-                                val result = graph.commands.execute(CommandSpec(AgentWorkspace.syncCommand(context), ownerId = "settings", label = "Workspace sync", kind = "workspace"))
+                                val result = graph.commands.execute(CommandSpec(AgentWorkspace.syncCommand(context), ownerId = "settings", label = "Workspace sync", kind = "workspace", terminal = TerminalChoice.TERMUX))
                                 check(result.exitCode == 0) { result.output }
                                 graph.applyWorkspace(result.stdout)
                                 "saved"

@@ -3,6 +3,7 @@ package dev.itszain.termuxfilemanager.features
 import android.util.Base64
 import dev.itszain.termuxfilemanager.*
 import dev.itszain.termuxfilemanager.core.CommandSpec
+import dev.itszain.termuxfilemanager.data.TerminalChoice
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
@@ -94,13 +95,13 @@ object ImageTool {
             val redirect = if (index == 0) ">" else ">>"
             val result = graph.commands.execute(
                 CommandSpec("mkdir -p \"\$HOME/TFM-images\" && cat $redirect \"\$HOME/TFM-images/$name.b64\"",
-                    ownerId = ownerId, label = "AI image", stdin = chunk)
+                    ownerId = ownerId, label = "AI image", stdin = chunk, terminal = TerminalChoice.TERMUX)
             )
             check(result.exitCode == 0) { result.output }
         }
         val saved = graph.commands.execute(
             CommandSpec("cd \"\$HOME/TFM-images\" && base64 -d \"$name.b64\" > \"$name\" && rm \"$name.b64\"",
-                ownerId = ownerId, label = "AI image")
+                ownerId = ownerId, label = "AI image", terminal = TerminalChoice.TERMUX)
         )
         check(saved.exitCode == 0) { saved.output }
         return JSONObject().put("ok", true)
