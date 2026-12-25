@@ -110,12 +110,14 @@ for abi in "${ABIS[@]}"; do
     export bash_cv_job_control_missing=present
     export bash_cv_sys_named_pipes=present
     export bash_cv_getcwd_malloc=yes
-    # Android bionic (API 23) has no getpwent/getgrent/getservent iterators,
-    # getrandom/getentropy (API 28), or strchrnul (API 24). Bash has fallbacks.
+    # Android bionic (API 23) has no getpwent/getgrent/getservent iterators or
+    # getrandom/getentropy (API 28). Bash has fallbacks. Leave strchrnul to
+    # configure: NDK static libc already provides it, so forcing a fallback
+    # causes a duplicate symbol at link time.
     export ac_cv_func_getpwent=no ac_cv_func_setpwent=no ac_cv_func_endpwent=no
     export ac_cv_func_getgrent=no ac_cv_func_setgrent=no ac_cv_func_endgrent=no
     export ac_cv_func_getservent=no ac_cv_func_setservent=no ac_cv_func_endservent=no
-    export ac_cv_func_getrandom=no ac_cv_func_getentropy=no ac_cv_func_strchrnul=no
+    export ac_cv_func_getrandom=no ac_cv_func_getentropy=no
     ./configure \
       --host="$triple" \
       --build="$(uname -m)-pc-linux-gnu" \
