@@ -126,10 +126,17 @@ for abi in "${ABIS[@]}"; do
       --disable-nls \
       --disable-debugger \
       --prefix=/usr > configure.log 2>&1
+    # Bionic rejects static executables whose TLS segment is underaligned
+    # (needs p_align >= 64 and p_vaddr % p_align == 0 for 64-bit, >= 32 for
+    # 32-bit). Bash has a tiny TLS segment left by the static libc, so add an
+    # aligned TLS anchor object to the final link.
+    printf '%s\n' '__thread char tfm_tls_align_anchor[64] __attribute__((aligned(64)));' > tls_align.c
+    "$CLANG" --target="${triple}${API}" -fno-emulated-tls -O2 -c tls_align.c -o tls_align.o
     # CC_FOR_BUILD builds the small host tools (mkbuiltins, mksyntax). Old bash
     # code needs gnu89 on new host compilers.
     make -j"${JOBS:-$(command -v nproc >/dev/null && nproc || echo 2)}" \
       CC_FOR_BUILD="${HOST_CC:-gcc -std=gnu89}" \
+      LDFLAGS="-static $build/tls_align.o" \
       bash > make.log 2>&1
   ); then
     echo "error: bash build failed for $abi" >&2
