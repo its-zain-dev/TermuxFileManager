@@ -1,6 +1,7 @@
 package dev.itszain.termuxfilemanager.data
 
 import android.content.Context
+import android.os.Build
 import dev.itszain.termuxfilemanager.core.CommandGateway
 import dev.itszain.termuxfilemanager.core.CommandResult
 import dev.itszain.termuxfilemanager.core.CommandSpec
@@ -83,7 +84,7 @@ class BuiltinShellGateway(
         if (row == null) {
             running.remove(id)?.let { process ->
                 process.destroy()
-                process.destroyForcibly()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) process.destroyForcibly()
             }
             dao.completeCommand(id, "failed", "", "timeout", -1, System.currentTimeMillis())
             return CommandResult(id, "", "timeout", -1)
@@ -119,7 +120,7 @@ class BuiltinShellGateway(
             }
         } finally {
             running.remove(id)
-            if (process.isAlive) process.destroy()
+            process.destroy()
         }
     }
 
