@@ -111,13 +111,12 @@ fun AssistantScreen(
     LaunchedEffect(suggested) { suggested?.let { prompt = it; model.suggestedPrompt.value = null } }
 
     val list = rememberLazyListState()
-    LaunchedEffect(chatId) { if (messages.isNotEmpty()) list.scrollToItem(messages.lastIndex) }
-    LaunchedEffect(messages.lastOrNull()?.text, messages.size) {
-        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (messages.isNotEmpty() && (last >= messages.size - 3 || messages.size < 3)) list.scrollToItem(messages.lastIndex)
-    }
-
     val visibleMessages = remember(messages) { collapseAgentActivity(messages) }
+    LaunchedEffect(chatId) { if (visibleMessages.isNotEmpty()) list.scrollToItem(visibleMessages.lastIndex) }
+    LaunchedEffect(visibleMessages.lastOrNull()?.text, visibleMessages.size) {
+        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        if (visibleMessages.isNotEmpty() && last >= visibleMessages.size - 3) list.scrollToItem(visibleMessages.lastIndex)
+    }
 
     val compactHint = stringResource(R.string.at_compact_desc)
     val slashMatches = remember(prompt, installedSkills, compactHint) {
@@ -411,7 +410,7 @@ fun AssistantScreen(
  * Converts the internal assistant/tool event stream into one activity row per user turn.
  * Tool execution records remain persisted for export/debugging, but are presented together.
  */
-private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRecord> {
+internal fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRecord> {
     val result = mutableListOf<MessageRecord>()
     var first: MessageRecord? = null
     val thinking = StringBuilder()
@@ -499,7 +498,10 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
                     ingestResponseOutput(meta)
                     if (message.status == "streaming") streaming = true
                 }
-                if (message.text.isNotBlank() && !meta.optBoolean("tool_request")) {
+                // Before the first token (including a retry) the empty row is
+                // the only indication that a provider request is in flight.
+                val waiting = message.status == "streaming" && message.thinking.isBlank() && !internal
+                if ((waiting || message.text.isNotBlank()) && !meta.optBoolean("tool_request")) {
                     flush()
                     result += message.copy(thinking = "")
                 }
@@ -664,6 +666,22 @@ private fun AgentActivityBubble(message: MessageRecord, approve: ((Boolean) -> U
 }
 
 @Composable
+private fun WaitingForReply(started: Long) {
+    var seconds by remember(started) { mutableLongStateOf(0L) }
+    LaunchedEffect(started) {
+        while (true) {
+            seconds = (System.currentTimeMillis() - started).coerceAtLeast(0L) / 1000
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    Text(
+        stringResource(R.string.waiting_for_reply, seconds),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
 private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve: ((Boolean) -> Unit)? = null) {
     val user = message.role == "user"
     val clipboard = LocalClipboardManager.current
@@ -738,7 +756,7 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
                                     TfmCodeBlock(action.value("command"), language = "bash", copy = true)
                                 }
                             }
-                        } else {
+                        } else if (message.text.isNotBlank()) {
                             TfmMarkdownView(message.text, if (user) null else run)
                         }
                         if (message.status == "streaming") {
@@ -748,6 +766,8 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
                                     style = MaterialTheme.typography.labelSmall,
                                     color = cs.onSurfaceVariant
                                 )
+                            } else if (message.text.isBlank()) {
+                                WaitingForReply(message.time)
                             }
                             LinearProgressIndicator(Modifier.width(80.dp))
                         }

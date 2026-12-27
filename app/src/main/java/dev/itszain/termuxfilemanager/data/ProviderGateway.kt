@@ -8,6 +8,7 @@ import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -170,9 +171,18 @@ class ProviderGateway(
                             fun flush() {
                                 val data = event.toString().trim()
                                 event.setLength(0)
-                                if (data.isBlank() || data == "[DONE]") return
-                                if (provider.id == "chatgpt") completed = ResponsesCodec.decode(data, listener, output, eventName, onCall, onOutput) || completed
-                                else decode(provider.type, data, listener, output)?.let { providerDiagnostic = it }
+                                if (data.isBlank()) return
+                                // The server can leave the HTTP body open after the last SSE event.
+                                if (data == "[DONE]") {
+                                    check(provider.id != "chatgpt") { "chatgpt_incomplete" }
+                                    completed = true
+                                } else if (provider.id == "chatgpt") {
+                                    completed = ResponsesCodec.decode(data, listener, output, eventName, onCall, onOutput)
+                                } else {
+                                    val root = JSONObject(data)
+                                    decode(provider.type, root, listener, output)?.let { providerDiagnostic = it }
+                                    completed = isFinalEvent(provider.type, root, eventName)
+                                }
                             }
                             while (!completed && !source.exhausted() && !call.isCanceled()) {
                                 val line = source.readUtf8Line() ?: break
@@ -188,7 +198,7 @@ class ProviderGateway(
                         } else {
                             val raw = source.readUtf8()
                             if (provider.id == "chatgpt") completed = ResponsesCodec.decode(raw, listener, output, onCall = onCall, onOutput = onOutput)
-                            else providerDiagnostic = decode(provider.type, raw, listener, output) ?: providerDiagnostic
+                            else providerDiagnostic = decode(provider.type, JSONObject(raw), listener, output) ?: providerDiagnostic
                         }
                         if (!call.isCanceled()) {
                             flushOpenAiToolCalls()
@@ -243,8 +253,20 @@ class ProviderGateway(
         }
     }
 
-    private fun decode(type: String, data: String, listener: AiApiClient.StreamListener, output: StringBuilder): String? {
-        val root = JSONObject(data)
+    private fun isFinalEvent(type: String, root: JSONObject, eventName: String): Boolean = when (type) {
+        "anthropic" -> root.optString("type", eventName) == "message_stop"
+        "cohere" -> root.optString("type", eventName) == "message-end"
+        // TFM requests one candidate. Decode its final text/tool deltas before stopping.
+        "openai" -> root.optJSONArray("choices")?.optJSONObject(0)?.let {
+            !it.isNull("finish_reason") && it.optString("finish_reason").isNotBlank()
+        } == true
+        "gemini" -> root.optJSONArray("candidates")?.optJSONObject(0)?.let {
+            !it.isNull("finishReason") && it.optString("finishReason") !in setOf("", "FINISH_REASON_UNSPECIFIED")
+        } == true
+        else -> false
+    }
+
+    private fun decode(type: String, root: JSONObject, listener: AiApiClient.StreamListener, output: StringBuilder): String? {
         val apiError = root.optJSONObject("error")
         if (apiError != null) {
             val rawCode = apiError.opt("code")
@@ -328,7 +350,24 @@ class ProviderGateway(
         throw ApiFailure(response.code, detail?.take(1000) ?: "HTTP ${response.code}", response.header("Retry-After").orEmpty())
     }
 
-    suspend fun models(providerId: String): List<String> {
+    // Only one-off checks have a deadline. Chat streams remain user-cancellable.
+    private suspend fun <T : Any> providerCheck(block: suspend () -> T): T {
+        val seconds = AiSecureStore.settings(context).getInt("provider_timeout_seconds", 90).coerceIn(15, 600)
+        return withTimeoutOrNull(seconds * 1000L) { block() }
+            ?: throw IOException(context.getString(R.string.provider_check_timeout, seconds))
+    }
+
+    suspend fun testConnection(providerId: String, model: String): String = providerCheck {
+        var result = ""
+        stream(AiRequest(providerId, listOf("user" to "Reply with exactly: OK"), model = model)).collect {
+            if (it is AiEvent.Complete) result = it.value
+        }
+        result
+    }
+
+    suspend fun models(providerId: String): List<String> = providerCheck { fetchModels(providerId) }
+
+    private suspend fun fetchModels(providerId: String): List<String> {
         val provider = AiProvider.byId(providerId)
         val endpoint = AiSecureStore.getEndpoint(context, providerId)
         val address = when (providerId) {
@@ -352,7 +391,9 @@ class ProviderGateway(
                 openCodeOrganizationId.takeIf { it.isNotBlank() }?.let { header("x-org-id", it) }
             }
         }.get().build()
-        val call = client.newCall(modelRequest)
+        val call = client.newBuilder()
+            .readTimeout(0, TimeUnit.MILLISECONDS) // providerCheck bounds the entire lookup
+            .build().newCall(modelRequest)
         val raw = suspendCancellableCoroutine<String> { continuation ->
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {

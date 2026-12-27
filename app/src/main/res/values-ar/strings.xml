@@ -529,10 +529,12 @@
     <string name="back">رجوع</string>
     <string name="api_settings">واجهة API</string>
     <string name="retry_settings">إعادة المحاولة والنموذج الاحتياطي</string>
-    <string name="retry_settings_desc">تحكّم بعدد المحاولات التلقائية ومهلة الطلب والمزوّد والنموذج الاحتياطي. تُعاد طلبات المزوّد فقط، ولا يُعاد تنفيذ الأدوات التي اكتمل تنفيذها.</string>
+    <string name="retry_settings_desc">اضبط المحاولات والمزوّد الاحتياطي. يُعاد الطلب فقط دون تكرار الأدوات المكتملة. تنطبق المهلة على اختبار الاتصال وجلب النماذج. يمكن أن تستغرق الردود وقتًا أطول. اضغط على إيقاف للإلغاء.</string>
     <string name="retry_attempts">عدد المحاولات الإضافية (0–10)</string>
     <string name="retry_delay_seconds">التأخير الأولي لإعادة المحاولة بالثواني</string>
-    <string name="request_timeout_seconds">مهلة الطلب بالثواني</string>
+    <string name="provider_check_timeout">انتهت مهلة فحص المزوّد بعد %1$d ثانية.</string>
+    <string name="waiting_for_reply">بانتظار الرد · %1$d ث</string>
+    <string name="request_timeout_seconds">مهلة الفحص بالثواني (15–600)</string>
     <string name="fallback_enabled">استخدام مزوّد احتياطي بعد فشل المحاولات</string>
     <string name="fallback_model">معرّف النموذج الاحتياطي</string>
     <string name="discover_fallback_models">تحميل نماذج المزوّد الاحتياطي</string>

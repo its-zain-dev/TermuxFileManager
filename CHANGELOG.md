@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Show elapsed waiting time before the first reply and show retry notices even when no text has arrived. Use **Stop** to cancel a stalled chat.
+- Finish streaming replies on provider completion events even when the connection stays open. Local OpenCode generation can continue past the previous 90-second prompt timeout.
+- The timeout in AI settings now limits connection tests and model discovery only (15–600 seconds).
+
 ## 2.1.0
 
 - **Built-in Linux terminal**: The Terminal tab and the AI agent can now run commands in a bundled static bash 5.2 with Android system tools, or switch back to Termux from the Terminal tab or Settings > Workspace > Terminals. Built-in commands run in an app-private home folder; file tools, OpenCode, memory, workspace sync and image generation continue to use Termux.

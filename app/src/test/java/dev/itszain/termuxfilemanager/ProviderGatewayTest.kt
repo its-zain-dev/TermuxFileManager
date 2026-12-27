@@ -44,6 +44,96 @@ class ProviderGatewayTest {
         val request = server.takeRequest(); assertEquals("Bearer test-key", request.getHeader("Authorization"))
         assertEquals("test-model", JSONObject(request.body.readUtf8()).getString("model"))
     }
+    @Test fun slowStreamSurvivesBothCallAndIdleDeadlines() = runBlocking {
+        client = client.newBuilder().callTimeout(100, TimeUnit.MILLISECONDS)
+            .readTimeout(100, TimeUnit.MILLISECONDS).build()
+        val first = "data: {\"choices\":[{\"delta\":{\"content\":\"wait\"},\"finish_reason\":null}]}\n\n"
+        val last = "data: {\"choices\":[{\"delta\":{\"content\":\"ed\"},\"finish_reason\":\"stop\"}]}\n\n"
+        // QueueDispatcher also throttles the request body. Start throttling only
+        // once the server has received the entire prompt.
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse()
+                .setHeader("Content-Type", "text/event-stream")
+                .setBody(first + last).throttleBody(first.length.toLong(), 300, TimeUnit.MILLISECONDS)
+        }
+        val events = withTimeout(5000) {
+            gateway("openai").stream(AiRequest("openai", listOf("user" to "Hi"))).toList()
+        }
+        assertEquals("waited", events.filterIsInstance<AiEvent.Complete>().single().value)
+    }
+
+    @Test fun terminalEventsCompleteWithoutWaitingForSocketEof() = runBlocking {
+        client = client.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).build()
+        for ((provider, body) in listOf(
+            "openai" to "data: {\"choices\":[{\"delta\":{\"content\":\"OK\"}}]}\n\ndata: [DONE]\n\n",
+            "ollama" to "data: {\"choices\":[{\"delta\":{\"content\":\"OK\"},\"finish_reason\":\"stop\"}]}\n\n",
+            "gemini" to "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"OK\"}]},\"finishReason\":\"STOP\"}]}\n\n",
+            "anthropic" to "data: {\"delta\":{\"type\":\"text_delta\",\"text\":\"OK\"}}\n\nevent: message_stop\ndata: {}\n\n",
+            "cohere" to "data: {\"text\":\"OK\"}\n\ndata: {\"type\":\"message-end\"}\n\n"
+        )) {
+            // Advertise another byte so reading past the terminal event would block.
+            server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
+                .setBody(body).setHeader("Content-Length", body.length + 1))
+            val events = withTimeout(5000) {
+                gateway(provider).stream(AiRequest(provider, listOf("user" to "Hi"))).toList()
+            }
+            assertEquals(provider, "OK", events.filterIsInstance<AiEvent.Complete>().single().value)
+        }
+    }
+
+    @Test fun doneAloneCannotCompleteAnUnfinishedResponsesRequest() = runBlocking {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
+            .setBody("data: [DONE]\n\n"))
+        val routed = client.newBuilder().addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder().url(server.url("/v1/responses")).build())
+        }.build()
+        val api = ProviderGateway(context, routed, { "unused" }, { true }, { "plan-token" })
+        val failure = runCatching { api.testConnection("chatgpt", "test-model") }.exceptionOrNull()
+        assertEquals("chatgpt_incomplete", failure?.message)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun providerChecksUseTheSavedDeadlineAndReleaseTheirCalls() = kotlinx.coroutines.test.runTest {
+        AiSecureStore.settings(context).edit().putInt("provider_timeout_seconds", 26).commit()
+        val api = gateway("openai")
+        repeat(2) { server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)) }
+        val start = testScheduler.currentTime
+        for (i in 1..2) {
+            val failure = runCatching {
+                if (i == 1) api.testConnection("openai", "test-model") else api.models("openai")
+            }.exceptionOrNull()
+            assertEquals(context.getString(R.string.provider_check_timeout, 26), failure?.message)
+            assertEquals(start + 26_000L * i, testScheduler.currentTime)
+        }
+        withContext(Dispatchers.IO) {
+            withTimeout(3000) { while (client.dispatcher.runningCallsCount() != 0) delay(10) }
+        }
+    }
+
+    @Test fun openCodeExecutionCanFinishBeforePromptAcknowledgement() = runBlocking {
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        val call = client.newCall(Request.Builder().url(server.url("/prompt")).build())
+        val done = CompletableDeferred<Unit>()
+        val task = async(start = CoroutineStart.UNDISPATCHED) {
+            awaitOpenCodeExecution(call, done) { java.io.IOException("rejected") }
+        }
+        assertNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        done.complete(Unit)
+        withTimeout(3000) { task.await() }
+        assertTrue(call.isCanceled())
+    }
+
+    @Test fun openCodePromptFailureDoesNotWaitForSessionEvent() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(401))
+        val call = client.newCall(Request.Builder().url(server.url("/prompt")).build())
+        val failure = runCatching {
+            withTimeout(3000) {
+                awaitOpenCodeExecution(call, CompletableDeferred()) { java.io.IOException("HTTP ${it.code}") }
+            }
+        }.exceptionOrNull()
+        assertEquals("HTTP 401", failure?.message)
+    }
+
     @Test fun geminiUsesHeaderAuthAndSeparatesExposedThinking() = runBlocking {
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: {\"candidates\":[{\"content\":{\"parts\":[{\"thought\":true,\"text\":\"summary\"},{\"text\":\"answer\"}]}}]}\n\n"))
         val events = gateway("gemini", "/v1/models/{model}:generateContent").stream(AiRequest("gemini", listOf("user" to "Hi"))).toList()

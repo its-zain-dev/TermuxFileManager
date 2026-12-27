@@ -549,10 +549,7 @@ private fun SettingsCategoryContent(
                             task {
                                 saveProvider()
                                 val t0 = System.currentTimeMillis()
-                                var result = ""
-                                graph.ai.stream(AiRequest(provider.id, listOf("user" to "Reply with exactly: OK"), model = model)).collect {
-                                    if (it is AiEvent.Complete) result = it.value
-                                }
+                                val result = graph.ai.testConnection(provider.id, model)
                                 "${result} (${System.currentTimeMillis() - t0}ms)"
                             }
                         },

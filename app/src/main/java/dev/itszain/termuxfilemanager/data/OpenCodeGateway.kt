@@ -47,6 +47,9 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
     private val api = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS).build()
+    // Prompt acknowledgements may wait for generation. Keep their dispatcher
+    // separate from the long-lived SSE connections and retain the write timeout.
+    private val prompts = api.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
     private val events = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS)
         .writeTimeout(60, TimeUnit.SECONDS).build()
@@ -113,7 +116,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                     throw IOException(context.getString(R.string.opencode_auth_failed))
                 }
                 if (!response.isSuccessful) throw failure(response)
-                done.invokeOnCompletion { runCatching { response.close() } }
+                done.invokeOnCompletion { call.cancel() }
                 val reader = launch(Dispatchers.IO) {
                     try {
                         response.use { reply ->
@@ -205,16 +208,9 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                 val prompt = buildPrompt(request, fresh)
                 val body = JSONObject().put("text", prompt)
                 attachment(request.imagePath)?.let { body.put("files", JSONArray().put(it)) }
-                val promptResponse = api.newCall(auth(connection, "/api/session/${encode(sessionId)}/prompt")
-                    .post(body.toString().toRequestBody(json)).build()).await()
-                promptResponse.use { reply ->
-                    if (reply.code == 401) {
-                        manager.invalidate()
-                        throw IOException(context.getString(R.string.opencode_auth_failed))
-                    }
-                    if (!reply.isSuccessful) throw failure(reply)
-                }
-                done.await()
+                val promptCall = prompts.newCall(auth(connection, "/api/session/${encode(sessionId)}/prompt")
+                    .post(body.toString().toRequestBody(json)).build())
+                awaitOpenCodeExecution(promptCall, done, ::failure)
                 reader.join()
                 finished.set(true)
                 val text = output.toString()
@@ -417,4 +413,29 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
     }
 
     private fun encode(value: String) = URLEncoder.encode(value, "UTF-8")
+}
+
+// Some runtimes acknowledge immediately, others keep the POST open. Only the
+// session event can signal success, but an HTTP failure must unblock the reader.
+internal suspend fun awaitOpenCodeExecution(
+    prompt: Call,
+    done: CompletableDeferred<Unit>,
+    failure: (Response) -> IOException
+) {
+    prompt.enqueue(object : Callback {
+        override fun onFailure(call: Call, error: IOException) {
+            done.completeExceptionally(error)
+        }
+
+        override fun onResponse(call: Call, response: Response) {
+            response.use {
+                if (!it.isSuccessful && !done.isCompleted) done.completeExceptionally(failure(it))
+            }
+        }
+    })
+    try {
+        done.await()
+    } finally {
+        prompt.cancel()
+    }
 }
