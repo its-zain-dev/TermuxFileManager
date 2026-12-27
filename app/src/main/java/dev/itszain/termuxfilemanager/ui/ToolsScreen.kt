@@ -165,6 +165,8 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
                 }
             }
 
+            if (group == 0 || group == 1) item { CustomToolsPanel(query) }
+
             // Catalog Groups (Packages, Git, Languages, Network, Diagnostics)
             if (group == 0 || group in setOf(2, 3, 4, 6, 7)) {
                 val filtered = toolCatalog.filter {

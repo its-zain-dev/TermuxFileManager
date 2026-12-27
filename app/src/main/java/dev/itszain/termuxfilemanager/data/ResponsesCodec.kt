@@ -1,5 +1,7 @@
 package dev.itszain.termuxfilemanager.data
 
+import android.content.Context
+
 import android.util.Base64
 import dev.itszain.termuxfilemanager.AiApiClient
 import dev.itszain.termuxfilemanager.core.AiRequest
@@ -10,7 +12,7 @@ import org.json.JSONObject
 import java.io.File
 
 object ResponsesCodec {
-    fun payload(model: String, request: AiRequest, instructions: String): JSONObject {
+    fun payload(model: String, request: AiRequest, instructions: String, context: Context? = null): JSONObject {
         val input = JSONArray()
         request.history.forEachIndexed { index, (role, text) ->
             val content = JSONArray().put(JSONObject().put("type", if(role == "assistant") "output_text" else "input_text").put("text", text))
@@ -34,7 +36,7 @@ object ResponsesCodec {
         }
         return JSONObject().put("model", model).put("input", actualInput).put("instructions", listOf(instructions, request.context).filter { it.isNotBlank() }.joinToString("\n")).put("store", false).put("stream", true).apply {
             if(request.nativeTools.isNotEmpty()) {
-                put("tools", AgentTools.schemas(request.nativeTools))
+                put("tools", AgentTools.schemas(request.nativeTools, context))
                 put("parallel_tool_calls", false)
                 put("include", JSONArray().put("reasoning.encrypted_content"))
             }

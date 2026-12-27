@@ -142,7 +142,7 @@ private fun SettingsCategoryContent(
     var daily by remember(revision) { mutableStateOf(preferences.getInt("rate_daily_max", 40).toString()) }
     var gap by remember(revision) { mutableStateOf(preferences.getInt("rate_gap_seconds", 3).toString()) }
     var output by remember(revision) { mutableStateOf(preferences.getInt("output_budget_tokens", 8192).toString()) }
-    var thinking by remember(revision) { mutableStateOf(preferences.getInt("thinking_budget_tokens", 0).toString()) }
+    var thinking by remember(revision) { mutableStateOf(preferences.getInt("thinking_budget_tokens", 0).let { if (it == -1) "auto" else it.toString() }) }
     var retries by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_max", 3).toString()) }
     var retryDelay by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_delay_seconds", 3).toString()) }
     var timeout by remember(revision) { mutableStateOf(preferences.getInt("provider_timeout_seconds", 90).toString()) }
@@ -640,9 +640,10 @@ private fun SettingsCategoryContent(
                 NumberField(daily, { daily = it }, R.string.daily_requests)
                 NumberField(gap, { gap = it }, R.string.request_gap)
                 NumberField(output, { output = it }, R.string.output_tokens)
-                NumberField(thinking, { thinking = it }, R.string.thinking_tokens)
+                OutlinedTextField(thinking, { thinking = it }, label = { Text(stringResource(R.string.thinking_tokens)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.agent_budget_help), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.thinking_level), style = MaterialTheme.typography.labelLarge)
-                ChoiceMenu(level, listOf("minimal", "low", "medium", "high"), { it }, { level = it })
+                ChoiceMenu(level, listOf("minimal", "low", "medium", "high", "xhigh", "max"), { it }, { level = it })
                 Button(
                     enabled = !busy,
                     onClick = {
@@ -652,10 +653,10 @@ private fun SettingsCategoryContent(
                                 require(parsed != null && parsed in range) { "Invalid number: ${range.first}–${range.last}" }
                                 return parsed
                             }
-                            graph.settings.set("rate_daily_max", number(daily, 1..10000))
+                            graph.settings.set("rate_daily_max", number(daily, 0..Int.MAX_VALUE))
                             graph.settings.set("rate_gap_seconds", number(gap, 0..3600))
-                            graph.settings.set("output_budget_tokens", number(output, 128..8192))
-                            graph.settings.set("thinking_budget_tokens", number(thinking, 0..8192))
+                            graph.settings.set("output_budget_tokens", number(output, 0..Int.MAX_VALUE))
+                            graph.settings.set("thinking_budget_tokens", if (thinking.equals("auto", true)) -1 else number(thinking, 0..Int.MAX_VALUE))
                             graph.settings.set("thinking_level", level)
                             AgentWorkspace.persistSettings(context)
                             "saved"
@@ -670,6 +671,7 @@ private fun SettingsCategoryContent(
         }
         if (selectedCategory == "ai") {
         item { AiExtrasCard(graph) }
+        item { AgentIntegrationsCard(graph) }
         // Agent Behavior
         item { SectionTitle(stringResource(R.string.agent_options), icon = Icons.Outlined.Psychology) }
         item {
@@ -692,9 +694,9 @@ private fun SettingsCategoryContent(
                         enabled = !busy,
                         onClick = {
                             task {
-                                val result = graph.commands.execute(CommandSpec(AgentWorkspace.syncCommand(context), ownerId = "settings", label = "Workspace sync", kind = "workspace", terminal = TerminalChoice.TERMUX))
-                                check(result.exitCode == 0) { result.output }
-                                graph.applyWorkspace(result.stdout)
+                                graph.configMirror.pull()
+                                val error = preferences.getString("agent_workspace_config_error", "").orEmpty()
+                                check(error.isBlank()) { error }
                                 "saved"
                             }
                         },

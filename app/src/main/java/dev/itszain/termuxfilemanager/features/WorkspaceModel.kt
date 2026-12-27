@@ -173,7 +173,10 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
                 graph.agent.start(id, prompt, imagePath)
             }
         } else {
-            graph.agent.start(chatId.value, prompt, imagePath)
+            val id = chatId.value
+            if (!graph.agent.start(id, prompt, imagePath)) {
+                viewModelScope.launch { graph.agent.deliver(id, AgentNote(prompt)) }
+            }
         }
     }
 

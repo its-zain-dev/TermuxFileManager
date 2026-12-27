@@ -79,6 +79,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
         val sessionRef = AtomicReference<String?>(null)
         val connectionRef = AtomicReference<OpenCodeConnection?>(null)
         val finished = AtomicBoolean(false)
+        val key = "tfm-inference-v2-" + request.sessionKey.ifBlank { "adhoc" }
         val task = launch(Dispatchers.IO) {
             try {
                 val connection = manager.connection()
@@ -86,7 +87,6 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                 check(!connection.remote) { "opencode_inference_requires_local_runtime" }
                 val directory = manager.inferenceWorkspace()
                 val model = resolveModel(request)
-                val key = "tfm-inference-v2-" + request.sessionKey.ifBlank { "adhoc" }
                 var sessionId = manager.sessionFor(key)
                 var fresh = false
                 if (sessionId.isBlank() || !sessionExists(connection, sessionId)) {
@@ -232,6 +232,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
             val sessionId = sessionRef.get()
             val connection = connectionRef.get()
             if (!finished.get() && sessionId != null && connection != null) {
+                manager.forgetSession(key)
                 background.launch { interrupt(connection, sessionId) }
             }
         }
@@ -239,8 +240,9 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
 
     private suspend fun resolveModel(request: AiRequest): String {
         val configured = request.model.ifBlank { AiSecureStore.getModel(context, "opencode") }
-        if (configured.isNotBlank()) return configured
-        return models().firstOrNull() ?: throw IOException("missing_model")
+        val model = configured.ifBlank { models().firstOrNull() ?: throw IOException("missing_model") }
+        val level = AiSecureStore.settings(context).getString("thinking_level", "medium")
+        return if ('#' !in model && level in setOf("xhigh", "max")) "$model#$level" else model
     }
 
     private fun buildPrompt(request: AiRequest, fresh: Boolean): String {
@@ -258,12 +260,14 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
             append("those actions. Never claim an action ran until TFM returns its result.")
         }
         val history = request.history.filter { it.second.isNotBlank() }
-        val current = history.lastOrNull()?.second.orEmpty()
+        val latest = history.takeLastWhile { it.first != "assistant" }.takeLast(8)
+        val current = if (latest.isEmpty()) history.lastOrNull()?.second.orEmpty()
+            else latest.joinToString("\n\n") { it.second }
         if (!fresh || history.size <= 1) {
             return "$prefix\n\n[CURRENT REQUEST]\n$current"
         }
         val prior = StringBuilder()
-        history.dropLast(1).takeLast(20).forEach { (role, text) ->
+        history.dropLast(latest.size.coerceAtLeast(1)).takeLast(20).forEach { (role, text) ->
             prior.append(if (role == "assistant") "Assistant: " else "User: ")
                 .append(text.take(4000)).append("\n\n")
         }

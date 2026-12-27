@@ -69,6 +69,10 @@ fun AssistantScreen(
     var delete by remember { mutableStateOf(false) }
     var clearConfirm by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
+    var showTeam by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+    var historyTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val running = chatId in active
     var attachmentSheet by remember { mutableStateOf(false) }
     var broadcast by remember { mutableStateOf(false) }
     var autoConfirm by remember { mutableStateOf(false) }
@@ -111,13 +115,26 @@ fun AssistantScreen(
     LaunchedEffect(suggested) { suggested?.let { prompt = it; model.suggestedPrompt.value = null } }
 
     val list = rememberLazyListState()
-    LaunchedEffect(chatId) { if (messages.isNotEmpty()) list.scrollToItem(messages.lastIndex) }
-    LaunchedEffect(messages.lastOrNull()?.text, messages.size) {
-        val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-        if (messages.isNotEmpty() && (last >= messages.size - 3 || messages.size < 3)) list.scrollToItem(messages.lastIndex)
-    }
-
     val visibleMessages = remember(messages) { collapseAgentActivity(messages) }
+    var scrolledChat by remember { mutableStateOf("") }
+    LaunchedEffect(chatId, visibleMessages.lastOrNull()?.text, visibleMessages.size, historyTarget) {
+        val target = historyTarget
+        if (target?.first == chatId) {
+            val index = visibleMessages.indexOfFirst { it.id == target.second }
+            if (index >= 0) {
+                list.scrollToItem(index)
+                scrolledChat = chatId
+                historyTarget = null
+            }
+        } else {
+            val last = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            if (visibleMessages.isNotEmpty() && visibleMessages.first().chatId == chatId &&
+                (scrolledChat != chatId || last >= visibleMessages.size - 3 || visibleMessages.size < 3)) {
+                list.scrollToItem(visibleMessages.lastIndex)
+                scrolledChat = chatId
+            }
+        }
+    }
 
     val compactHint = stringResource(R.string.at_compact_desc)
     val slashMatches = remember(prompt, installedSkills, compactHint) {
@@ -135,6 +152,12 @@ fun AssistantScreen(
             Box {
                 IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
                 DropdownMenu(more, { more = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.agent_team)) },
+                        leadingIcon = { Icon(Icons.Outlined.Groups, null) }, enabled = chat != null,
+                        onClick = { more = false; showTeam = true })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.at_search_conversations)) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, null) }, enabled = chats.isNotEmpty(),
+                        onClick = { more = false; showHistory = true })
                     DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, enabled = chat != null, onClick = { more = false; rename = true })
                     DropdownMenuItem(text = { Text(stringResource(R.string.regenerate)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) }, enabled = chat != null && chatId !in active && messages.any { it.role == "user" }, onClick = { more = false; model.regenerateLast() })
                     DropdownMenuItem(text = { Text(stringResource(R.string.export_chat)) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, enabled = messages.isNotEmpty(), onClick = { more = false; clipboard.setText(AnnotatedString(model.exportChatMarkdown())) })
@@ -291,12 +314,12 @@ fun AssistantScreen(
             modifier = Modifier.padding(bottom = 8.dp)
         ) {
             Row(Modifier.padding(6.dp), verticalAlignment = Alignment.Bottom) {
-                IconButton(onClick = { attachmentSheet = true }) {
+                IconButton(enabled = !running, onClick = { attachmentSheet = true }) {
                     Icon(Icons.Outlined.AttachFile, stringResource(R.string.attach_image))
                 }
                 TextField(
                     prompt, { prompt = it },
-                    placeholder = { Text(stringResource(R.string.prompt)) },
+                    placeholder = { Text(stringResource(if (running) R.string.agent_steer_prompt else R.string.prompt)) },
                     maxLines = 5,
                     modifier = Modifier.weight(1f),
                     colors = TextFieldDefaults.colors(
@@ -306,19 +329,37 @@ fun AssistantScreen(
                         unfocusedIndicatorColor = Color.Transparent
                     )
                 )
-                if (chatId in active) {
-                    FilledIconButton(
-                        onClick = { model.graph.agent.stop(chatId) },
-                        colors = IconButtonDefaults.filledIconButtonColors(containerColor = cs.error, contentColor = cs.onError)
-                    ) { Icon(Icons.Outlined.Stop, stringResource(R.string.stop)) }
-                } else {
-                    FilledIconButton(
-                        enabled = prompt.isNotBlank(),
-                        onClick = { model.send(prompt, image); prompt = ""; image = "" }
-                    ) { Icon(Icons.AutoMirrored.Outlined.Send, stringResource(R.string.send)) }
+                if (running) {
+                    IconButton(onClick = { model.graph.agent.stop(chatId) }) {
+                        Icon(Icons.Outlined.Stop, stringResource(R.string.stop), tint = cs.error)
+                    }
+                }
+                FilledIconButton(
+                    enabled = prompt.isNotBlank(),
+                    onClick = {
+                        if (running && model.graph.agent.steer(chatId, prompt)) {
+                            prompt = ""
+                        } else if (!running || !model.graph.agent.isRunning(chatId)) {
+                            model.send(prompt, image)
+                            prompt = ""
+                            image = ""
+                        } else {
+                            model.send(prompt)
+                            prompt = ""
+                        }
+                    }
+                ) {
+                    Icon(Icons.AutoMirrored.Outlined.Send, stringResource(if (running) R.string.agent_steer else R.string.send))
                 }
             }
         }
+    }
+
+    if (showTeam && chat != null) AgentTeamDialog(model, chat, chats, active, pending.keys) { showTeam = false }
+    if (showHistory) ConversationSearchDialog(model, { showHistory = false }) { selectedChat, selectedMessage ->
+        showHistory = false
+        historyTarget = selectedChat to selectedMessage
+        model.selectChat(selectedChat)
     }
 
     if (newChat) TextEntryDialog(stringResource(R.string.new_chat), label = stringResource(R.string.chat_name), dismiss = { newChat = false }) { newChat = false; model.newChat(it) }
@@ -484,7 +525,7 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
 
     messages.forEach { message ->
         when (message.role) {
-            "user" -> {
+            "user", "team_message" -> {
                 flush()
                 result += message
             }
@@ -586,7 +627,15 @@ private fun AgentActivityBubble(message: MessageRecord, approve: ((Boolean) -> U
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (tools.any { it.optString("status") == "awaiting_approval" } && approve != null) {
+            val awaiting = tools.firstOrNull { it.optString("status") == "awaiting_approval" }
+            if (awaiting != null && approve != null) {
+                val preview = awaiting.optString("review_preview")
+                if (preview.isNotBlank()) {
+                    Text(awaiting.optString("name"), style = MaterialTheme.typography.labelMedium)
+                    Box(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
+                        TfmCodeBlock(preview, copy = true)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = { approve(true) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.approve))
@@ -630,7 +679,10 @@ private fun AgentActivityBubble(message: MessageRecord, approve: ((Boolean) -> U
                                         Text(arguments, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
                                     }
                                     val output = entry.optString("output")
-                                    if (output.isNotBlank()) {
+                                    val diff = runCatching { JSONObject(output).optString("diff") }.getOrDefault("")
+                                    if (diff.isNotBlank()) {
+                                        Box(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) { TfmDiffView(diff) }
+                                    } else if (output.isNotBlank()) {
                                         Text(output, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 6, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
@@ -665,7 +717,10 @@ private fun AgentActivityBubble(message: MessageRecord, approve: ((Boolean) -> U
 
 @Composable
 private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve: ((Boolean) -> Unit)? = null) {
-    val user = message.role == "user"
+    val user = message.role == "user" || message.role == "team_message"
+    val label = remember(message.metadata) {
+        runCatching { JSONObject(message.metadata) }.getOrDefault(JSONObject())
+    }
     val clipboard = LocalClipboardManager.current
     val cs = MaterialTheme.colorScheme
     var expanded by remember(message.id) { mutableStateOf(false) }
@@ -694,6 +749,11 @@ private fun MessageBubble(message: MessageRecord, run: (String) -> Unit, approve
             modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(if (user) 0.88f else 1f)
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (message.role == "team_message") {
+                    Text(stringResource(R.string.agent_from_teammate, label.optString("sender")), style = MaterialTheme.typography.labelSmall)
+                } else if (user && label.optBoolean("steering")) {
+                    Text(stringResource(R.string.agent_steer), style = MaterialTheme.typography.labelSmall)
+                }
                 when (message.role) {
                     "summary" -> {
                         TextButton(onClick = { expanded = !expanded }) { Text(stringResource(R.string.compacted)) }

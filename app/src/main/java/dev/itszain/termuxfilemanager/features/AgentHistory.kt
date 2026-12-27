@@ -16,7 +16,7 @@ object AgentHistory {
 
     /** Latest summary followed by the rows it does not cover. */
     fun activeRows(all: List<MessageRecord>): List<MessageRecord> {
-        val rows = all.filter { it.status != "invalid" }
+        val rows = all.filter { it.status != "invalid" && !meta(it).optBoolean("steered") }
         val summary = rows.lastOrNull { it.role == SUMMARY } ?: return rows
         val upto = meta(summary).optString("upto")
         val at = rows.indexOfFirst { it.id == upto }
@@ -86,7 +86,7 @@ object AgentHistory {
         }
         return rows.mapNotNull { row ->
             when {
-                row.role == "user" -> "user" to userText(row)
+                row.role in setOf("user", "team_message") -> "user" to userText(row)
                 row.role == SUMMARY -> "user" to SUMMARY_HEADER + row.text
                 row.role == "tool_output" -> {
                     val label = names[meta(row).optString("call_id")] ?: meta(row).optString("tool_name", "tool")

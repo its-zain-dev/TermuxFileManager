@@ -53,6 +53,12 @@ local diagnostics work completely offline.
   HTTPS endpoint of the provider you configured. Providers may include Gemini, Anthropic, OpenAI,
   OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI, Together, or ChatGPT OAuth. Each provider
   processes that data under its own privacy policy and terms.
+- **Optional embeddings:** the configured endpoint receives conversation search queries and excerpts,
+  team assignments, and short descriptions of failed tool calls. Clearing the endpoint and model
+  disables embeddings.
+- **Optional MCP and GitHub tools:** MCP sends tool names and arguments to the server you configure.
+  GitHub operations use the `gh` account signed in through Termux and send requests to GitHub.
+  Integration access tokens entered in TFM are kept in Android Keystore-backed storage.
 - **Optional web research, skill imports, and OpenCode repository setup:** these contact external
   HTTPS services only when you explicitly start the action and, where applicable, review the exact
   command or URL first.

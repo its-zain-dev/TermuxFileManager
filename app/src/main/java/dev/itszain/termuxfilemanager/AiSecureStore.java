@@ -97,29 +97,34 @@ public final class AiSecureStore {
     public static boolean isCaptureActive(Context c) { return settings(c).getBoolean("capture_active", false); }
 
     public static boolean allowRequest(Context c, String provider) {
-        synchronized (AiSecureStore.class) {
-            SharedPreferences s = settings(c);
-            long now = System.currentTimeMillis();
-            String day = DateFormat.getDateInstance(DateFormat.SHORT, Locale.US).format(new Date(now));
-            String saved = s.getString("rate_day_" + provider, "");
-            int count = s.getInt("rate_count_" + provider, 0);
-            if (!day.equals(saved)) count = 0;
-            int max = Math.max(1, s.getInt("rate_daily_max", 40));
-            long last = s.getLong("rate_last_" + provider, 0);
-            int gap = Math.max(0, s.getInt("rate_gap_seconds", 3));
-            if (count >= max) return false;
-            if (now - last < gap * 1000L) return false;
-            s.edit().putString("rate_day_" + provider, day).putInt("rate_count_" + provider, count + 1).putLong("rate_last_" + provider, now).apply();
-            return true;
-        }
+        return reserveRequest(c, provider) == 0;
+    }
+
+    /** Returns 0 when reserved, a wait in milliseconds, or -1 when the daily quota is spent. */
+    public static synchronized long reserveRequest(Context c, String provider) {
+        SharedPreferences s = settings(c);
+        long now = System.currentTimeMillis();
+        String day = DateFormat.getDateInstance(DateFormat.SHORT, Locale.US).format(new Date(now));
+        String saved = s.getString("rate_day_" + provider, "");
+        int count = day.equals(saved) ? s.getInt("rate_count_" + provider, 0) : 0;
+        int max = s.getInt("rate_daily_max", 40);
+        long last = s.getLong("rate_last_" + provider, 0);
+        long wait = Math.max(0, s.getInt("rate_gap_seconds", 3)) * 1000L - (now - last);
+        if (max > 0 && count >= max) return -1;
+        if (wait > 0) return wait;
+        s.edit().putString("rate_day_" + provider, day).putInt("rate_count_" + provider, count + 1)
+                .putLong("rate_last_" + provider, now).apply();
+        return 0;
     }
 
     public static int remainingRequests(Context c, String provider) {
         SharedPreferences s = settings(c);
         long now = System.currentTimeMillis();
         String day = DateFormat.getDateInstance(DateFormat.SHORT, Locale.US).format(new Date(now));
-        if (!day.equals(s.getString("rate_day_" + provider, ""))) return Math.max(1, s.getInt("rate_daily_max", 40));
-        return Math.max(0, s.getInt("rate_daily_max", 40) - s.getInt("rate_count_" + provider, 0));
+        int max = s.getInt("rate_daily_max", 40);
+        if (max <= 0) return Integer.MAX_VALUE;
+        if (!day.equals(s.getString("rate_day_" + provider, ""))) return max;
+        return Math.max(0, max - s.getInt("rate_count_" + provider, 0));
     }
 
     public static String safeJsonString(JSONObject o, String key, String fallback) {

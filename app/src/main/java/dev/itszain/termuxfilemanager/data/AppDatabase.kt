@@ -27,6 +27,9 @@ data class DraftRecord(@PrimaryKey val path: String, val text: String, val finge
 @Entity(tableName = "migration_markers")
 data class MigrationMarker(@PrimaryKey val name: String)
 
+data class ConversationHit(val messageId: String, val chatId: String, val chatName: String,
+    val role: String, val text: String, val time: Long)
+
 @Dao
 interface AppDao {
     @Query("SELECT * FROM chats ORDER BY rowid") fun chats(): Flow<List<ChatRecord>>
@@ -36,8 +39,26 @@ interface AppDao {
     @Query("DELETE FROM chats WHERE id=:id") suspend fun deleteChat(id: String)
     @Query("SELECT * FROM messages WHERE chatId=:id ORDER BY time, rowid") fun messages(id: String): Flow<List<MessageRecord>>
     @Query("SELECT * FROM messages WHERE chatId=:id ORDER BY time, rowid") suspend fun history(id: String): List<MessageRecord>
+    @Query("""
+        SELECT * FROM messages WHERE chatId=:id AND time >= COALESCE(
+            (SELECT MAX(time) FROM messages WHERE chatId=:id AND role IN ('user','team_message')), 0)
+        AND (role IN ('error','status') OR (role='assistant' AND status='complete'
+            AND text != '' AND metadata NOT LIKE '%"tool_request":true%' AND metadata NOT LIKE '%"function_call"%'))
+        ORDER BY time DESC, rowid DESC LIMIT 1
+    """)
+    suspend fun latestTeamReport(id: String): MessageRecord?
+    @Query("""
+        SELECT m.id AS messageId, m.chatId, c.name AS chatName, m.role, m.text, m.time
+        FROM messages m JOIN chats c ON c.id=m.chatId
+        WHERE (:chatId IS NULL OR m.chatId=:chatId) AND m.role IN ('user','assistant')
+        AND m.status='complete' AND m.text != '' AND m.metadata NOT LIKE '%"tool_request":true%'
+        AND (:query='' OR instr(lower(m.text), lower(:query)) > 0)
+        ORDER BY m.time DESC, m.rowid DESC LIMIT :limit
+    """)
+    suspend fun searchMessages(chatId: String?, query: String, limit: Int): List<ConversationHit>
     @Upsert suspend fun saveMessage(message: MessageRecord)
     @Query("DELETE FROM messages WHERE chatId=:id") suspend fun deleteMessages(id: String)
+    @Query("UPDATE messages SET status='interrupted' WHERE chatId=:id AND status IN ('streaming','running','awaiting_approval')") suspend fun interruptChat(id: String)
     @Query("UPDATE messages SET status='interrupted' WHERE status IN ('streaming','running','awaiting_approval')") suspend fun interruptStreams()
     @Query("SELECT * FROM sessions ORDER BY rowid") fun sessions(): Flow<List<SessionRecord>>
     @Query("SELECT * FROM sessions ORDER BY rowid") suspend fun allSessions(): List<SessionRecord>
