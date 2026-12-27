@@ -32,6 +32,9 @@ class AppGraph(val context: Context) {
         openCodeAuth = openCodeAuth
     )
     val updates = UpdateManager(context)
+    val embeddings = AgentEmbeddings(context)
+    val mcp = AgentMcp(context)
+    val configMirror by lazy { AgentConfigMirror(this) }
     val agent by lazy { AgentController(this) }
     val ready = MutableStateFlow(false)
     val startupError = MutableStateFlow<String?>(null)
@@ -39,6 +42,7 @@ class AppGraph(val context: Context) {
         scope.launch {
             try {
                 settings.initialize()
+                AgentWorkspace.initializeLocal(context)
                 chatGpt.load()
                 openCodeAuth.load()
                 LegacyMigration(context, database).run()
@@ -59,7 +63,7 @@ class AppGraph(val context: Context) {
             val entry = overrides.optJSONObject(chat.id) ?: continue
             val provider = entry.optString("provider", chat.provider).takeIf { name -> AiProvider.all().any { it.id == name } } ?: chat.provider
             dao.saveChat(chat.copy(provider = provider, sessionId = entry.optString("terminalSessionId", chat.sessionId),
-                autoExecute = if(entry.has("autoExecute")) entry.optBoolean("autoExecute") else chat.autoExecute))
+                autoExecute = if (entry.has("autoExecute")) entry.opt("autoExecute") as? Boolean else chat.autoExecute))
         }
     }
 }

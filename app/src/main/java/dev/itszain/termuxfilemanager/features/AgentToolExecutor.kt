@@ -8,7 +8,7 @@ import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 
-class AgentToolExecutor(private val graph: AppGraph) {
+class AgentToolExecutor(private val graph: AppGraph, private val team: AgentTeam = graph.agent.team) {
     suspend fun execute(action: AgentAction, chat: ChatRecord, model: String): String {
         val directory = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty())
         val requested = action.value("path").ifBlank { directory }
@@ -27,7 +27,7 @@ class AgentToolExecutor(private val graph: AppGraph) {
                 .put("termux_permission", TermuxCommandRunner.hasPermission(graph.context))
                 .put("terminal_primary", TerminalChoice.normalizePrimary(terminalPrefs.getString(TerminalChoice.KEY_PRIMARY, TerminalChoice.BUILTIN)))
                 .put("terminal_agent", agentTerminal)
-                .put("tools", JSONArray(AgentTools.all.filter { AgentTools.enabled(graph.context, it.name) }.map { it.name })).toString()
+                .put("tools", JSONArray(AgentTools.catalog(graph.context).filter { AgentTools.enabled(graph.context, it.name) }.map { it.name })).toString()
             "list_files", "search_files" -> {
                 val page = graph.files.list(
                     path,
@@ -100,6 +100,36 @@ class AgentToolExecutor(private val graph: AppGraph) {
                 JSONObject().put("ok", result.exitCode == 0).put("exit_code", result.exitCode)
                     .put("stdout", result.stdout.takeLast(12000)).put("stderr", result.stderr.takeLast(3000)).toString()
             }
+            "search_conversations" -> {
+                val scope = action.value("scope")
+                require(scope in setOf("", "all", "current")) { "Use current or all as the search scope." }
+                ConversationSearch(graph).search(action.value("query"), chat.id.takeIf { scope == "current" }).toString()
+            }
+            "spawn_agents" -> {
+                val array = JSONArray(action.value("assignments"))
+                val tasks = List(array.length()) {
+                    val assignment = array.getJSONObject(it)
+                    AgentAssignment(assignment.optString("name"), assignment.getString("task"))
+                }
+                val teamResult = team.spawn(chat.id, tasks)
+                JSONObject().put("ok", true).put("workers", JSONArray(teamResult.workers.map {
+                    JSONObject().put("id", it.id).put("name", it.name)
+                })).put("guidance", JSONArray(teamResult.guidance)).toString()
+            }
+            "team_status" -> team.status(chat, action.value("recipient"),
+                action.value("offset").toIntOrNull()?.coerceAtLeast(0) ?: 0).toString()
+            "team_stop" -> team.stopWorkers(chat, action.value("recipient")).toString()
+            "team_message" -> team.send(chat, action.value("recipient"), action.value("message")).toString()
+            "team_wait" -> team.waitForWorkers(chat).toString()
+            "git_diff", "git_stage", "git_commit", "git_branch", "git_push", "github_read", "github_write" ->
+                AgentGit.execute(graph, action, chat, path).toString()
+            "mcp_list_tools" -> graph.mcp.list(action.value("server"), action.value("cursor")).toString()
+            "mcp_call" -> graph.mcp.call(action.value("server"), action.value("name"), JSONObject(action.value("arguments"))).toString()
+            "save_custom_tool" -> {
+                val definition = CustomAgentTools.parse(JSONObject(action.value("definition")))
+                CustomAgentTools.save(graph.context, listOf(definition), createOnly = true)
+                JSONObject().put("ok", true).put("tool", definition.name).toString()
+            }
             "generate_image" -> ImageTool.generate(graph, action.value("prompt"), chat.id)
             "compact_context" -> JSONObject().put("ok", true).put("note", "The conversation will be summarized now.").toString()
             "web_search" -> AgentWebSearch.search(action.value("query"))
@@ -117,7 +147,18 @@ class AgentToolExecutor(private val graph: AppGraph) {
                 graph.settings.refreshWorkspace()
                 JSONObject().put("ok", true).put("name", skill.name).put("description", skill.description).toString()
             }
-            else -> error("unknown_action")
+            else -> {
+                val custom = action.reviewedTool ?: error("Custom tool requires review.")
+                check(custom.enabled && CustomAgentTools.list(graph.context).any { it == custom }) {
+                    "The custom tool changed while awaiting approval. Request it again to review the current script."
+                }
+                val result = graph.commands.execute(CommandSpec(
+                    custom.command(action), directory, "AI · ${custom.name}", chat.sessionId.ifBlank { chat.id },
+                    terminal = requestedTerminal
+                ))
+                JSONObject().put("ok", result.exitCode == 0).put("exit_code", result.exitCode)
+                    .put("stdout", result.stdout.takeLast(12000)).put("stderr", result.stderr.takeLast(3000)).toString()
+            }
         }
     }
 }

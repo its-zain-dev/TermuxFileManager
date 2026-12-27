@@ -71,6 +71,7 @@ fun errorText(code: String): String {
         "empty_response" -> R.string.empty_response
         "agent_stopped" -> R.string.agent_stopped
         "agent_no_progress" -> R.string.agent_no_progress
+        "agent_progress_guidance" -> R.string.agent_progress_guidance
         "agent_step_limit" -> R.string.agent_step_limit
         "compact_nothing" -> R.string.compact_nothing
         "compact_failed" -> R.string.compact_failed

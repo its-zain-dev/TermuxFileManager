@@ -110,15 +110,16 @@ object BackgroundWorkCoordinator {
         }
     }
 
-    fun notifyApprovalNeeded(context: Context, requestId: String, chatId: String, title: String, detail: String) {
+    fun notifyApprovalNeeded(context: Context, requestId: String, chatId: String, title: String, detail: String, quickApprove: Boolean = true) {
         if (!canNotify(context)) return
         ensureChannels(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val notifId = ALERT_BASE_ID + (requestId.hashCode() and 0x3FF)
+        val notifId = approvalNotificationId(requestId)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
         val openIntent = Intent(context, MainActivity::class.java)
             .putExtra("route", "assistant")
+            .putExtra("assistant_chat", chatId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val openPending = PendingIntent.getActivity(context, notifId, openIntent, flags)
 
@@ -141,6 +142,9 @@ object BackgroundWorkCoordinator {
         } else {
             @Suppress("DEPRECATION") Notification.Builder(context)
         }
+        if (quickApprove) builder.addAction(
+            Notification.Action.Builder(android.R.drawable.ic_input_add, context.getString(R.string.approve), approvePending).build()
+        )
         val notification = builder
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
@@ -148,15 +152,17 @@ object BackgroundWorkCoordinator {
             .setStyle(Notification.BigTextStyle().bigText(detail.take(500)))
             .setAutoCancel(true)
             .setContentIntent(openPending)
-            .addAction(Notification.Action.Builder(android.R.drawable.ic_input_add, context.getString(R.string.approve), approvePending).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_delete, context.getString(R.string.decline), declinePending).build())
             .build()
         runCatching { nm.notify(notifId, notification) }
     }
 
+    private fun approvalNotificationId(requestId: String): Int =
+        ALERT_BASE_ID + (requestId.hashCode() and 0x1FFFFFFF) * 3
+
     fun clearApprovalNotification(context: Context, requestId: String) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val notifId = ALERT_BASE_ID + (requestId.hashCode() and 0x3FF)
+        val notifId = approvalNotificationId(requestId)
         runCatching { nm.cancel(notifId) }
     }
 

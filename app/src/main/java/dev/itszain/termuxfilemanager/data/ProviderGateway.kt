@@ -4,6 +4,7 @@ import android.content.Context
 import dev.itszain.termuxfilemanager.*
 import dev.itszain.termuxfilemanager.core.*
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -29,7 +30,7 @@ class ProviderGateway(
         .connectTimeout(18, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).build(),
     private val keyFor: (String) -> String = { AiSecureStore.getKey(context, it) },
-    private val allowRequest: (String) -> Boolean = { AiSecureStore.allowRequest(context, it) },
+    private val allowRequest: ((String) -> Boolean)? = null,
     private val planToken: suspend () -> String = { context.graph().chatGpt.accessToken() },
     private val openCode: OpenCodeGateway? = null,
     private val openCodeAuth: OpenCodeConsoleAuth? = null
@@ -80,10 +81,32 @@ class ProviderGateway(
         require(key.isNotBlank() || loopback) { "missing_key" }
         val model = request.model.ifBlank { AiSecureStore.getModel(context, provider.id) }
         require(model.isNotBlank()) { "missing_model" }
-        check(loopback || allowRequest(provider.id)) { "rate_limit" }
+        if (!loopback) {
+            val custom = allowRequest
+            if (custom != null) {
+                check(custom(provider.id)) { "rate_limit" }
+            } else {
+                while (true) {
+                    val wait = AiSecureStore.reserveRequest(context, provider.id)
+                    check(wait >= 0) { "rate_limit" }
+                    if (wait == 0L) break
+                    delay(wait)
+                }
+            }
+        }
         val history = JSONArray().apply { request.history.forEach { (role, text) -> put(JSONObject().put("role", role).put("text", text)) } }
         val body = if (provider.id == "chatgpt") {
-            ResponsesCodec.payload(model, request, AiApiClient.systemPrompt(context, request.nativeTools.isNotEmpty()))
+            ResponsesCodec.payload(
+                model, request, AiApiClient.systemPrompt(context, request.nativeTools.isNotEmpty()), context
+            ).apply {
+                val level = AiApiClient.reasoningEffort(context, model)
+                val textTokens = AiSecureStore.settings(context).getInt("output_budget_tokens", 8192)
+                if (textTokens > 0) {
+                    val tokens = if (level.isBlank()) textTokens.toLong() else AiApiClient.combinedOutputTokens(context, textTokens)
+                    put("max_output_tokens", tokens)
+                }
+                if (level.isNotBlank()) put("reasoning", JSONObject().put("effort", level))
+            }
         } else {
             AiApiClient.payload(
                 context, provider, model, history, request.imagePath,

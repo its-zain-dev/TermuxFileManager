@@ -1,13 +1,20 @@
 package dev.itszain.termuxfilemanager.features
 
 import dev.itszain.termuxfilemanager.core.AiEvent
+import android.content.Context
 import org.json.JSONObject
 
 /** Legacy compatibility only. ChatGPT uses actual function calls, not text extraction. */
-data class AgentAction(val tool: String, val json: String) {
+data class AgentAction(val tool: String, val json: String, val reviewedTool: CustomAgentTool? = null) {
     fun value(key: String): String {
         val root = JSONObject(json)
-        return root.optString(key).ifBlank { root.optJSONObject("arguments")?.optString(key).orEmpty() }
+        val nested = root.optJSONObject("arguments")
+        return when {
+            key == "arguments" && nested?.has(key) == true && !root.has("server") -> nested.optString(key)
+            key == "arguments" && nested != null -> nested.toString()
+            root.has(key) -> root.optString(key)
+            else -> nested?.optString(key).orEmpty()
+        }
     }
 
     fun unsafe(): Boolean {
@@ -18,20 +25,20 @@ data class AgentAction(val tool: String, val json: String) {
     }
 
     companion object {
-        fun fromCall(call: AiEvent.ToolCall): AgentAction {
+        fun fromCall(call: AiEvent.ToolCall, context: Context? = null): AgentAction {
             require(call.namespace in setOf("", "termux")) { "unknown_tool_namespace" }
             val name = AgentTools.canonical(call.name)
-            val spec = AgentTools.find(name) ?: error("unknown_action")
+            val spec = AgentTools.catalog(context).firstOrNull { it.name == name } ?: error("unknown_action")
             val args = runCatching { JSONObject(call.arguments) }.getOrElse {
                 error("Tool arguments were cut off or are not valid JSON (output token limit). Write large files in parts: create_file with the first part, then edit_file to add the rest.")
             }
             spec.fields.forEach { require(args.opt(it) is String) { "Missing string argument: $it" } }
-            return validated(args.put("tool", name)) ?: error("invalid_tool_arguments")
+            return validated(args.put("tool", name), context) ?: error("invalid_tool_arguments")
         }
 
-        private fun validated(action: JSONObject): AgentAction? {
+        private fun validated(action: JSONObject, context: Context?): AgentAction? {
             val name = AgentTools.canonical(action.optString("tool", action.optString("name")))
-            if (AgentTools.find(name) == null && name !in setOf("finish", "continue")) return null
+            if (name !in setOf("finish", "continue") && AgentTools.catalog(context).none { it.name == name }) return null
             val result = AgentAction(name, action.put("tool", name).toString())
             val required = when (name) {
                 "run_shell" -> "command"
@@ -47,8 +54,8 @@ data class AgentAction(val tool: String, val json: String) {
             return result
         }
 
-        fun parse(text: String): AgentAction? = candidates(text).mapNotNull { candidate ->
-            runCatching { JSONObject(candidate).optJSONObject("tfm_action")?.let(::validated) }.getOrNull()
+        fun parse(text: String, context: Context? = null): AgentAction? = candidates(text).mapNotNull { candidate ->
+            runCatching { JSONObject(candidate).optJSONObject("tfm_action")?.let { validated(it, context) } }.getOrNull()
         }.firstOrNull()
 
         /** Balanced objects, preserving quoted braces, escaped quotes and multiline shell strings. */

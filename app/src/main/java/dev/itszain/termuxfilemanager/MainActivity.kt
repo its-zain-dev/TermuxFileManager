@@ -170,6 +170,9 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                         request?.let {
                             val shared = it.getStringExtra("shared_command").orEmpty()
                             val targetRoute = it.getStringExtra("route").orEmpty()
+                            if (targetRoute == "assistant") {
+                                it.getStringExtra("assistant_chat")?.takeIf(String::isNotBlank)?.let(workspace::selectChat)
+                            }
                             if (shared.isNotBlank()) openTerminal("~/", shared)
                             else if (targetRoute in setOf("files", "terminal", "assistant", "opencode", "tools")) go(targetRoute)
                             consumed()

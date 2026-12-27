@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import dev.itszain.termuxfilemanager.AiSecureStore
+import dev.itszain.termuxfilemanager.AgentWorkspace
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.itszain.termuxfilemanager.core.TerminalSnippet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -89,16 +92,25 @@ class SettingsRepository(private val context: Context) {
         store.edit { it[stringPreferencesKey(key)] = value }
         val name = if (key == "theme") "tfm_settings" else AiSecureStore.SETTINGS
         context.getSharedPreferences(name, 0).edit().putString(key, value).commit()
+        persist(key)
     }
 
     suspend fun set(key: String, value: Boolean) {
         store.edit { it[booleanPreferencesKey(key)] = value }
         AiSecureStore.settings(context).edit().putBoolean(key, value).commit()
+        persist(key)
     }
 
     suspend fun set(key: String, value: Int) {
         store.edit { it[intPreferencesKey(key)] = value }
         AiSecureStore.settings(context).edit().putInt(key, value).commit()
+        persist(key)
+    }
+
+    private suspend fun persist(key: String) {
+        if (AgentWorkspace.persistsPreference(key)) withContext(Dispatchers.IO) {
+            AgentWorkspace.persistSettings(context)
+        }
     }
 
     suspend fun saveSnippets(items: List<TerminalSnippet>) {
