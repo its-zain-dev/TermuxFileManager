@@ -1,6 +1,5 @@
 """Keep the public name in sync while preserving the existing Android update channel."""
 import hashlib
-from unittest.mock import patch
 from pathlib import Path
 import tempfile
 import unittest
@@ -21,13 +20,25 @@ class BrandTests(unittest.TestCase):
                 self.assertEqual("CodeSkiff", name)
                 self.assertEqual(name, listing.read_text().strip())
 
-    @patch.dict("os.environ", CODESKIFF_CERT_SHA256="3" * 64)
+    def test_apksigner_certificate_output(self):
+        cert = ci_release.RELEASE_CERTIFICATE
+        modern = f"V2 Signer: certificate SHA-256 digest: {cert}"
+        legacy = f"Signer #1 certificate SHA-256 digest: {cert.upper()}"
+        key = "V2 Signer: public key SHA-256 digest: " + "a" * 64
+        other = "Signer #2 certificate SHA-256 digest: " + "2" * 64
+        for report in (modern, legacy, modern + "\n" + key, legacy + "\r\n" + modern):
+            self.assertEqual(cert, ci_release.signing_fingerprint(report))
+        for report in ("", key, other, modern[:-1], modern + "\n" + other):
+            with self.assertRaises(ValueError):
+                ci_release.signing_fingerprint(report)
+
     def test_release_uses_new_name_and_original_package(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             fixture = folder / "fixture"
             fixture.write_bytes(b"release metadata test")
-            result = ci_release.prepare(ROOT, fixture, "persistent", 101, "a" * 40, folder / "assets")
+            result = ci_release.prepare(ROOT, fixture, "persistent", 101, "a" * 40, folder / "assets",
+                                        ci_release.RELEASE_CERTIFICATE)
             name = f"CodeSkiff-v{result['version']}-Android-signed.apk"
             self.assertEqual(name, Path(result["apk"]).name)
             self.assertTrue(result["release_name"].startswith("CodeSkiff "))
@@ -35,7 +46,7 @@ class BrandTests(unittest.TestCase):
             self.assertEqual(f"{sha}  {name}\n", Path(result["checksum"]).read_text())
             notes = Path(result["notes"]).read_text()
             self.assertIn(name, notes)
-            self.assertIn("Signing certificate SHA-256 `" + "3" * 64 + "`", notes)
+            self.assertIn(f"Signing certificate SHA-256 `{ci_release.RELEASE_CERTIFICATE}`", notes)
             self.assertIn(f"**SHA-256:** `{sha}`", notes)
             self.assertIn("dev.itszain.termuxfilemanager", notes)
             self.assertIn(ci_release.REPO_URL, ("https://github.com/its-zain-dev/TermuxFileManager",
