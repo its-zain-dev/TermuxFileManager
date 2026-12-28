@@ -17,6 +17,21 @@ if os.environ.get('GITHUB_REPOSITORY') == 'its-zain-dev/CodeSkiff':
     REPO_URL = 'https://github.com/its-zain-dev/CodeSkiff'
 
 
+# Public certificate from the signed Android v2.1.0 update channel (build 111).
+RELEASE_CERTIFICATE = '4b05a440b519ccc0f83aea5b01f9299bdd269d9a5f44637d84b9e7dca3452cde'
+
+
+def signing_fingerprint(report: str) -> str:
+    """Accept both apksigner signer labels, never a public-key or APK digest."""
+    digests = {
+        line.rsplit('certificate SHA-256 digest:', 1)[1].strip().lower()
+        for line in report.splitlines() if 'certificate SHA-256 digest:' in line
+    }
+    if digests != {RELEASE_CERTIFICATE}:
+        raise ValueError('Missing or unexpected Android release signing certificate')
+    return RELEASE_CERTIFICATE
+
+
 def app_version(build_file: Path) -> str:
     source = build_file.read_text(encoding='utf-8')
     matches = re.findall(r"^\s*versionName\s+['\"]([^'\"]+)['\"]", source, re.MULTILINE)
@@ -38,12 +53,11 @@ def version_changes(changelog: str, version: str) -> str:
     return match.group('changes').strip() if match else 'See the [complete changelog](' + REPO_URL + '/blob/main/CHANGELOG.md).'
 
 
-def make_notes(version: str, version_code: str, changes: str, mode: str, apk_name: str, sha: str, run: int, commit: str) -> str:
+def make_notes(version: str, version_code: str, changes: str, mode: str, apk_name: str, sha: str, run: int, commit: str, cert: str = '') -> str:
     if mode != 'persistent':
         raise ValueError('Publishing temporary-signed releases is forbidden')
     banner = ('**Signed with the configured persistent release key.** '
               'Android can update earlier APKs only when they use the same signing identity.')
-    cert = os.environ.get('CODESKIFF_CERT_SHA256', '')
     if cert:
         if not re.fullmatch('[a-fA-F0-9]{64}', cert):
             raise ValueError('Invalid signing certificate digest')
@@ -92,7 +106,7 @@ Keep Play Protect enabled. Android may offer to scan a new APK from outside Goog
 '''
 
 
-def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Path) -> dict[str, str]:
+def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Path, cert: str = '') -> dict[str, str]:
     if mode != 'persistent':
         raise ValueError('Unknown signing mode')
     if not re.fullmatch('[0-9a-f]{40}', commit):
@@ -112,7 +126,7 @@ def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Pat
     check = target / (name + '.sha256')
     check.write_text(f'{digest}  {name}\n', encoding='utf-8')
     notes = target / 'release-notes.md'
-    notes.write_text(make_notes(version, version_code, changes, mode, name, digest, run, commit), encoding='utf-8')
+    notes.write_text(make_notes(version, version_code, changes, mode, name, digest, run, commit, cert), encoding='utf-8')
     return {'apk': str(dest.resolve()), 'checksum': str(check.resolve()), 'notes': str(notes.resolve()),
             'version': version, 'release_name': f'CodeSkiff v{version} | Android APK | Build #{run}'}
 
@@ -121,11 +135,13 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument('--signing-mode', choices=['persistent'], required=True)
     p.add_argument('--apk', type=Path, required=True)
+    p.add_argument('--signing-report', type=Path, help='Output from apksigner verify --print-certs')
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--run-number', type=int, required=True)
     p.add_argument('--commit', required=True)
     args = p.parse_args()
-    output = prepare(ROOT, args.apk, args.signing_mode, args.run_number, args.commit, args.out)
+    cert = signing_fingerprint(args.signing_report.read_text(encoding='utf-8')) if args.signing_report else ''
+    output = prepare(ROOT, args.apk, args.signing_mode, args.run_number, args.commit, args.out, cert)
     if github_output := os.environ.get('GITHUB_OUTPUT'):
         with open(github_output, 'a', encoding='utf-8') as f:
             for key, value in output.items():
