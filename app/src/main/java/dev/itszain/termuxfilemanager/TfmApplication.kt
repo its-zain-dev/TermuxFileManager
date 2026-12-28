@@ -35,6 +35,7 @@ class AppGraph(val context: Context) {
     val embeddings = AgentEmbeddings(context)
     val mcp = AgentMcp(context)
     val configMirror by lazy { AgentConfigMirror(this) }
+    val queue = dev.itszain.termuxfilemanager.features.TaskQueue(this)
     val agent by lazy { AgentController(this) }
     val ready = MutableStateFlow(false)
     val startupError = MutableStateFlow<String?>(null)
@@ -50,6 +51,7 @@ class AppGraph(val context: Context) {
                 dao.pruneFileResults()
                 if (dao.allSessions().isEmpty()) dao.saveSession(SessionRecord("default", "Termux", "~/"))
                 agent.restoreInterruptedRuns()
+                queue.start()
                 ready.value = true
                 BackgroundWorkCoordinator.refresh(context)
                 updates.autoCheck()

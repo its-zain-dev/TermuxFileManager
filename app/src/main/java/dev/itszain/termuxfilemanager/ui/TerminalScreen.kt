@@ -238,6 +238,15 @@ fun TerminalScreen(
         // Command composer
         Surface(shape = RoundedCornerShape(18.dp), color = cs.surfaceContainer, border = BorderStroke(1.dp, cs.outlineVariant)) {
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val suggestions = remember(commands,command) {
+                    if (command.isBlank()) emptyList() else commands.map { it.command }
+                        .filter { it.startsWith(command) && it != command }.distinct().take(4)
+                }
+                if (suggestions.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    suggestions.forEach { value ->
+                        SuggestionChip({ command = value }, { Text(value.take(70),maxLines=1) })
+                    }
+                }
                 OutlinedTextField(
                     command, { command = it },
                     label = { Text(stringResource(R.string.command)) },

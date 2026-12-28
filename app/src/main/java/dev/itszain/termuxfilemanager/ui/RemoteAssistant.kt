@@ -81,6 +81,7 @@ internal fun ExecutionSettings(graph: AppGraph) {
                         } else graph.settings.set("agent_worker_model", worker.trim())
                         graph.settings.set("agent_browser", if (!browser) "off" else if (enabled) "server" else "device")
                         graph.settings.set("agent_remote", enabled)
+                        if (!enabled) graph.queue.wake()
                         notice = saved
                     } catch (e: Exception) { notice = e.message.orEmpty() }
                     finally { busy = false }
@@ -101,6 +102,7 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit) {
     val prefs = AiSecureStore.settings(graph.context)
     val address = prefs.getString("agent_ssh", "").orEmpty()
     val client = remember(address) { RemoteAgent(graph, address) }
+    var browsing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var selected by rememberSaveable(address) { mutableStateOf("") }
     var draft by rememberSaveable(selected) { mutableStateOf("") }
@@ -158,11 +160,16 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit) {
             finally { busy = false }
         }
     }
+    if (browsing) {
+        ServerFiles(client) { browsing = false }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("SSH · $address", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             IconButton({ selected = ""; revision++ }, enabled = !busy) { Icon(Icons.Outlined.History, stringResource(R.string.assistant_conversations)) }
             IconButton({ effort = !effort }) { Icon(Icons.Outlined.Tune, stringResource(R.string.agent_effort)) }
+            IconButton({ browsing=true }, enabled=!busy) { Icon(Icons.Outlined.FolderOpen, stringResource(R.string.files)) }
             IconButton(settings) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
         }
         if (effort) EffortPicker(graph)

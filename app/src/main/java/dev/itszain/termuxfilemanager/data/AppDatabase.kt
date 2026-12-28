@@ -30,8 +30,12 @@ data class MigrationMarker(@PrimaryKey val name: String)
 data class ConversationHit(val messageId: String, val chatId: String, val chatName: String,
     val role: String, val text: String, val time: Long)
 
+data class UsageData(val chatId: String, val metadata: String, val status: String)
+
 @Dao
 interface AppDao {
+    @Query("SELECT chatId,metadata,status FROM messages WHERE role='assistant' AND metadata LIKE '%usage_in%' ORDER BY time DESC LIMIT 2000")
+    fun usage(): Flow<List<UsageData>>
     @Query("SELECT * FROM chats ORDER BY rowid") fun chats(): Flow<List<ChatRecord>>
     @Query("SELECT * FROM chats ORDER BY rowid") suspend fun allChats(): List<ChatRecord>
     @Query("SELECT * FROM chats WHERE id=:id") suspend fun chat(id: String): ChatRecord?
@@ -47,6 +51,7 @@ interface AppDao {
         ORDER BY time DESC, rowid DESC LIMIT 1
     """)
     suspend fun latestTeamReport(id: String): MessageRecord?
+    @Query("SELECT * FROM messages WHERE chatId=:id AND role IN ('assistant','error','status') AND text!='' ORDER BY time DESC,rowid DESC LIMIT 1") fun latestActivity(id: String): Flow<MessageRecord?>
     @Query("""
         SELECT m.id AS messageId, m.chatId, c.name AS chatName, m.role, m.text, m.time
         FROM messages m JOIN chats c ON c.id=m.chatId
@@ -60,6 +65,10 @@ interface AppDao {
     suspend fun unfinishedAgentRuns(): List<MessageRecord>
     @Query("DELETE FROM messages WHERE id=:id AND role='agent_run'")
     suspend fun clearAgentRun(id: String)
+    @Query("SELECT * FROM messages WHERE role='queued' ORDER BY time,rowid") fun queued(): Flow<List<MessageRecord>>
+    @Query("UPDATE messages SET status='running' WHERE id=:id AND role='queued' AND status='pending'") suspend fun takeQueued(id: String): Int
+    @Query("DELETE FROM messages WHERE id=:id AND role='queued'") suspend fun cancelQueued(id: String)
+    @Query("UPDATE messages SET status=:status WHERE id=:id AND role='queued'") suspend fun queueState(id: String, status: String)
     @Upsert suspend fun saveMessage(message: MessageRecord)
     @Query("DELETE FROM messages WHERE chatId=:id") suspend fun deleteMessages(id: String)
     @Query("UPDATE messages SET status='interrupted' WHERE chatId=:id AND status IN ('streaming','running','awaiting_approval')") suspend fun interruptChat(id: String)

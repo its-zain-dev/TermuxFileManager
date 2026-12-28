@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -259,6 +260,9 @@ private fun SettingsCategoryContent(
                     Triple("midnight", R.string.dark, Color(0xFF0B1014)),
                     Triple("amoled", R.string.amoled, Color.Black),
                     Triple("nord", R.string.theme_nord, Color(0xFF1B2335)),
+                    Triple("catppuccin", R.string.theme_catppuccin, Color(0xffcba6f7)),
+                    Triple("dracula", R.string.theme_dracula, Color(0xffff79c6)),
+                    Triple("tokyo", R.string.theme_tokyo, Color(0xff7aa2f7)),
                     Triple("light", R.string.light, Color(0xFFF4F8F6))
                 )
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,6 +280,29 @@ private fun SettingsCategoryContent(
                         scope.launch { graph.settings.set("dynamic_color", it) }
                     }
                 }
+                Text(stringResource(R.string.desk_appearance), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    val colorList = if (MaterialTheme.colorScheme.surface.luminance()<.5f)
+                        listOf("#CBA6F7","#FF8AAF","#70E7CB","#90C6FF","#FFD480") else listOf("#7126A8","#AD1558","#006F60","#1F55A0","#854800")
+                    (listOf("") + colorList).forEach { value ->
+                        FilterChip(appearance.accent==value, { scope.launch { graph.settings.set("desk_accent",value) } }, {
+                            if(value.isBlank()) Text(stringResource(R.string.system))
+                            else Box(Modifier.size(20.dp).clip(CircleShape).background(Color(android.graphics.Color.parseColor(value))))
+                        })
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    listOf("Default","Mono","Serif").forEach { font ->
+                        FilterChip(appearance.interfaceFont==font, { scope.launch { graph.settings.set("desk_font",font) } }, { Text(font) })
+                    }
+                }
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text("${appearance.scale}%",Modifier.weight(1f))
+                    for(step in listOf(-5,5)) IconButton({ scope.launch { graph.settings.set("desk_scale",(appearance.scale+step).coerceIn(85,120)) } }) {
+                        Icon(if(step<0) Icons.Outlined.Remove else Icons.Outlined.Add, null)
+                    }
+                }
+                SettingSwitch(stringResource(R.string.glass_bar),appearance.glass) { scope.launch { graph.settings.set("desk_glass",it) } }
                 Text(stringResource(R.string.language), style = MaterialTheme.typography.labelLarge)
                 val langLabels = mapOf("system" to stringResource(R.string.system), "ar" to stringResource(R.string.arabic), "en" to stringResource(R.string.english))
                 ChoiceMenu(
