@@ -17,6 +17,10 @@ private val Context.settingsStore by preferencesDataStore("tfm-preferences")
 
 data class AppSettings(
     val theme: String = "system",
+    val accent: String = "",
+    val interfaceFont: String = "Default",
+    val scale: Int = 100,
+    val glass: Boolean = false,
     val dynamicColor: Boolean = false,
     val language: String = "system",
     val grid: Boolean = false,
@@ -41,6 +45,10 @@ class SettingsRepository(private val context: Context) {
     val appearance: Flow<AppSettings> = store.data.map { p ->
         AppSettings(
             theme = p[stringPreferencesKey("theme")] ?: "system",
+            accent = p[stringPreferencesKey("desk_accent")].orEmpty(),
+            interfaceFont = p[stringPreferencesKey("desk_font")] ?: "Default",
+            scale = (p[intPreferencesKey("desk_scale")] ?: 100).coerceIn(85,120),
+            glass = p[booleanPreferencesKey("desk_glass")] ?: false,
             dynamicColor = p[booleanPreferencesKey("dynamic_color")] ?: false,
             language = p[stringPreferencesKey("language")] ?: "system",
             grid = p[booleanPreferencesKey("grid")] ?: false,

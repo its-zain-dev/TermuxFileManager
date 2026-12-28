@@ -1,6 +1,10 @@
 package dev.itszain.termuxfilemanager
 
 import android.content.Intent
+import android.view.KeyEvent
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.delay
+import org.json.JSONObject
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -20,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -38,12 +44,21 @@ import dev.itszain.termuxfilemanager.ui.*
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+    private var shortcut by mutableIntStateOf(0)
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
+        if (event.isCtrlPressed && event.isShiftPressed && event.keyCode == KeyEvent.KEYCODE_P) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) shortcut++
+            return true
+        }
+        return super.onKeyShortcut(keyCode, event)
+    }
+
     private var request by mutableStateOf<Intent?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         request = if (savedInstanceState == null) intent else null
-        setContent { TfmApp(graph(), request) { request = null } }
+        setContent { TfmApp(graph(), request, shortcut) { request = null } }
     }
     override fun onResume() {
         super.onResume()
@@ -64,7 +79,7 @@ private inline fun <reified T : ViewModel> factory(crossinline create: () -> T) 
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) {
+fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed: () -> Unit = {}) {
     val appearance by graph.settings.appearance.collectAsStateWithLifecycle(AppSettings())
     val ready by graph.ready.collectAsStateWithLifecycle()
     val startupError by graph.startupError.collectAsStateWithLifecycle()
@@ -84,11 +99,12 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
     val rtl = localized.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
 
     CompositionLocalProvider(
+        LocalDensity provides Density(LocalDensity.current.density * appearance.scale / 100f,LocalDensity.current.fontScale),
         LocalContext provides localized,
         LocalConfiguration provides localized.resources.configuration,
         LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     ) {
-        TfmTheme(appearance.theme, appearance.dynamicColor) {
+        TfmTheme(appearance.theme, appearance.dynamicColor,appearance.accent,appearance.interfaceFont) {
             val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
             SideEffect {
                 (originalContext as? ComponentActivity)?.let {
@@ -144,17 +160,29 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                         Icons.Outlined.Extension,
                         Icons.Outlined.Widgets
                     )
-                    val title = destinations.firstOrNull { it.first == route }?.second ?: when {
-                        route.startsWith("editor") -> R.string.editor
-                        route == "setup" -> R.string.connect_termux
-                        else -> R.string.settings
+                    val session by workspace.sessionId.collectAsStateWithLifecycle()
+                    val directory by files.state.collectAsStateWithLifecycle()
+                    val prefs = AiSecureStore.settings(graph.context)
+                    var layout by remember(session) { mutableStateOf(DeskLayout.read(runCatching {
+                        JSONObject(prefs.getString("desk_layouts", "{}").orEmpty()).optJSONObject(session)
+                    }.getOrNull())) }
+                    val current = entry?.arguments?.getString("path")?.takeIf { route.startsWith("editor") } ?: route
+                    val root = route !in setOf("settings","setup")
+                    var palette by remember { mutableStateOf(false) }
+                    var seenShortcut by remember { mutableIntStateOf(shortcut) }
+                    LaunchedEffect(shortcut) { if (shortcut != seenShortcut) { palette = true; seenShortcut = shortcut } }
+                    LaunchedEffect(current, session) { if (root) layout = layout.open(current) }
+                    LaunchedEffect(layout, session) {
+                        delay(300)
+                        val all = runCatching { JSONObject(prefs.getString("desk_layouts", "{}").orEmpty()) }.getOrDefault(JSONObject())
+                        graph.settings.set("desk_layouts", all.put(session, layout.json()).toString())
                     }
-                    val root = destinations.any { it.first == route }
+                    val dock = layout.dock.mapNotNull { id -> destinations.find { it.first == id } }
                     fun go(destination: String) {
                         nav.navigate(destination) {
                             popUpTo("files") { saveState = true }
                             launchSingleTop = true
-                            restoreState = true
+                            restoreState = destination != "files"
                         }
                     }
                     val fullscreen = route == "opencode"
@@ -164,13 +192,32 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                         go("terminal")
                     }
                     fun openEditor(path: String, line: Int = 1) {
-                        nav.navigate("editor?path=${Uri.encode(path)}&line=$line")
+                        nav.navigate("editor?path=${Uri.encode(path)}&line=$line") {
+                            popUpTo("files")
+                        }
                     }
                     fun askAi(prompt: String) {
                         workspace.suggestedPrompt.value = prompt
                         go("assistant")
                     }
 
+                    fun selectTab(key: String) {
+                        if (key == current) return
+                        if (key in destinationsMap) go(key) else openEditor(key)
+                    }
+                    if (palette) CommandPalette(layout, directory.entries, { layout = it }, ::selectTab) { palette = false }
+
+                    @Composable
+                    fun panel(key: String) {
+                        when (key) {
+                            "files" -> FilesScreen(files, ::openEditor, ::openTerminal, ::askAi) { nav.navigate("setup") }
+                            "terminal" -> TerminalScreen(workspace, incomingPath, incomingCommand, ::askAi) { incomingPath = ""; incomingCommand = "" }
+                            "assistant" -> AssistantScreen(workspace, { nav.navigate("settings") }, { nav.navigate("setup") }, ::openTerminal, { go("opencode") }, files)
+                            "preview" -> ArtifactPanel(editor, workspace, files, ::openEditor)
+                            "mission" -> MissionPanel(workspace) { go("assistant") }
+                            "project" -> ProjectPanel(workspace, directory.path, ::openEditor, ::openTerminal, ::askAi)
+                        }
+                    }
                     LaunchedEffect(request) {
                         request?.let {
                             val shared = it.getStringExtra("shared_command").orEmpty()
@@ -204,75 +251,58 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                             modifier = Modifier.fillMaxSize(),
                             contentWindowInsets = if (fullscreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
                             topBar = {
-                                if (!fullscreen && route != "assistant") TopAppBar(
-                                    title = {
-                                        Column {
-                                            Text(stringResource(title))
-                                            if (root) Text(
-                                                "TERMUX FILE MANAGER",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                if (!fullscreen) Surface(Modifier.statusBarsPadding()) {
+                                    if (root) DeskStrip(appearance.glass, layout, current, { layout = it }, ::selectTab, { key ->
+                                        if (key == current && route.startsWith("editor")) editorExit = true
+                                        else {
+                                            layout = layout.close(key)
+                                            if (current == key) go("files")
                                         }
-                                    },
-                                    navigationIcon = {
-                                        if (!root) IconButton(onClick = { if (route.startsWith("editor")) editorExit = true else nav.popBackStack() }) {
-                                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.close))
-                                        }
-                                    },
-                                    actions = {
-                                        if (root) {
-                                            IconButton(onClick = { nav.navigate("setup") }) { Icon(Icons.Outlined.Link, stringResource(R.string.connect_termux)) }
-                                            IconButton(onClick = { nav.navigate("settings") }) { Icon(Icons.Outlined.Settings, stringResource(R.string.settings)) }
-                                        }
+                                    }) { palette = true }
+                                    else Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.close)) }
+                                        Text(stringResource(destinationsMap.getValue(route)), style = MaterialTheme.typography.titleMedium)
                                     }
-                                )
+                                }
                             },
                             bottomBar = {
                                 if (!fullscreen && !rail && root && !WindowInsets.isImeVisible) {
-                                    NavigationBar {
-                                        destinations.forEachIndexed { index, (destination, label) ->
+                                    Surface(Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 5.dp),
+                                        shape = RoundedCornerShape(25.dp), shadowElevation = 5.dp) {
+                                    NavigationBar(Modifier.height(72.dp), windowInsets = WindowInsets(0,0,0,0)) {
+                                        dock.forEach { (destination, label) ->
                                             NavigationBarItem(
                                                 selected = route == destination,
                                                 onClick = { go(destination) },
-                                                icon = { NavBadgeIcon(destination, icons[index]) },
-                                                label = { Text(stringResource(label), maxLines = 1) }
+                                                icon = { NavBadgeIcon(destination, icons[defaultDock.indexOf(destination)]) },
+                                                alwaysShowLabel = true, label = { Text(stringResource(label), maxLines = 1) }
                                             )
                                         }
                                     }
-                                }
+                                } }
                             }
                         ) { padding ->
                             Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
                                 if (rail && root && !fullscreen) {
                                     NavigationRail {
                                         Spacer(Modifier.height(16.dp))
-                                        destinations.forEachIndexed { index, (destination, label) ->
+                                        dock.forEach { (destination, label) ->
                                             NavigationRailItem(
                                                 selected = route == destination,
                                                 onClick = { go(destination) },
-                                                icon = { NavBadgeIcon(destination, icons[index]) },
+                                                icon = { NavBadgeIcon(destination, icons[defaultDock.indexOf(destination)]) },
                                                 label = { Text(stringResource(label)) }
                                             )
                                             Spacer(Modifier.height(10.dp))
                                         }
                                     }
                                 }
-                                NavHost(navController = nav, startDestination = "files", modifier = Modifier.weight(1f).fillMaxHeight()) {
-                                    composable("files") {
-                                        FilesScreen(files, ::openEditor, ::openTerminal, ::askAi) { nav.navigate("setup") }
-                                    }
-                                    composable("terminal") {
-                                        TerminalScreen(workspace, incomingPath, incomingCommand, ::askAi) { incomingPath = ""; incomingCommand = "" }
-                                    }
-                                    composable("assistant") {
-                                        AssistantScreen(
-                                            workspace,
-                                            settings = { nav.navigate("settings") },
-                                            setup = { nav.navigate("setup") },
-                                            terminal = ::openTerminal,
-                                            openOpenCode = { go("opencode") }
-                                        )
+                                val panes = if (fullscreen || !root || route == layout.split) layout.copy(split = "") else layout
+                                Box(Modifier.weight(1f).fillMaxHeight()) {
+                                DeskPanes(panes, { layout = it }, primary = {
+                                NavHost(navController = nav, startDestination = "files", modifier = Modifier.fillMaxSize()) {
+                                    listOf("files","terminal","assistant","project","preview","mission").forEach { key ->
+                                        composable(key) { panel(key) }
                                     }
                                     composable("opencode") {
                                         OpenCodeScreen(graph) { go("files") }
@@ -301,10 +331,13 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                                             resetExit = { editorExit = false },
                                             openTerminal = ::openTerminal
                                         ) {
+                                            layout = layout.close(back.arguments?.getString("path").orEmpty())
                                             nav.popBackStack()
                                             files.refresh()
                                         }
                                     }
+                                }
+                                }, secondary = { panel(panes.split) })
                                 }
                             }
                         }

@@ -29,6 +29,24 @@ class RemoteTests(unittest.TestCase):
         self.cfg.write_text(json.dumps(dict(workspace=str(self.project), model="fake",
                                             endpoint="https://example.invalid")))
 
+    def test_remote_editor_rejects_stale_saves_and_external_files(self):
+        c = agent.db()
+        self.addCleanup(c.close)
+        f = self.project / "hello.txt"
+        f.write_text("before")
+        (self.project / "external").symlink_to(self.cfg)
+        entries = agent.dispatch(c, dict(op="browse", path="."))["entries"]
+        self.assertEqual([dict(name=f.name, folder=False)], entries)
+        opened = agent.dispatch(c, dict(op="open_file", path=f.name))
+        save = dict(op="save_file", path=f.name, fingerprint=opened["fingerprint"], text="after")
+        agent.dispatch(c, save)
+        self.assertEqual("after", f.read_text())
+        with self.assertRaises(ValueError):
+            agent.dispatch(c, save)
+        for path in ("external", "../secret", str(self.cfg)):
+            with self.assertRaises(ValueError):
+                agent.dispatch(c, dict(op="open_file", path=path))
+
     def test_space_traversal_links_and_stale_writes(self):
         root = self.project
         (root / "link").symlink_to(agent.BASE)

@@ -27,17 +27,17 @@ public final class AgentWorkspace {
 
     // User preferences only. API credentials, account/session tokens, and usage counters live elsewhere.
     private static final Set<String> TEXT_SETTINGS = new HashSet<>(Arrays.asList(
-            "agent_ssh", "agent_browser", "agent_worker_model", "theme", "language", "sort", "terminal_primary", "terminal_agent", "terminal_snippets",
+            "usage_rates", "desk_accent", "desk_font", "desk_layouts", "desk_extensions", "workspace_mode", "agent_ssh", "agent_browser", "agent_worker_model", "theme", "language", "sort", "terminal_primary", "terminal_agent", "terminal_snippets",
             "fallback_provider", "fallback_model",
             "image_endpoint", "image_model", "agent_instructions", "custom_system_prompt", "opencode_remote_url"
     ));
     private static final Set<String> BOOLEAN_SETTINGS = new HashSet<>(Arrays.asList(
-            "agent_remote", "dynamic_color", "grid", "hidden", "descending", "editor_word_wrap", "editor_line_numbers",
+            "desk_glass", "agent_remote", "dynamic_color", "grid", "hidden", "descending", "editor_word_wrap", "editor_line_numbers",
             "editor_syntax_highlight", "editor_auto_indent", "terminal_confirm_run", "background_notifications",
             "auto_compact_enabled", "fallback_enabled", "image_gen_enabled", "opencode_remote_enabled"
     ));
     private static final Set<String> INTEGER_SETTINGS = new HashSet<>(Arrays.asList(
-            "agent_minutes", "editor_font_size", "editor_tab_size", "context_window_tokens", "provider_retry_max",
+            "desk_scale", "agent_minutes", "editor_font_size", "editor_tab_size", "context_window_tokens", "provider_retry_max",
             "provider_retry_delay_seconds", "provider_timeout_seconds"
     ));
     private static final Set<String> SETTINGS = new HashSet<>();

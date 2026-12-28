@@ -161,9 +161,21 @@ class ProviderGateway(
                         var completed = false
                         var truncated = false
                         var terminalEvent = false
+                        var inputTokens: Int? = null
+                        var outputTokens: Int? = null
                         fun observeFinish(data: String) {
                             val root = JSONObject(data)
                             val response = root.optJSONObject("response") ?: root
+                            val counts = response.optJSONObject("usage") ?: root.optJSONObject("usageMetadata")
+                                ?: root.optJSONObject("message")?.optJSONObject("usage")
+                            if (counts != null) {
+                                inputTokens = listOf("input_tokens","prompt_tokens","promptTokenCount").firstNotNullOfOrNull {
+                                    counts.optInt(it,-1).takeIf { n -> n >= 0 }
+                                } ?: inputTokens
+                                outputTokens = listOf("output_tokens","completion_tokens","candidatesTokenCount").firstNotNullOfOrNull {
+                                    counts.optInt(it,-1).takeIf { n -> n >= 0 }
+                                } ?: outputTokens
+                            }
                             val reason = when {
                                 provider.id == "chatgpt" -> response.optJSONObject("incomplete_details")?.optString("reason").orEmpty()
                                 provider.type == "gemini" -> root.optJSONArray("candidates")?.optJSONObject(0)?.optString("finishReason").orEmpty()
@@ -265,7 +277,7 @@ class ProviderGateway(
                             }
                             val partialText = streaming && !terminalEvent && !completed && !hasToolCalls && output.isNotBlank() &&
                                 provider.type in setOf("openai", "anthropic")
-                            trySendBlocking(AiEvent.Complete(output.toString(), truncated || partialText))
+                            trySendBlocking(AiEvent.Complete(output.toString(), truncated || partialText, inputTokens, outputTokens))
                             close()
                         }
                     }

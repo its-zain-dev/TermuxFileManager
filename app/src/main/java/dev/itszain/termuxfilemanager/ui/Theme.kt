@@ -10,6 +10,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.unit.sp
 
 @Immutable
@@ -220,7 +223,7 @@ private val LightPalette = lightColorScheme(
 )
 
 @Composable
-fun TfmTheme(name: String, dynamicColor: Boolean = false, content: @Composable () -> Unit) {
+fun TfmTheme(name: String, dynamicColor: Boolean = false, accent: String = "", font: String = "Default", content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     val dark = when (name) {
         "light" -> false
@@ -228,7 +231,18 @@ fun TfmTheme(name: String, dynamicColor: Boolean = false, content: @Composable (
         else -> true
     }
     val context = LocalContext.current
+    val preset = when (name) {
+        "catppuccin" -> listOf(Color(0xff1e1e2e), Color(0xff313244), Color(0xffcba6f7), Color(0xff94e2d5))
+        "dracula" -> listOf(Color(0xff282a36), Color(0xff44475a), Color(0xffff79c6), Color(0xff50fa7b))
+        "tokyo" -> listOf(Color(0xff1a1b26), Color(0xff292e42), Color(0xff7aa2f7), Color(0xff7dcfff))
+        else -> null
+    }
     val colors = when {
+        preset != null -> MidnightPalette.copy(background = preset[0], surface = preset[0],
+            surfaceContainerLowest = preset[0], surfaceContainerLow = preset[0], surfaceContainer = preset[1],
+            surfaceContainerHigh = preset[1], surfaceContainerHighest = preset[1], surfaceVariant = preset[1],
+            primary = preset[2], onPrimary = preset[0], secondary = preset[3], primaryContainer = preset[2].copy(alpha = .22f),
+            onPrimaryContainer = preset[2], secondaryContainer = preset[1], onSecondaryContainer = preset[3])
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val base = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             if (name == "amoled") base.copy(background = Color.Black, surface = Color.Black, surfaceContainer = Color(0xFF0C1012)) else base
@@ -239,24 +253,37 @@ fun TfmTheme(name: String, dynamicColor: Boolean = false, content: @Composable (
         else -> LightPalette
     }
     val extended = if (dark) {
-        if (name == "amoled") DarkExtended.copy(codeBg = Color(0xFF070B0D), codeHeaderBg = Color(0xFF0F161A))
+        if (preset != null) DarkExtended.copy(codeBg = preset[0], codeHeaderBg = preset[1], codeBorder = preset[1],
+            folderTint = preset[2], syntaxKeyword = preset[2], syntaxFunction = preset[3])
+        else if (name == "amoled") DarkExtended.copy(codeBg = Color(0xFF070B0D), codeHeaderBg = Color(0xFF0F161A))
         else if (name == "nord") DarkExtended.copy(codeBg = Color(0xFF131927), codeHeaderBg = Color(0xFF1C2538), codeBorder = Color(0xFF2A3752))
         else DarkExtended
     } else LightExtended
 
+    val family = when (font) {
+        "Serif" -> FontFamily.Serif
+        "Mono" -> FontFamily.Monospace
+        else -> FontFamily.Default
+    }
+    val tint = accent.removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)?.let { Color(it or 0xff000000.toInt()) }?.takeIf { (it.luminance() > .32f) == dark } ?: colors.primary
+    val primary = animateColorAsState(tint, label="accent").value
     val typography = Typography().run {
         copy(
-            headlineLarge = headlineLarge.copy(fontSize = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
+            bodyLarge = bodyLarge.copy(fontFamily = family),
+            bodySmall = bodySmall.copy(fontFamily = family),
+            labelLarge = labelLarge.copy(fontFamily = family),
+            labelMedium = labelMedium.copy(fontFamily = family),
+            headlineLarge = headlineLarge.copy(fontFamily = family, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
             headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-            titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
-            titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            titleLarge = titleLarge.copy(fontFamily = family, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+            titleMedium = titleMedium.copy(fontFamily = family, fontWeight = FontWeight.SemiBold),
             titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold),
             labelSmall = labelSmall.copy(letterSpacing = 0.4.sp, fontWeight = FontWeight.Medium),
-            bodyMedium = bodyMedium.copy(lineHeight = 22.sp)
+            bodyMedium = bodyMedium.copy(fontFamily = family, lineHeight = 22.sp)
         )
     }
 
     CompositionLocalProvider(LocalTfmColors provides extended) {
-        MaterialTheme(colorScheme = colors, typography = typography, content = content)
+        MaterialTheme(colorScheme = colors.copy(primary = primary, onPrimary = if (primary.luminance() > .18f) Color.Black else Color.White), typography = typography, content = content)
     }
 }

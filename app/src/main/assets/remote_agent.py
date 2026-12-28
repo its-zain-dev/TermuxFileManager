@@ -431,6 +431,21 @@ def dispatch(c, req):
     if op == "list":
         config()
         return {"teams": [dict(r) for r in c.execute("select id,name,status from agents where id=team order by rowid desc limit 100")]}
+    if op in ("browse", "open_file", "save_file"):
+        root = config()["root"]
+        path = req["path"]
+        if Path(path).is_absolute() or ".." in Path(path).parts:
+            raise ValueError("Invalid path")
+        if op == "browse":
+            names = files(root, "list_files", dict(path=path))
+            return dict(entries=[dict(name=n, folder=(root / path / n).is_dir()) for n in names
+                                 if not (root / path / n).is_symlink()])
+        if op == "save_file" and req["fingerprint"] == "new":
+            raise ValueError("Open an existing file first")
+        result = files(root, "read_file" if op == "open_file" else "write_file", req)
+        if op == "open_file" and result["text"] is None:
+            raise ValueError("Missing file")
+        return result
     agent = req["agent"]
     row = member(c, agent)
     if op == "send":

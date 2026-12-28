@@ -36,7 +36,7 @@ class WorkspaceUiTest {
     }
     @Test fun toolHubPreparesAnEditableRequestWithoutSendingIt() {
         compose.onAllNodesWithText("Tools")[0].performClick()
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Active model and session"))
+        compose.onNodeWithTag("tools-list").performScrollToNode(hasText("Active model and session"))
         compose.onNodeWithText("Active model and session").performClick()
         compose.onNodeWithText("Prepare assistant request").performClick()
         compose.onNode(hasSetTextAction()).assertTextContains("Active model and session", substring = true)

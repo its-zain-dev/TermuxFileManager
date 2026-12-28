@@ -47,7 +47,8 @@ fun AssistantScreen(
     settings: () -> Unit,
     setup: () -> Unit,
     terminal: (String, String) -> Unit,
-    openOpenCode: () -> Unit
+    openOpenCode: () -> Unit,
+    files: dev.itszain.termuxfilemanager.features.FilesModel? = null
 ) {
     if (AiSecureStore.settings(model.graph.context).getBoolean("agent_remote", false)) {
         RemoteAssistant(model.graph, settings)
@@ -126,7 +127,7 @@ fun AssistantScreen(
     LaunchedEffect(suggested) { suggested?.let { prompt = it; model.suggestedPrompt.value = null } }
 
     val list = rememberLazyListState()
-    val visibleMessages = remember(chatId, messages) { collapseAgentActivity(messages.filter { it.chatId == chatId && it.role != "agent_run" }) }
+    val visibleMessages = remember(chatId, messages) { collapseAgentActivity(messages.filter { it.chatId == chatId && it.role !in setOf("agent_run","queued") }) }
     var scrolledChat by remember { mutableStateOf("") }
     LaunchedEffect(section, chatId, visibleMessages.lastOrNull()?.text, visibleMessages.size, historyTarget) {
         if (section != 0) return@LaunchedEffect
@@ -152,7 +153,7 @@ fun AssistantScreen(
     val slashMatches = remember(prompt, installedSkills, compactHint) {
         if (prompt.startsWith("/") && !prompt.contains(' ') && !prompt.contains('\n')) {
             val needle = prompt.removePrefix("/").lowercase()
-            (listOf("compact" to compactHint) + installedSkills).filter { it.first.lowercase().contains(needle) }
+            (listOf("compact" to compactHint, "team" to "Swarm", "plan" to "Plan", "review" to "Review", "fix" to "Fix", "undo" to "Changes") + installedSkills).filter { it.first.lowercase().contains(needle) }
         } else emptyList()
     }
 
@@ -227,6 +228,25 @@ fun AssistantScreen(
                 }
             }
 
+            if (prompt.substringAfterLast(" ").startsWith("@") && files != null) {
+                val state by files.state.collectAsStateWithLifecycle()
+                val commands by model.commands.collectAsStateWithLifecycle()
+                val needle = prompt.substringAfterLast("@")
+                val entries = buildList {
+                    add("folder" to state.path)
+                    add("browser" to "Use the browser to inspect ")
+                    commands.firstOrNull()?.let { last ->
+                        add("terminal" to ("[Terminal output]\n" + (last.stdout + "\n" + last.stderr).takeLast(3000)))
+                    }
+                    team.filter { it.id != chatId }.forEach { add("agent " + it.name to ("Contact " + it.name + " via team_message ID " + it.id)) }
+                    state.entries.forEach { add((if(it.directory) "folder " else "file ") + it.name to it.path) }
+                }.filter { it.first.contains(needle,true) }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(entries) { (label, content) ->
+                        AssistChip({ prompt = prompt.substringBeforeLast("@") + content + " " }, { Text(label) })
+                    }
+                }
+            }
             // Slash skill autocomplete popup
             if (slashMatches.isNotEmpty()) {
                 Surface(
@@ -240,7 +260,7 @@ fun AssistantScreen(
                             ListItem(
                                 headlineContent = { Text("/$name", fontFamily = FontFamily.Monospace, color = cs.primary) },
                                 supportingContent = { Text(desc, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                modifier = Modifier.clickable { prompt = "/$name " }
+                                modifier = Modifier.clickable { if (name == "undo") { section=2; prompt="" } else prompt = "/$name " }
                             )
                         }
                     }
@@ -288,7 +308,10 @@ fun AssistantScreen(
                     FilledIconButton(
                         enabled = prompt.isNotBlank(),
                         onClick = {
-                            if (running && model.graph.agent.steer(chatId, prompt)) {
+                            if (prompt.trim() == "/undo") {
+                                section = 2
+                                prompt = ""
+                            } else if (running && model.graph.agent.steer(chatId, prompt)) {
                                 prompt = ""
                             } else if (!running || !model.graph.agent.isRunning(chatId)) {
                                 model.send(prompt, image)
@@ -322,6 +345,7 @@ fun AssistantScreen(
     if (showOptions) ModalBottomSheet(onDismissRequest = { showOptions = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp)) {
             Text(stringResource(R.string.assistant_options), style = MaterialTheme.typography.titleLarge)
+            ModePicker(model)
             EffortPicker(model.graph)
             OutlinedButton(onClick = { showOptions = false; planning = true },
                 enabled = !running && prompt.isNotBlank() && providerId != "opencode") {

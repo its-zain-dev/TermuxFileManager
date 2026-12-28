@@ -54,6 +54,10 @@ fun EditorScreen(
     var confirmExit by remember { mutableStateOf(false) }
     var reload by remember { mutableStateOf(false) }
     var forceSaveDialog by remember { mutableStateOf(false) }
+    var outline by remember(path) { mutableStateOf(false) }
+    val vScroll = rememberScrollState()
+    val lineHeight = with(androidx.compose.ui.platform.LocalDensity.current) { (prefs.editorFontSize + 8).sp.toPx() }
+    var minimap by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf(false) }
     var showReplace by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -147,6 +151,22 @@ fun EditorScreen(
             IconButton(onClick = { search = !search }) {
                 Icon(Icons.Outlined.Search, stringResource(R.string.search_in_file), tint = if (search) cs.primary else cs.onSurface)
             }
+            if (!state.largeMode && !state.saving && !state.loading && !mdPreview && state.fingerprint.isNotBlank()) {
+                IconButton({ outline = true }) { Icon(Icons.Outlined.AccountTree, stringResource(R.string.outline_search)) }
+                if (outline) CodeOutline(field.text, field.text.substring(field.selection.min, field.selection.max),
+                    jump = { pos ->
+                        outline = false
+                        field = field.copy(selection = TextRange(pos))
+                        val line = field.text.take(pos).count { it == '\n' }
+                        scope.launch { vScroll.scrollTo((lineHeight * line).toInt()) }
+                    },
+                    edit = { updated ->
+                        outline = false
+                        model.edit(updated)
+                    },
+                    close = { outline = false })
+            }
+            IconToggleButton(minimap, { minimap = it }) { Icon(Icons.Outlined.Map, "Minimap") }
             IconButton(onClick = { goToLineDialog = true }) { Icon(Icons.Outlined.FormatListNumbered, stringResource(R.string.go_to_line)) }
             if (isMarkdown) {
                 IconButton(onClick = { mdPreview = !mdPreview }) {
@@ -289,13 +309,14 @@ fun EditorScreen(
                 val fontSizeSp = prefs.editorFontSize.sp
                 val lineHeightSp = (prefs.editorFontSize + 8).sp
                 val hScroll = rememberScrollState()
-                val vScroll = rememberScrollState()
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     val containerMod = if (prefs.editorWordWrap) {
                         Modifier.fillMaxSize().verticalScroll(vScroll).padding(12.dp)
                     } else {
                         Modifier.fillMaxSize().verticalScroll(vScroll).horizontalScroll(hScroll).padding(12.dp)
                     }
+                    Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f)) {
                     Row(containerMod) {
                         if (prefs.editorLineNumbers) {
                             val lineCount = state.text.count { it == '\n' } + 1
@@ -349,6 +370,9 @@ fun EditorScreen(
                             modifier = (if (prefs.editorWordWrap) Modifier.weight(1f) else Modifier.widthIn(min = 320.dp)).padding(bottom = 120.dp)
                         )
                     }
+                    }
+                    if (minimap) MiniMap(field.text, vScroll, Modifier.fillMaxHeight().width(38.dp))
+                    }
                 }
             }
         }
@@ -359,6 +383,7 @@ fun EditorScreen(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                if (!state.loading && !state.saving && state.fingerprint.isNotBlank()) EditorAssist(model,field,language,::insertSymbol)
                 CODING_SYMBOLS.forEach { sym ->
                     Surface(
                         onClick = { insertSymbol(sym) },

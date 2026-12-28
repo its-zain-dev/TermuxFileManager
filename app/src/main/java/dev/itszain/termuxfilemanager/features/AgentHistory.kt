@@ -16,12 +16,12 @@ object AgentHistory {
 
     /** Latest summary followed by the rows it does not cover. */
     fun activeRows(all: List<MessageRecord>): List<MessageRecord> {
-        val rows = all.filter { it.role != "agent_run" && it.status != "invalid" && !meta(it).optBoolean("steered") }
+        val rows = all.filter { it.role !in setOf("agent_run", "queued") && it.status != "invalid" && !meta(it).optBoolean("steered") && !meta(it).optBoolean("context_exclude") }
         val summary = rows.lastOrNull { it.role == SUMMARY } ?: return rows
         val upto = meta(summary).optString("upto")
         val at = rows.indexOfFirst { it.id == upto }
         val after = rows.drop(if (at >= 0) at + 1 else rows.indexOf(summary) + 1)
-        return listOf(summary) + after.filter { it.role != SUMMARY }
+        return listOf(summary) + rows.take(at + 1).filter { meta(it).optBoolean("context_pin") } + after.filter { it.role != SUMMARY }
     }
 
     private fun calls(row: MessageRecord): List<JSONObject> {

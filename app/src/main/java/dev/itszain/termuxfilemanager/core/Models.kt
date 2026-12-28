@@ -128,7 +128,7 @@ interface FileRepository {
 sealed interface AiEvent {
     data class Text(val value: String) : AiEvent
     data class Thinking(val value: String) : AiEvent
-    data class Complete(val value: String, val needsContinuation: Boolean = false) : AiEvent
+    data class Complete(val value: String, val needsContinuation: Boolean = false, val inputTokens: Int? = null, val outputTokens: Int? = null) : AiEvent
     data class ToolCall(val id: String, val name: String, val arguments: String, val namespace: String = "termux") : AiEvent
     data class ResponseOutput(val items: List<String>) : AiEvent
 }

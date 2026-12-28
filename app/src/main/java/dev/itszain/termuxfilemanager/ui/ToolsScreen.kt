@@ -1,5 +1,6 @@
 package dev.itszain.termuxfilemanager.ui
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -49,7 +50,7 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (maxWidth >= 680.dp) 2 else 1
         LazyColumn(
-            Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            Modifier.testTag("tools-list").fillMaxSize().padding(horizontal = 14.dp),
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

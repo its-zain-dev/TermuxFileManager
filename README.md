@@ -21,6 +21,8 @@
   &nbsp; | &nbsp;
   <a href="docs/REMOTE_AGENT.md">Remote Agent · دليل الإعداد</a>
   &nbsp; | &nbsp;
+  <a href="docs/WORKSPACE.md">Workspace · دليل مساحة التطوير</a>
+  &nbsp; | &nbsp;
   <a href="docs/RELEASES.md">Release guide</a>
   &nbsp; | &nbsp;
   <a href="دليل-الاستخدام-عربي.md">الدليل العربي</a>

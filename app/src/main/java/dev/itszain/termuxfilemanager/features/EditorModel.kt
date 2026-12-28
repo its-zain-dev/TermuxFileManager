@@ -43,6 +43,7 @@ class EditorModel(val graph: AppGraph) : ViewModel() {
     private val redo = ArrayDeque<String>()
     private var lastUndoPushAt = 0L
     private var draftJob: Job? = null
+    private var saveJob: Job? = null
     private var openJob: Job? = null
 
     fun open(path: String, discard: Boolean = false) {
@@ -50,6 +51,7 @@ class EditorModel(val graph: AppGraph) : ViewModel() {
         state.value = EditorState(path, loading = true)
         openJob = viewModelScope.launch {
             try {
+                saveJob?.join()
                 val content = graph.files.read(path)
                 draftJob?.join()
                 if (discard) graph.dao.deleteDraft(path)
@@ -221,9 +223,8 @@ class EditorModel(val graph: AppGraph) : ViewModel() {
 
     fun persistDraft() {
         val previous = draftJob
-        previous?.cancel()
         val current = state.value
-        if (current.fingerprint.isBlank() || current.largeMode) return
+        if (current.fingerprint.isBlank() || current.largeMode || current.saving) return
         draftJob = graph.scope.launch {
             previous?.join()
             graph.dao.saveDraft(DraftRecord(current.path, current.text, current.fingerprint))
@@ -231,9 +232,11 @@ class EditorModel(val graph: AppGraph) : ViewModel() {
     }
 
     fun discard(done: () -> Unit) {
+        val path = state.value.path
         viewModelScope.launch {
-            draftJob?.cancelAndJoin()
-            graph.dao.deleteDraft(state.value.path)
+            draftJob?.join()
+            graph.dao.deleteDraft(path)
+            if (state.value.path != path) return@launch
             state.update { it.copy(text = it.original) }
             done()
         }
@@ -243,11 +246,12 @@ class EditorModel(val graph: AppGraph) : ViewModel() {
         val current = state.value
         if (current.saving || current.largeMode || current.fingerprint.isBlank()) return
         state.update { it.copy(saving = true, error = null) }
-        viewModelScope.launch {
+        saveJob = viewModelScope.launch {
             try {
                 draftJob?.join()
                 val saved = graph.files.write(FileContent(current.path, current.text, current.fingerprint), force = force)
                 graph.dao.deleteDraft(current.path)
+                if (state.value.path != current.path || state.value.loading) return@launch
                 state.update {
                     it.copy(
                         saving = false,
@@ -259,7 +263,9 @@ class EditorModel(val graph: AppGraph) : ViewModel() {
                 }
                 done()
             } catch (error: Exception) {
-                state.update { it.copy(saving = false, error = error.message ?: "io") }
+                if (state.value.path == current.path && !state.value.loading) {
+                    state.update { it.copy(saving = false, error = error.message ?: "io") }
+                }
             }
         }
     }
