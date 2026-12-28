@@ -45,9 +45,14 @@ import java.util.UUID
 fun AssistantScreen(
     model: WorkspaceModel,
     settings: () -> Unit,
+    setup: () -> Unit,
     terminal: (String, String) -> Unit,
     openOpenCode: () -> Unit
 ) {
+    if (AiSecureStore.settings(model.graph.context).getBoolean("agent_remote", false)) {
+        RemoteAssistant(model.graph, settings)
+        return
+    }
     val chats by model.chats.collectAsStateWithLifecycle()
     val sessions by model.sessions.collectAsStateWithLifecycle()
     val chatId by model.chatId.collectAsStateWithLifecycle()
@@ -60,7 +65,6 @@ fun AssistantScreen(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
-    val tfm = LocalTfmColors.current
 
     var prompt by rememberSaveable { mutableStateOf("") }
     var image by rememberSaveable { mutableStateOf("") }
@@ -68,8 +72,15 @@ fun AssistantScreen(
     var rename by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
     var clearConfirm by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
-    var showTeam by remember { mutableStateOf(false) }
+    var planning by remember(chatId) { mutableStateOf(false) }
+    var showOptions by remember { mutableStateOf(false) }
+    var showChats by remember { mutableStateOf(false) }
+    var section by rememberSaveable { mutableIntStateOf(0) }
+    val sessionId by model.sessionId.collectAsStateWithLifecycle()
+    val workspace = sessions.firstOrNull { it.id == chat?.sessionId } ?: sessions.firstOrNull { it.id == sessionId }
+    val workdir = workspace?.workdir.orEmpty()
+    val leader = chat?.let { model.graph.agent.team.leaderFor(it, chats) }
+    val team = remember(leader, chats) { leader?.let { model.graph.agent.team.members(it, chats) }.orEmpty() }
     var showHistory by remember { mutableStateOf(false) }
     var historyTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     val running = chatId in active
@@ -115,9 +126,10 @@ fun AssistantScreen(
     LaunchedEffect(suggested) { suggested?.let { prompt = it; model.suggestedPrompt.value = null } }
 
     val list = rememberLazyListState()
-    val visibleMessages = remember(messages) { collapseAgentActivity(messages) }
+    val visibleMessages = remember(chatId, messages) { collapseAgentActivity(messages.filter { it.chatId == chatId && it.role != "agent_run" }) }
     var scrolledChat by remember { mutableStateOf("") }
-    LaunchedEffect(chatId, visibleMessages.lastOrNull()?.text, visibleMessages.size, historyTarget) {
+    LaunchedEffect(section, chatId, visibleMessages.lastOrNull()?.text, visibleMessages.size, historyTarget) {
+        if (section != 0) return@LaunchedEffect
         val target = historyTarget
         if (target?.first == chatId) {
             val index = visibleMessages.indexOfFirst { it.id == target.second }
@@ -145,219 +157,243 @@ fun AssistantScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Conversation header
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ChoiceMenu(chat?.name ?: stringResource(R.string.conversation), chats, { it.name }, { model.selectChat(it.id) }, Modifier.weight(1f))
-            IconButton(onClick = { newChat = true }) { Icon(Icons.Outlined.Add, stringResource(R.string.new_chat)) }
-            Box {
-                IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
-                DropdownMenu(more, { more = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.agent_team)) },
-                        leadingIcon = { Icon(Icons.Outlined.Groups, null) }, enabled = chat != null,
-                        onClick = { more = false; showTeam = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.at_search_conversations)) },
-                        leadingIcon = { Icon(Icons.Outlined.Search, null) }, enabled = chats.isNotEmpty(),
-                        onClick = { more = false; showHistory = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, enabled = chat != null, onClick = { more = false; rename = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.regenerate)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) }, enabled = chat != null && chatId !in active && messages.any { it.role == "user" }, onClick = { more = false; model.regenerateLast() })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.export_chat)) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, enabled = messages.isNotEmpty(), onClick = { more = false; clipboard.setText(AnnotatedString(model.exportChatMarkdown())) })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.auto_execute)) }, leadingIcon = { Icon(Icons.Outlined.Bolt, null) }, enabled = chat != null, onClick = { more = false; autoConfirm = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.chat_broadcast)) }, leadingIcon = { Icon(Icons.Outlined.Campaign, null) }, enabled = prompt.isNotBlank() && chats.isNotEmpty(), onClick = { more = false; broadcast = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.clear_chat)) }, leadingIcon = { Icon(Icons.Outlined.ClearAll, null) }, enabled = chat != null && messages.isNotEmpty(), onClick = { more = false; clearConfirm = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = cs.error) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = cs.error) }, enabled = chat != null, onClick = { more = false; delete = true })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, leadingIcon = { Icon(Icons.Outlined.Settings, null) }, onClick = { more = false; settings() })
+        Text(
+            chat?.name ?: stringResource(R.string.assistant),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 8.dp),
+            maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (section == 1) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AssistantAgentsPanel(model, chat, team, leader, active, pending.keys) {
+                    model.selectChat(it)
+                    section = 0
                 }
             }
-        }
-
-        // Provider & Session selectors
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceMenu(
-                AiProvider.byId(providerId).name,
-                AiProvider.all(),
-                { it.name },
-                { provider ->
-                    if (chat != null) model.saveChat(chat.copy(provider = provider.id))
-                    else { preferredProvider = provider.id; scope.launch { model.graph.settings.set("provider", provider.id) } }
-                },
-                Modifier.weight(1f)
-            )
-            ChoiceMenu(
-                sessions.firstOrNull { it.id == chat?.sessionId }?.name ?: stringResource(R.string.session),
-                sessions,
-                { it.name },
-                { if (chat != null) model.saveChat(chat.copy(sessionId = it.id)) else model.selectSession(it.id) },
-                Modifier.weight(1f)
-            )
-        }
-
-        // Model search and Auto-Execute status
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                chosenModel.ifBlank { stringResource(R.string.at_model_hint) },
-                style = MaterialTheme.typography.labelSmall,
-                fontFamily = FontFamily.Monospace,
-                color = cs.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).clickable { settings() }
-            )
-            IconButton(
-                onClick = {
-                    modelSearch = ""
-                    scope.launch {
-                        try {
-                            val found = withContext(Dispatchers.IO) { model.graph.ai.models(providerId) }
-                            modelChoices = found
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (error: Exception) {
-                            model.error.value = error.message
-                        }
-                    }
-                }
-            ) { Icon(Icons.Outlined.Search, stringResource(R.string.search_models)) }
-            val autoOn = chat?.autoExecute ?: AiSecureStore.settings(context).getBoolean("agent_auto_execute", false)
-            if (autoOn) TfmStatusBadge(stringResource(R.string.auto_short), tfm.warning)
-        }
-
-
-        // Chat transcript
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(),
-            state = list,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(vertical = 8.dp)
-        ) {
-            if (visibleMessages.isEmpty()) {
-                item {
-                    EmptyPane(stringResource(R.string.chat_empty), stringResource(R.string.chat_empty_body), Icons.Outlined.AutoAwesome) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val starters = listOf(
-                                R.string.starter_inspect to "Inspect the current workspace directory, list key files, and summarize the project.",
-                                R.string.starter_git to "Check Git status and recent commit history, then summarize what changed.",
-                                R.string.starter_runtimes to "Inspect installed developer runtimes and tools in Termux.",
-                                R.string.starter_todos to "Search the project for TODO or FIXME comments and summarize them."
-                            )
-                            starters.forEach { (labelId, text) ->
-                                OutlinedCard(
-                                    onClick = { prompt = text },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp), tint = cs.primary)
-                                        Text(stringResource(labelId), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                        Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = cs.onSurfaceVariant)
+        } else if (section == 2) {
+            Box(Modifier.weight(1f).fillMaxWidth()) { AssistantChangesPanel(model, workdir, messages) }
+        } else {
+            // Chat transcript
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth(),
+                state = list,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                if (visibleMessages.isEmpty()) {
+                    item {
+                        EmptyPane(stringResource(R.string.chat_empty), stringResource(R.string.chat_empty_body), Icons.Outlined.AutoAwesome) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                val starters = listOf(
+                                    R.string.starter_inspect to "Inspect the current workspace directory, list key files, and summarize the project.",
+                                    R.string.starter_git to "Check Git status and recent commit history, then summarize what changed.",
+                                    R.string.starter_runtimes to "Inspect installed developer runtimes and tools in Termux.",
+                                    R.string.starter_todos to "Search the project for TODO or FIXME comments and summarize them."
+                                )
+                                starters.forEach { (labelId, text) ->
+                                    OutlinedCard(
+                                        onClick = { prompt = text },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp), tint = cs.primary)
+                                            Text(stringResource(labelId), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = cs.onSurfaceVariant)
+                                        }
                                     }
                                 }
+                                Spacer(Modifier.height(4.dp))
+                                OutlinedButton(onClick = settings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
                             }
-                            Spacer(Modifier.height(4.dp))
-                            OutlinedButton(onClick = settings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.settings)) }
                         }
                     }
                 }
-            }
-            items(visibleMessages, key = { it.id }) { row ->
-                MessageBubble(
-                    message = row,
-                    run = { code -> terminal(sessions.firstOrNull { it.id == chat?.sessionId }?.workdir ?: "~/", code) },
-                    approve = when {
-                        chatId !in active -> null
-                        row.role == "activity" && pending[chatId] != null -> { allowed ->
-                            pending[chatId]?.id?.let { model.graph.agent.approve(chatId, allowed, it) }
+                items(visibleMessages, key = { it.id }) { row ->
+                    MessageBubble(
+                        message = row,
+                        run = { code -> terminal(workdir.ifBlank { "~/" }, code) },
+                        approve = when {
+                            chatId !in active -> null
+                            row.role == "activity" && pending[chatId] != null -> { allowed ->
+                                pending[chatId]?.id?.let { model.graph.agent.approve(chatId, allowed, it) }
+                            }
+                            pending[chatId]?.id == row.id -> { allowed ->
+                                model.graph.agent.approve(chatId, allowed, row.id)
+                            }
+                            else -> null
                         }
-                        pending[chatId]?.id == row.id -> { allowed ->
-                            model.graph.agent.approve(chatId, allowed, row.id)
-                        }
-                        else -> null
-                    }
-                )
-            }
-        }
-
-        // Slash skill autocomplete popup
-        if (slashMatches.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = cs.surfaceContainerHigh,
-                border = BorderStroke(1.dp, cs.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(6.dp)) {
-                    slashMatches.take(4).forEach { (name, desc) ->
-                        ListItem(
-                            headlineContent = { Text("/$name", fontFamily = FontFamily.Monospace, color = cs.primary) },
-                            supportingContent = { Text(desc, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            modifier = Modifier.clickable { prompt = "/$name " }
-                        )
-                    }
-                }
-            }
-        }
-
-        if (image.isNotBlank()) {
-            InputChip(
-                selected = true,
-                onClick = { image = "" },
-                label = { Text(stringResource(R.string.attachment_ready)) },
-                leadingIcon = { Icon(Icons.Outlined.Image, null, Modifier.size(16.dp)) },
-                trailingIcon = { Icon(Icons.Outlined.Close, stringResource(R.string.remove_attachment), Modifier.size(16.dp)) }
-            )
-        }
-
-        // Composer bar
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = cs.surfaceContainer,
-            border = BorderStroke(1.dp, cs.outlineVariant),
-            modifier = Modifier.padding(bottom = 8.dp)
-        ) {
-            Row(Modifier.padding(6.dp), verticalAlignment = Alignment.Bottom) {
-                IconButton(enabled = !running, onClick = { attachmentSheet = true }) {
-                    Icon(Icons.Outlined.AttachFile, stringResource(R.string.attach_image))
-                }
-                TextField(
-                    prompt, { prompt = it },
-                    placeholder = { Text(stringResource(if (running) R.string.agent_steer_prompt else R.string.prompt)) },
-                    maxLines = 5,
-                    modifier = Modifier.weight(1f),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent
                     )
-                )
-                if (running) {
-                    IconButton(onClick = { model.graph.agent.stop(chatId) }) {
-                        Icon(Icons.Outlined.Stop, stringResource(R.string.stop), tint = cs.error)
-                    }
                 }
-                FilledIconButton(
-                    enabled = prompt.isNotBlank(),
-                    onClick = {
-                        if (running && model.graph.agent.steer(chatId, prompt)) {
-                            prompt = ""
-                        } else if (!running || !model.graph.agent.isRunning(chatId)) {
-                            model.send(prompt, image)
-                            prompt = ""
-                            image = ""
-                        } else {
-                            model.send(prompt)
-                            prompt = ""
+            }
+
+            // Slash skill autocomplete popup
+            if (slashMatches.isNotEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = cs.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, cs.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(6.dp)) {
+                        slashMatches.take(4).forEach { (name, desc) ->
+                            ListItem(
+                                headlineContent = { Text("/$name", fontFamily = FontFamily.Monospace, color = cs.primary) },
+                                supportingContent = { Text(desc, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                modifier = Modifier.clickable { prompt = "/$name " }
+                            )
                         }
                     }
-                ) {
-                    Icon(Icons.AutoMirrored.Outlined.Send, stringResource(if (running) R.string.agent_steer else R.string.send))
+                }
+            }
+
+            if (image.isNotBlank()) {
+                InputChip(
+                    selected = true,
+                    onClick = { image = "" },
+                    label = { Text(stringResource(R.string.attachment_ready)) },
+                    leadingIcon = { Icon(Icons.Outlined.Image, null, Modifier.size(16.dp)) },
+                    trailingIcon = { Icon(Icons.Outlined.Close, stringResource(R.string.remove_attachment), Modifier.size(16.dp)) }
+                )
+            }
+
+            // Composer bar
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = cs.surfaceContainer,
+                border = BorderStroke(1.dp, cs.outlineVariant),
+                modifier = Modifier.padding(bottom = 8.dp)
+            ) {
+                Row(Modifier.padding(6.dp), verticalAlignment = Alignment.Bottom) {
+                    IconButton(enabled = !running, onClick = { attachmentSheet = true }) {
+                        Icon(Icons.Outlined.AttachFile, stringResource(R.string.attach_image))
+                    }
+                    TextField(
+                        prompt, { prompt = it },
+                        placeholder = { Text(stringResource(if (running) R.string.agent_steer_prompt else R.string.prompt)) },
+                        maxLines = 5,
+                        modifier = Modifier.weight(1f),
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
+                    )
+                    if (running) {
+                        IconButton(onClick = { model.graph.agent.stop(chatId) }) {
+                            Icon(Icons.Outlined.Stop, stringResource(R.string.stop), tint = cs.error)
+                        }
+                    }
+                    FilledIconButton(
+                        enabled = prompt.isNotBlank(),
+                        onClick = {
+                            if (running && model.graph.agent.steer(chatId, prompt)) {
+                                prompt = ""
+                            } else if (!running || !model.graph.agent.isRunning(chatId)) {
+                                model.send(prompt, image)
+                                prompt = ""
+                                image = ""
+                            } else {
+                                model.send(prompt)
+                                prompt = ""
+                            }
+                        }
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.Send, stringResource(if (running) R.string.agent_steer else R.string.send))
+                    }
                 }
             }
         }
+        AssistantWorkspaceBar(section, { section = it }, { showChats = true }, { showOptions = true })
     }
 
-    if (showTeam && chat != null) AgentTeamDialog(model, chat, chats, active, pending.keys) { showTeam = false }
+    if (showChats) AssistantChatsSheet(chats, active, chatId, dismiss = { showChats = false },
+        newChat = { showChats = false; section = 0; newChat = true },
+        search = { showChats = false; showHistory = true },
+        select = { id -> model.selectChat(id); showChats = false; section = 0 }
+    )
+    if (planning) TaskPlan(model.graph, providerId, prompt, { planning = false }) {
+        model.send(it, image)
+        planning = false
+        prompt = ""
+        image = ""
+    }
+    if (showOptions) ModalBottomSheet(onDismissRequest = { showOptions = false }) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp)) {
+            Text(stringResource(R.string.assistant_options), style = MaterialTheme.typography.titleLarge)
+            EffortPicker(model.graph)
+            OutlinedButton(onClick = { showOptions = false; planning = true },
+                enabled = !running && prompt.isNotBlank() && providerId != "opencode") {
+                Text(stringResource(R.string.task_plan))
+            }
+            // Provider & Session selectors
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ChoiceMenu(
+                    AiProvider.byId(providerId).name,
+                    AiProvider.all(),
+                    { it.name },
+                    { provider ->
+                        if (chat != null) model.saveChat(chat.copy(provider = provider.id))
+                        else { preferredProvider = provider.id; scope.launch { model.graph.settings.set("provider", provider.id) } }
+                    },
+                    Modifier.weight(1f)
+                )
+                ChoiceMenu(
+                    workspace?.name ?: stringResource(R.string.session),
+                    sessions,
+                    { it.name },
+                    { if (chat != null) model.saveChat(chat.copy(sessionId = it.id)) else model.selectSession(it.id) },
+                    Modifier.weight(1f)
+                )
+            }
+
+            // Model search and Auto-Execute status
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    chosenModel.ifBlank { stringResource(R.string.at_model_hint) },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = cs.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = {
+                        showOptions = false
+                        modelSearch = ""
+                        scope.launch {
+                            try {
+                                val found = withContext(Dispatchers.IO) { model.graph.ai.models(providerId) }
+                                modelChoices = found
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                model.error.value = error.message
+                            }
+                        }
+                    }
+                ) { Icon(Icons.Outlined.Search, stringResource(R.string.search_models)) }
+                val autoOn = chat?.autoExecute ?: AiSecureStore.settings(context).getBoolean("agent_auto_execute", false)
+                if (autoOn) TfmStatusBadge(stringResource(R.string.auto_short), LocalTfmColors.current.warning)
+            }
+
+
+            DropdownMenuItem(text = { Text(stringResource(R.string.rename)) }, leadingIcon = { Icon(Icons.Outlined.Edit, null) }, enabled = chat != null, onClick = { showOptions = false; rename = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.regenerate)) }, leadingIcon = { Icon(Icons.Outlined.Refresh, null) }, enabled = chat != null && chatId !in active && messages.any { it.role == "user" }, onClick = { showOptions = false; model.regenerateLast() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.export_chat)) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) }, enabled = messages.isNotEmpty(), onClick = { showOptions = false; clipboard.setText(AnnotatedString(model.exportChatMarkdown())) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.auto_execute)) }, leadingIcon = { Icon(Icons.Outlined.Bolt, null) }, enabled = chat != null, onClick = { showOptions = false; autoConfirm = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.chat_broadcast)) }, leadingIcon = { Icon(Icons.Outlined.Campaign, null) }, enabled = prompt.isNotBlank() && chats.isNotEmpty(), onClick = { showOptions = false; broadcast = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.clear_chat)) }, leadingIcon = { Icon(Icons.Outlined.ClearAll, null) }, enabled = chat != null && messages.isNotEmpty(), onClick = { showOptions = false; clearConfirm = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = cs.error) }, leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, tint = cs.error) }, enabled = chat != null, onClick = { showOptions = false; delete = true })
+            DropdownMenuItem(text = { Text(stringResource(R.string.connect_termux)) }, leadingIcon = { Icon(Icons.Outlined.Link, null) }, onClick = { showOptions = false; setup() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, leadingIcon = { Icon(Icons.Outlined.Settings, null) }, onClick = { showOptions = false; settings() })
+        }
+    }
     if (showHistory) ConversationSearchDialog(model, { showHistory = false }) { selectedChat, selectedMessage ->
         showHistory = false
+        section = 0
         historyTarget = selectedChat to selectedMessage
         model.selectChat(selectedChat)
     }
@@ -552,6 +588,7 @@ private fun collapseAgentActivity(messages: List<MessageRecord>): List<MessageRe
                 val name = meta.optString("tool_name", action.optString("tool"))
                 val item = call(name, meta.optString("call_id"), message.text)
                 item.put("record_id", message.id)
+                    .put("review_preview", meta.optString("review_preview"))
                     .put("status", meta.optString("tool_status", message.status))
                 item.put("elapsed_ms", meta.optLong("elapsed_ms", 0L))
             }

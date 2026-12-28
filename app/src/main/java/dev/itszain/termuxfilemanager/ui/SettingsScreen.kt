@@ -143,9 +143,9 @@ private fun SettingsCategoryContent(
     var gap by remember(revision) { mutableStateOf(preferences.getInt("rate_gap_seconds", 3).toString()) }
     var output by remember(revision) { mutableStateOf(preferences.getInt("output_budget_tokens", 8192).toString()) }
     var thinking by remember(revision) { mutableStateOf(preferences.getInt("thinking_budget_tokens", 0).let { if (it == -1) "auto" else it.toString() }) }
-    var retries by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_max", 3).toString()) }
+    var retries by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_max", 6).toString()) }
     var retryDelay by remember(revision) { mutableStateOf(preferences.getInt("provider_retry_delay_seconds", 3).toString()) }
-    var timeout by remember(revision) { mutableStateOf(preferences.getInt("provider_timeout_seconds", 90).toString()) }
+    var timeout by remember(revision) { mutableStateOf(preferences.getInt("provider_timeout_seconds", 180).toString()) }
     var fallbackEnabled by remember(revision) { mutableStateOf(preferences.getBoolean("fallback_enabled", false)) }
     var fallbackProviderId by remember(revision) { mutableStateOf(preferences.getString("fallback_provider", "").orEmpty()) }
     var fallbackModel by remember(revision) { mutableStateOf(preferences.getString("fallback_model", "").orEmpty()) }
@@ -671,6 +671,7 @@ private fun SettingsCategoryContent(
         }
         if (selectedCategory == "ai") {
         item { AiExtrasCard(graph) }
+        item { ExecutionSettings(graph) }
         item { AgentIntegrationsCard(graph) }
         // Agent Behavior
         item { SectionTitle(stringResource(R.string.agent_options), icon = Icons.Outlined.Psychology) }

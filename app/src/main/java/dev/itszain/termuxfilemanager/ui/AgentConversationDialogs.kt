@@ -5,15 +5,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.itszain.termuxfilemanager.R
-import dev.itszain.termuxfilemanager.data.ChatRecord
-import dev.itszain.termuxfilemanager.features.AgentAssignment
-import dev.itszain.termuxfilemanager.features.AgentTeamLink
 import dev.itszain.termuxfilemanager.features.ConversationSearch
 import dev.itszain.termuxfilemanager.features.WorkspaceModel
 import kotlinx.coroutines.CancellationException
@@ -21,90 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-
-@Composable
-internal fun AgentTeamDialog(
-    model: WorkspaceModel,
-    chat: ChatRecord,
-    chats: List<ChatRecord>,
-    active: Set<String>,
-    pending: Set<String>,
-    dismiss: () -> Unit
-) {
-    val controller = model.graph.agent
-    val leader = controller.team.leaderFor(chat, chats)
-    val members = controller.team.members(leader, chats)
-    val scope = rememberCoroutineScope()
-    var assignments by remember(chat.id) { mutableStateOf("") }
-    var error by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(stringResource(R.string.agent_team)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (member in members) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { model.selectChat(member.id); dismiss() }, modifier = Modifier.weight(1f)) {
-                            Column(Modifier.fillMaxWidth()) {
-                                val role = stringResource(if (member.id == leader) R.string.agent_team_leader else R.string.agent_team_worker)
-                                Text("${member.name} · $role", style = MaterialTheme.typography.labelLarge)
-                                Text(
-                                    stringResource(when (member.id) {
-                                        in pending -> R.string.at_waiting
-                                        in active -> R.string.at_running
-                                        else -> R.string.agent_team_idle
-                                    }),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                AgentTeamLink.from(member)?.assignment?.let {
-                                    Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                        }
-                        if (member.id in active) TextButton(onClick = { controller.stop(member.id) }) {
-                            Text(stringResource(R.string.stop))
-                        }
-                    }
-                }
-                if (chat.id == leader) {
-                    val runningWorkers = members.filter { it.id != leader && it.id in active }
-                    if (runningWorkers.isNotEmpty()) TextButton(onClick = {
-                        runningWorkers.forEach { controller.stop(it.id) }
-                    }) { Text(stringResource(R.string.at_team_stop)) }
-                    OutlinedTextField(assignments, { assignments = it }, label = { Text(stringResource(R.string.agent_team_assignments)) },
-                        supportingText = { Text(stringResource(R.string.agent_team_assignments_help)) },
-                        minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth())
-                }
-                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            if (chat.id == leader) Button(enabled = !busy && assignments.isNotBlank(), onClick = {
-                val tasks = assignments.lineSequence().map(String::trim).filter(String::isNotBlank).map { line ->
-                    if ('|' in line) AgentAssignment(line.substringBefore('|').trim(), line.substringAfter('|').trim())
-                    else AgentAssignment("", line)
-                }.toList()
-                scope.launch {
-                    busy = true
-                    try {
-                        val result = withContext(Dispatchers.IO) { controller.team.spawn(leader, tasks) }
-                        assignments = ""
-                        error = result.guidance.joinToString("\n")
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        error = failure.message.orEmpty()
-                    } finally {
-                        busy = false
-                    }
-                }
-            }) { Text(stringResource(R.string.agent_team_start)) }
-        },
-        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) } }
-    )
-}
 
 @Composable
 internal fun ConversationSearchDialog(

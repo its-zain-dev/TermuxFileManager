@@ -17,6 +17,8 @@ object ProviderRetryPolicy {
         val chain = generateSequence(error) { it.cause }.take(8).toList()
         if (chain.any { it is CancellationException }) return false
 
+        if (chain.any(::isConnectionFailure)) return true
+
         val apiFailure = chain.filterIsInstance<ApiFailure>().firstOrNull()
         if (apiFailure != null && apiFailure.status in transientHttpStatuses) return true
 
@@ -41,6 +43,11 @@ object ProviderRetryPolicy {
             "no candidates"
         ).any(details::contains)
     }
+
+    internal fun isConnectionFailure(error: Throwable): Boolean =
+        error is java.net.SocketException || error is java.net.SocketTimeoutException ||
+            error is java.net.UnknownHostException || error is java.io.EOFException ||
+            error.message == "chatgpt_incomplete"
 
     /**
      * retryNumber is one-based: the first retry waits 3 seconds, then 6, then 12.

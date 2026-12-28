@@ -72,6 +72,10 @@ fun errorText(code: String): String {
         "agent_stopped" -> R.string.agent_stopped
         "agent_no_progress" -> R.string.agent_no_progress
         "agent_progress_guidance" -> R.string.agent_progress_guidance
+        "agent_resumed" -> R.string.agent_resumed
+        "agent_waiting_network" -> R.string.agent_waiting_network
+        "agent_continuation_stalled" -> R.string.agent_continuation_stalled
+        "git_diff_failed" -> R.string.assistant_git_diff_failed
         "agent_step_limit" -> R.string.agent_step_limit
         "compact_nothing" -> R.string.compact_nothing
         "compact_failed" -> R.string.compact_failed

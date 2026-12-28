@@ -74,6 +74,8 @@ sell or share data.
 | `com.termux.permission.RUN_COMMAND` | Core integration: browse Termux files and run commands in the Termux environment. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` | Keep long-running workspace tasks (downloads, installs, AI requests) alive and visible. |
 | `FOREGROUND_SERVICE_MEDIA_PROJECTION` | User-initiated screen capture, used only to attach a screenshot to a message. |
+| `ACCESS_NETWORK_STATE` | Detects when an interrupted online assistant request can resume. |
+| `WAKE_LOCK` | Keeps the CPU available during assistant work with the screen off. |
 | `POST_NOTIFICATIONS` | Show foreground-task and screen-capture notifications on Android 13+. |
 | `REQUEST_INSTALL_PACKAGES` | Install a downloaded, checksum- and signature-verified GitHub update over this app when you start an update (Android 8+ "Install unknown apps" permission). |
 
@@ -135,3 +137,9 @@ be revised, and the current version is always available in the repository at
 
 - Source code and issue tracker: https://github.com/its-zain-dev/TermuxFileManager
 - Privacy questions: https://github.com/its-zain-dev/TermuxFileManager/issues
+
+### Remote Agent, browser and file history
+
+Remote Agent is optional. The phone uses Termux OpenSSH with an existing verified host and key, sends task instructions and decisions, and polls the selected server for responses and team state. SSH command results pass through the app command database and are removed after consumption. Interrupted transfers may leave local records. The server stores agent conversations, workspaces, pending approvals and runtime logs under `~/.tfm-agent`. Its configured model endpoint receives the server's prompts, peer messages and tool results. Switch off remote mode to return to local chats. Stop active remote work separately before removing server data.
+
+Browser actions can send page text and controls to the model. Device browsing uses the app WebView profile, which can retain website data. Server browsing uses a temporary Playwright context. Avoid authenticated or sensitive sessions. The private worker folders are separate from the project. The leader can transfer files and inspect reports. Local file revision contents are stored in app-private no-backup storage until restored or the corresponding chat is cleared or deleted. Deleting a worker chat removes its local private folder.

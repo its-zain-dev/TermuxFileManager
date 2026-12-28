@@ -29,6 +29,15 @@ class FileBridgeTests(unittest.TestCase):
     def call(self, action, path=None, **kwargs):
         return bridge.dispatch(action, dict(path=str(path or self.root), **kwargs))
 
+    def test_undo_creation_preserves_later_changes(self):
+        path = self.root / "created.txt"
+        path.write_text("initial")
+        fingerprint = self.call("read", path)["fingerprint"]
+        path.write_text("modified")
+        self.assertEqual("changed", self.call("delete", path, fingerprint=fingerprint)["code"])
+        self.assertEqual("modified", path.read_text())
+        self.assertTrue(self.call("delete", path, fingerprint=self.call("read", path)["fingerprint"])["ok"])
+
     def test_protocol_and_invalid_input(self):
         self.assertEqual('protocol', self.call('list', version=99)['code'])
         self.assertEqual('unknown_action', self.call('bogus')['code'])

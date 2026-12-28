@@ -516,6 +516,9 @@ def handle(action, req):
                 shutil.rmtree(staging, ignore_errors=True)
         return dict(path=dest)
     if action == 'delete':
+        if 'fingerprint' in req and (os.path.islink(path) or not os.path.isfile(path)
+                                     or read_text(path)[1] != req['fingerprint']):
+            raise BridgeError('changed', path)
         if path in ('/', HOME, PREFIX):
             raise BridgeError('protected', path)
         if os.path.islink(path) or not os.path.isdir(path):
