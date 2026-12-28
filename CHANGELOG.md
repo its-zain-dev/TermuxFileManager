@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0
+
+- Direct a team of AI agents, work on a remote server over SSH, split tabs and preview changes from Android.
+- Keep tablet text fields focused as the keyboard opens. The split layout now follows width and orientation.
+- Outside a Git working tree, open the assistant’s recorded changes without running a project diff.
+- Tap the entire labeled tab in the assistant. The selected section now has a visible background.
+- Use one launcher resource for round and regular icons, with a PNG fallback for installers.
+- Upgrade from 2.1.0 with the existing package name and signing key. The new Android version code is 13.
+
 ## 2.1.0
 
 - **CodeSkiff** is the new name of Termux File Manager. The Android package, signing identity, existing workspace paths and update channel are unchanged.

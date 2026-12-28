@@ -1,8 +1,8 @@
 # Privacy Policy — CodeSkiff
 
 **Effective date:** 17 December 2026
-**Applies to:** `dev.itszain.termuxfilemanager` (CodeSkiff), version 2.1.0
-(versionCode 12), and the corresponding open-source repository.
+**Applies to:** `dev.itszain.termuxfilemanager` (CodeSkiff), version 3.0.0
+(versionCode 13), and the corresponding open-source repository.
 
 CodeSkiff, previously Termux File Manager, is an Android development workspace.
 The developer operates no backend service and does not receive your files, terminal output, prompts,

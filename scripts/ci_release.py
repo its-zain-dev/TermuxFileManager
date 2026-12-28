@@ -41,6 +41,11 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
         raise ValueError('Publishing temporary-signed releases is forbidden')
     banner = ('**Signed with the configured persistent release key.** '
               'Android can update earlier APKs only when they use the same signing identity.')
+    cert = os.environ.get('CODESKIFF_CERT_SHA256', '')
+    if cert:
+        if not re.fullmatch('[a-fA-F0-9]{64}', cert):
+            raise ValueError('Invalid signing certificate digest')
+        banner += f'\n\nSigning certificate SHA-256 `{cert}`'
     return f'''# CodeSkiff v{version} — Android APK download
 
 **CodeSkiff** is an open-source Android coding workspace, previously called Termux File Manager. Edit code, run tests and coordinate AI agents on your phone or SSH server.
@@ -56,6 +61,8 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
 ## Signing and Android updates
 
 {banner}
+
+Keep Play Protect enabled. Android may offer to scan a new APK from outside Google Play. Check the [installation guide]({REPO_URL}/blob/main/docs/RELEASES.md) before installing.
 
 ## What's new in v{version}
 

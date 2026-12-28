@@ -26,6 +26,18 @@ Every successful main-branch build publishes a **permanently signed Release APK*
 
 To validate the checksum, place the APK and its `.sha256` file in one directory and run `sha256sum -c <the-apk-name>.sha256` in a terminal.
 
+## Verify the publisher
+
+Android may offer a [Play Protect scan](https://support.google.com/googleplay/answer/2812853) for an APK it has not seen before. Keep that protection on. A scan request is different from a harmful-app warning. If Android reports a threat or the signature does not match, stop the installation.
+
+The GitHub release includes the APK checksum and the SHA-256 fingerprint of the signing certificate. The checksum changes with the file. The certificate identifies the publisher across releases. To check that a new APK uses the same signing identity as a previously trusted GitHub build, run the Android SDK Build Tools command on each and compare the signer certificate digests.
+
+```sh
+apksigner verify --verbose --print-certs CodeSkiff-v3.0.0-Android-signed.apk
+```
+
+An F-Droid build may have a different signer. Never uninstall to work around a signature mismatch.
+
 ## What is included
 
 File manager, search, copying/moving/deleting files, favorites, code editor, Termux terminal integration, developer package tools, AI coding assistant with configurable model providers **and an optional local or remote OpenCode agent (assistant provider plus the full OpenCode web UI in a dedicated tab)**, in-app GitHub update detection with verified over-the-air self-updates, and light/dark/AMOLED themes.
