@@ -1,11 +1,6 @@
 name: Android gallery
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/codeskiff-v3]
-    paths:
-      - '.github/workflows/screenshots.yml'
-      - 'app/src/androidTest/**/StoreScreenshots.kt'
 
 permissions:
   contents: read
@@ -39,14 +34,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx gallery
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/platform-tools/adb" version
-      - name: Cache emulator-only builds for identical sources
-        uses: actions/cache@v4
-        id: gallery-build
-        with:
-          key: gallery-33-${{ hashFiles('app/src/**', 'app/build.gradle', 'gradle/**', '*.gradle', 'scripts/build-bash.sh', 'third_party/bash/**') }}
-          path: app/build/outputs/apk/
       - name: Build debug and instrumentation APKs for the emulator
-        if: steps.gallery-build.outputs.cache-hit != 'true'
         run: |
           bash scripts/build-bash.sh "$PWD/app/build/generated/bashJniLibs" x86_64
           ./gradlew --build-cache --no-daemon assembleDebug assembleDebugAndroidTest -x buildBash
@@ -105,34 +93,3 @@ jobs:
           name: android-gallery
           path: gallery/*.jpg
           if-no-files-found: error
-
-  # Update only the review branch, never main or a pull request from a fork.
-  refresh:
-    needs: gallery
-    if: github.ref == 'refs/heads/codex/codeskiff-v3' && github.event_name == 'push'
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: codex/codeskiff-v3
-      - uses: actions/download-artifact@v5
-        with:
-          name: android-gallery
-          path: gallery
-      - name: Commit the seven captures to the review branch
-        run: |
-          set -eu
-          n=0
-          for name in assistant terminal tools palette studio mission appearance; do
-            n=$((n+1))
-            cp "gallery/$name.jpg" "docs/screenshots/v3-$name.jpg"
-            cp "gallery/$name.jpg" "fastlane/metadata/android/en-US/images/phoneScreenshots/$n.jpg"
-          done
-          git add docs/screenshots/v3-*.jpg fastlane/metadata/android/en-US/images/phoneScreenshots/*.jpg
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git diff --cached --quiet && exit 0
-          git commit -m "Refresh CodeSkiff screenshots from the Android emulator"
-          git push origin HEAD:codex/codeskiff-v3

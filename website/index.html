@@ -6,6 +6,9 @@
 <title>CodeSkiff — an Android coding workspace with AI agents</title>
 <meta name="description" content="Edit code, run tests and compare Git diffs on Android. Direct AI agents on your phone or run them on your own server over SSH. Free and open source." />
 <link rel="canonical" href="https://its-zain-dev.github.io/TermuxFileManager/" />
+<link rel="alternate" hreflang="en" href="https://its-zain-dev.github.io/TermuxFileManager/" />
+<link rel="alternate" hreflang="ar" href="https://its-zain-dev.github.io/TermuxFileManager/ar/" />
+<link rel="alternate" hreflang="x-default" href="https://its-zain-dev.github.io/TermuxFileManager/" />
 <meta name="theme-color" content="#07182d" />
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 <link rel="apple-touch-icon" href="assets/icon.png" />
@@ -30,6 +33,10 @@
   "name": "CodeSkiff",
   "alternateName": "Termux File Manager",
   "applicationCategory": "DeveloperApplication",
+  "inLanguage": ["en", "ar"],
+  "description": "Code editor, terminal and AI agent workspace for Android phones and tablets. Work with local projects or connect to your server over SSH.",
+  "featureList": ["Code editor", "Split panes", "Git diffs", "AI agent teams", "Remote work over SSH"],
+  "screenshot": "https://its-zain-dev.github.io/TermuxFileManager/assets/screenshots/v3-assistant.jpg",
   "operatingSystem": "Android 6.0+",
   "softwareVersion": "3.0.0",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
@@ -40,6 +47,10 @@
 }
 </script>
 <link rel="stylesheet" href="assets/style.css" />
+<noscript><style>
+.reveal,.shot-card,.step,.hero h1 .line > span{opacity:1!important;transform:none!important}
+.tour-controls,.gallery-nav,.nav-toggle,.copy{display:none}
+</style></noscript>
 </head>
 <body>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -55,6 +66,7 @@
       <a href="#features">Features</a>
       <a href="#screenshots">Screenshots</a>
       <a href="#install">Install</a>
+      <a href="ar/" lang="ar" dir="rtl" hreflang="ar">العربية</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">GitHub</a>
       <a class="btn btn-solid btn-sm" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">Download</a>
     </nav>
@@ -105,11 +117,10 @@
           <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/WORKSPACE.md" lang="ar" dir="rtl">دليل مساحة التطوير ←</a>
         </section>
         <div class="phone" id="hero-phone" hidden>
-          <video class="hero-video" id="hero-video" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" hidden></video>
-          <img class="is-active" src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Code editor in the earlier Termux File Manager interface" width="320" height="640" />
-          <img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="" width="320" height="640" />
-          <img src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="" width="320" height="640" />
-          <img src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="" width="320" height="640" />
+          <img class="is-active" src="assets/screenshots/v3-assistant.jpg" alt="CodeSkiff assistant showing a sample Kotlin fix for a guest login" width="1080" height="2160" aria-hidden="false" />
+          <img src="assets/screenshots/v3-studio.jpg" alt="Project tools for searching code, snapshots and Git" width="1080" height="2160" aria-hidden="true" />
+          <img src="assets/screenshots/v3-terminal.jpg" alt="Android terminal with controls for commands and sessions" width="1080" height="2160" aria-hidden="true" />
+          <img src="assets/screenshots/v3-mission.jpg" alt="Activity and tasks in Mission control" width="1080" height="2160" aria-hidden="true" />
         </div>
       </div>
     </div>
@@ -126,29 +137,29 @@
     <div class="container showcase-inner">
       <div class="showcase-media" aria-hidden="true">
         <div class="phone phone-lg">
-          <img class="shot is-active" src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="" />
-          <img class="shot" src="assets/screenshots/editor-python-2026-12-11.jpg" alt="" />
-          <img class="shot" src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="" />
-          <img class="shot" src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="" />
+          <img class="shot is-active" src="assets/screenshots/v3-assistant.jpg" alt="" width="1080" height="2160" loading="lazy" />
+          <img class="shot" src="assets/screenshots/v3-studio.jpg" alt="" width="1080" height="2160" loading="lazy" />
+          <img class="shot" src="assets/screenshots/v3-terminal.jpg" alt="" width="1080" height="2160" loading="lazy" />
+          <img class="shot" src="assets/screenshots/v3-mission.jpg" alt="" width="1080" height="2160" loading="lazy" />
         </div>
         <div class="dots" id="showcase-dots" aria-hidden="true">
-          <button type="button" tabindex="-1" aria-label="Files" class="is-active"></button>
-          <button type="button" tabindex="-1" aria-label="Editor"></button>
+          <button type="button" tabindex="-1" aria-label="Assistant" class="is-active"></button>
+          <button type="button" tabindex="-1" aria-label="Project studio"></button>
           <button type="button" tabindex="-1" aria-label="Terminal"></button>
-          <button type="button" tabindex="-1" aria-label="AI"></button>
+          <button type="button" tabindex="-1" aria-label="Mission control"></button>
         </div>
         <div class="showcase-progress" aria-hidden="true"><span id="showcase-progress"></span></div>
       </div>
       <div class="showcase-steps">
         <article class="step" data-step="0">
-          <p class="step-label">01 — Files</p>
-          <h2>Find the line that matters.</h2>
-          <p>Search project files in Termux, jump to a symbol and save a snapshot before you change anything.</p>
+          <p class="step-label">01 — Assistant</p>
+          <h2>Start with the bug.</h2>
+          <p>Describe the crash and give the assistant the relevant files. Ask it to explain the cause and propose a fix you can test.</p>
         </article>
         <article class="step" data-step="1">
-          <p class="step-label">02 — Editor</p>
-          <h2>Keep the preview in sight.</h2>
-          <p>Open a second pane for the terminal or a live preview. Compare changes side by side and catch edits made outside the app before saving.</p>
+          <p class="step-label">02 — Project studio</p>
+          <h2>Review the change.</h2>
+          <p>Find the affected lines, save a snapshot and compare the Git diff. In a folder without Git, open Changes in the assistant to review edits from the conversation.</p>
         </article>
         <article class="step" data-step="2">
           <p class="step-label">03 — Terminal</p>
@@ -156,9 +167,9 @@
           <p>Switch between built-in Bash and Termux. Save commands you reuse, then send a failed run to the assistant for help.</p>
         </article>
         <article class="step" data-step="3">
-          <p class="step-label">04 — Agent teams</p>
-          <h2>Give the team a task.</h2>
-          <p>Ask the lead to split up the work. Check activity, send a correction mid-task or review a proposed command. Choose your own local or cloud model.</p>
+          <p class="step-label">04 — Mission control</p>
+          <h2>Keep the team on track.</h2>
+          <p>Ask the lead to split up the work. Follow tasks, check pending approvals and steer a running agent when requirements change.</p>
         </article>
       </div>
     </div>
@@ -202,7 +213,7 @@
           <p>Git, Python, npm, Cargo, Go, network checks and previews.</p>
         </article>
       </div>
-      <p class="feature-note reveal">English and Arabic interfaces, custom themes and layouts for phones and tablets.</p>
+      <p class="feature-note reveal">English and Arabic interfaces, custom themes and layouts for phones and tablets. <a href="ar/" lang="ar" dir="rtl">استكشف التطبيق بالعربية</a></p>
     </div>
   </section>
 
@@ -210,18 +221,39 @@
     <div class="container">
       <header class="section-head reveal" data-anim="left">
         <h2>Inside the app.</h2>
-        <p>Screenshots from the earlier Termux File Manager interface. Drag to explore.</p>
+        <p>CodeSkiff 3 on an Android emulator with a sample conversation. Tap a screen to enlarge it.</p>
       </header>
     </div>
     <div class="gallery-wrap reveal" data-anim="scale">
       <div class="gallery" id="gallery" tabindex="0" aria-label="Screenshot gallery, use arrow keys to scroll">
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/files-disk-usage-2026-12-11.jpg" data-caption="Files and disk usage"><img src="assets/screenshots/files-disk-usage-2026-12-11.jpg" alt="File browser with disk usage" loading="lazy" /></button><figcaption>Files &amp; disk usage</figcaption></figure>
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/editor-python-2026-12-11.jpg" data-caption="Code editor"><img src="assets/screenshots/editor-python-2026-12-11.jpg" alt="Code editor" loading="lazy" /></button><figcaption>Code editor</figcaption></figure>
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/terminal-sessions-2026-12-11.jpg" data-caption="Terminal sessions"><img src="assets/screenshots/terminal-sessions-2026-12-11.jpg" alt="Terminal sessions" loading="lazy" /></button><figcaption>Terminal</figcaption></figure>
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/tools-hub-2026-12-11.jpg" data-caption="Tools hub"><img src="assets/screenshots/tools-hub-2026-12-11.jpg" alt="Tools hub" loading="lazy" /></button><figcaption>Tools hub</figcaption></figure>
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/assistant-agent-2026-12-11.jpg" data-caption="AI agent in Termux"><img src="assets/screenshots/assistant-agent-2026-12-11.jpg" alt="AI agent" loading="lazy" /></button><figcaption>AI agent</figcaption></figure>
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/assistant-chat-2026-12-11.jpg" data-caption="Assistant conversation"><img src="assets/screenshots/assistant-chat-2026-12-11.jpg" alt="Assistant conversation" loading="lazy" /></button><figcaption>Assistant</figcaption></figure>
-        <figure class="shot-card"><button type="button" data-lightbox="assets/screenshots/assistant-approval-2026-12-11.jpg" data-caption="Review before run"><img src="assets/screenshots/assistant-approval-2026-12-11.jpg" alt="Review before run" loading="lazy" /></button><figcaption>Review before run</figcaption></figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-assistant.jpg" data-caption="Assistant"><img src="assets/screenshots/v3-assistant.jpg" alt="CodeSkiff assistant showing a sample Kotlin fix for a guest login" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Assistant</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-terminal.jpg" data-caption="Terminal"><img src="assets/screenshots/v3-terminal.jpg" alt="Android terminal with controls for commands and sessions" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Terminal</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-tools.jpg" data-caption="Tools"><img src="assets/screenshots/v3-tools.jpg" alt="Tools available in the workspace" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Tools</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-palette.jpg" data-caption="Command palette"><img src="assets/screenshots/v3-palette.jpg" alt="Command palette for opening files and splitting panes" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Command palette</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-studio.jpg" data-caption="Project studio"><img src="assets/screenshots/v3-studio.jpg" alt="Project tools for searching code, snapshots and Git" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Project studio</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-mission.jpg" data-caption="Mission control"><img src="assets/screenshots/v3-mission.jpg" alt="Activity and tasks in Mission control" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Mission control</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <button type="button" data-lightbox="assets/screenshots/v3-appearance.jpg" data-caption="Appearance"><img src="assets/screenshots/v3-appearance.jpg" alt="Theme and interface options in CodeSkiff settings" width="1080" height="2160" loading="lazy" /></button>
+          <figcaption>Appearance</figcaption>
+        </figure>
       </div>
       <div class="gallery-nav">
         <button type="button" class="round" id="gallery-prev" aria-label="Previous screenshots">‹</button>
@@ -276,10 +308,13 @@
         <span>CodeSkiff</span>
       </a>
       <p>Formerly Termux File Manager. Built by <a href="https://github.com/its-zain-dev" target="_blank" rel="noopener">its-zain-dev</a> and contributors.</p>
-      <p><span data-counter data-gh="stars">3</span> GitHub stars · <span data-counter data-apk-downloads>0</span> latest release downloads</p>
+      <button type="button" class="btn btn-line btn-sm" data-share hidden>Share CodeSkiff</button>
+      <p><span data-metric hidden><span data-counter data-gh="stars"></span> GitHub stars</span>
+        <span data-metric hidden><span data-counter data-apk-downloads></span> latest APK downloads</span></p>
     </div>
     <nav aria-label="Project">
       <h3>Project</h3>
+      <a href="CodeSkiff-press-kit.zip" download>Press kit · ZIP</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager" target="_blank" rel="noopener">Source</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager/releases" target="_blank" rel="noopener">Releases</a>
       <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
@@ -295,7 +330,7 @@
     </nav>
   </div>
   <div class="container footer-base">
-    <p>© <span id="year">2026</span> its-zain-dev · GPL-3.0 · <span data-live>Live data from GitHub — no cookies, no trackers.</span></p>
+    <p>© <span id="year">2026</span> its-zain-dev · GPL-3.0 · <span data-live>Release data from GitHub · No tracking cookies.</span></p>
     <p>Not affiliated with the Termux project, OpenCode or F-Droid. Android is a trademark of Google LLC.</p>
   </div>
 </footer>

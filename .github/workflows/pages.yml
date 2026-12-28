@@ -7,9 +7,19 @@ on:
       - "website/**"
       - "docs/screenshots/**"
       - "fastlane/metadata/android/en-US/images/**"
+      - "docs/PRESS.md"
+      - "docs/SCREENSHOTS.md"
+      - "fastlane/metadata/android/ar/images/**"
+      - "scripts/build-press-kit.py"
       - "scripts/build-website.sh"
       - "scripts/fetch-site-data.py"
       - ".github/workflows/pages.yml"
+  # Releases published by GITHUB_TOKEN do not trigger the release event.
+  # Refresh again after the signed APK has actually been uploaded.
+  workflow_run:
+    workflows: ["Android Release Build"]
+    branches: [main]
+    types: [completed]
   schedule:
     # Refresh the stars/downloads/release snapshot every 6 hours.
     - cron: "23 */6 * * *"
@@ -31,6 +41,7 @@ concurrency:
 jobs:
   deploy:
     name: Build and deploy website
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
