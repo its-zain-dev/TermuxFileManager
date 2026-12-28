@@ -91,7 +91,11 @@ fun AgentToolCard(message: MessageRecord, approve: ((Boolean) -> Unit)? = null) 
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
                 }
                 val toolName = metadata.optString("tool_name")
-                if (toolName == "edit_file") {
+                if (status == "awaiting_approval" && toolName in setOf("browser", "team_file")) {
+                    Box(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                        TfmCodeBlock(arguments.toString(2), language = "json")
+                    }
+                } else if (toolName == "edit_file") {
                     val filePath = arguments.optString("path")
                     if (filePath.isNotBlank()) {
                         Text(filePath, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.labelSmall, color = cs.primary)

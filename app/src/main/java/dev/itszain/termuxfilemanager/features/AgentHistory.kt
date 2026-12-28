@@ -16,7 +16,7 @@ object AgentHistory {
 
     /** Latest summary followed by the rows it does not cover. */
     fun activeRows(all: List<MessageRecord>): List<MessageRecord> {
-        val rows = all.filter { it.status != "invalid" && !meta(it).optBoolean("steered") }
+        val rows = all.filter { it.role != "agent_run" && it.status != "invalid" && !meta(it).optBoolean("steered") }
         val summary = rows.lastOrNull { it.role == SUMMARY } ?: return rows
         val upto = meta(summary).optString("upto")
         val at = rows.indexOfFirst { it.id == upto }
@@ -49,7 +49,7 @@ object AgentHistory {
         fun add(role: String, content: String) = out.add(JSONObject().put("role", role).put("content", content))
         rows.forEach { row ->
             when (row.role) {
-                "user" -> add("user", userText(row))
+                "user", "team_message" -> add("user", userText(row))
                 SUMMARY -> add("user", SUMMARY_HEADER + row.text)
                 "agent_control" -> add("user", row.text)
                 "assistant" -> {

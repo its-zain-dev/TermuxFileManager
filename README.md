@@ -19,6 +19,8 @@
   &nbsp; | &nbsp;
   <a href="#how-it-works">How it works</a>
   &nbsp; | &nbsp;
+  <a href="docs/REMOTE_AGENT.md">Remote Agent · دليل الإعداد</a>
+  &nbsp; | &nbsp;
   <a href="docs/RELEASES.md">Release guide</a>
   &nbsp; | &nbsp;
   <a href="دليل-الاستخدام-عربي.md">الدليل العربي</a>
@@ -221,10 +223,12 @@ TFM is an **Android front end** connected to a separate **Termux execution envir
 
 The assistant can inspect projects, list and read files, search code, propose guarded updates, look up information on the web and ask to execute reviewed commands. **Native ChatGPT Responses function calls** are paired by `call_id` and stored with their results; other configured providers retain a compatible text-action protocol. The current model identifier shown in app information is the configured request model ID, not a verification of a provider's internal model weights.
 
-- **Teams and steering.** Open **Assistant → More → Agent team** to start teammates from a list of assignments. You can also ask the leader to delegate from the conversation. Teammates use the selected session directory, so give workers distinct files when assigning edits. Open a teammate’s chat to talk to it or send a steering note while it works. In **Settings → AI → Team and integrations**, set Team parallelism to 0 to remove the app’s team-size limit.
+- **Teams and steering.** Open **Assistant → Agents** to start teammates from a list of assignments. You can also ask the leader to delegate from the conversation. Workers have private, initially empty folders and can message each other directly. The leader transfers inputs and outputs using `team_file`. Workers cannot use shell, custom scripts or MCP. Open a teammate’s chat to talk to it or send a steering note while it works. In **Settings → AI → Team and integrations**, set Team parallelism to 0 to remove the app’s team-size limit.
+- **Planning, reviews and undo.** Enter a task and open Assistant options to draft an editable plan or choose a time budget. Longer budgets add independent review rounds and can incur additional model charges. Open Changes → Conversation to undo a local leader file edit if the contents have not changed since.
+- **Remote Agent.** Configure a verified SSH target under AI settings to run a separate assistant and its workers on a Linux server. The server needs Python and a streaming Chat Completions model with tools. Optional browsing uses Playwright on the server or WebView in local mode. See the [setup guide](docs/REMOTE_AGENT.md).
 - **Reusable tools.** Open **Tools → Custom assistant tools** to create, edit, or import a JSON definition. Definitions use `name`, `description`, `script`, and an optional `parameters` array. The script receives the listed parameters as positional arguments. Imported tools start disabled, and the assistant can request approval to install a new tool.
 - **GitHub and MCP.** Enable Git and GitHub tools after running `pkg install git gh` and `gh auth login` in Termux. For MCP, enable it and add Streamable HTTP servers as a JSON array, such as `[{"name":"local","url":"http://127.0.0.1:8000/mcp"}]`. Use the token controls for servers that require authentication.
-- **Search and recovery.** Use **Assistant → More → Search conversations** or ask the assistant to search past chats. Configure an OpenAI-compatible embeddings endpoint and model to add semantic search and detect similar failures and overlapping assignments. The assistant sends itself new directions when tool results repeat so it can try a different approach.
+- **Search and recovery.** Use **Assistant → History → Search conversations** or ask the assistant to search past chats. Configure an OpenAI-compatible embeddings endpoint and model to add semantic search and detect similar failures and overlapping assignments. The assistant sends itself new directions when tool results repeat so it can try a different approach.
 - **Budgets and configuration.** Set the thinking effort and token budgets in AI usage limits. The app accepts values such as 50,000, with the selected provider deciding supported limits. A daily request limit of 0 disables the app’s per-provider quota. Non-secret preferences are saved in `config.json` and mirrored to `~/.TFM-setting/config.json` when Termux is connected. Use **Sync workspace** to apply edits from the Termux copy.
 
 <details>

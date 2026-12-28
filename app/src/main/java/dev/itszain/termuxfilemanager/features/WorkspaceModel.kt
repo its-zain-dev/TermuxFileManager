@@ -33,6 +33,10 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
         }
     }
 
+    suspend fun workspaceChanges(workdir: String): WorkspaceChanges = withContext(Dispatchers.IO) {
+        AssistantDiff.load(this@WorkspaceModel, workdir)
+    }
+
     fun selectSession(id: String) {
         sessionId.value = id
         viewModelScope.launch { graph.settings.set("active_terminal_session", id) }
@@ -103,6 +107,7 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
     fun clearChat(id: String) {
         viewModelScope.launch {
             graph.agent.stopAndJoin(id)
+            AgentCheckpoint.forget(graph, id)
             graph.dao.deleteMessages(id)
             graph.openCode.forgetSession(id)
         }
@@ -112,6 +117,8 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
         viewModelScope.launch {
             graph.agent.stopAndJoin(id)
             graph.openCode.forgetSession(id)
+            AgentCheckpoint.forget(graph, id)
+            withContext(Dispatchers.IO) { WorkerSpace(graph.context.filesDir, id).clear() }
             graph.dao.deleteChat(id)
         }
     }

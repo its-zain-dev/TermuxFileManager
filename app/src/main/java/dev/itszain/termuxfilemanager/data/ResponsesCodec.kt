@@ -42,10 +42,20 @@ object ResponsesCodec {
             }
         }
     }
-    fun decode(data: String, listener: AiApiClient.StreamListener, output: StringBuilder, eventName: String = "", onCall: (AiEvent.ToolCall) -> Unit = {}, onOutput: (List<String>) -> Unit = {}): Boolean {
+    fun decode(
+        data: String, listener: AiApiClient.StreamListener, output: StringBuilder, eventName: String = "",
+        onCall: (AiEvent.ToolCall) -> Unit = {}, onOutput: (List<String>) -> Unit = {},
+        acceptOutputLimit: Boolean = false
+    ): Boolean {
         val event = JSONObject(data)
         val response = event.optJSONObject("response") ?: event
         val type = event.optString("type").ifBlank { eventName }
+        if (acceptOutputLimit && event.isNull("error") &&
+            response.optJSONObject("incomplete_details")?.optString("reason") == "max_output_tokens" &&
+            (type == "response.incomplete" || response.optString("status") == "incomplete")) {
+            appendFinal(response, listener, output)
+            return true
+        }
         if((event.has("error") && !event.isNull("error")) || response.optString("status") in setOf("failed", "incomplete")) fail(response)
         when(type) {
             "response.output_text.delta" -> { val delta = event.getString("delta"); output.append(delta); listener.onText(delta) }

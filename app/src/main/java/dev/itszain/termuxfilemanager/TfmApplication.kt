@@ -49,9 +49,14 @@ class AppGraph(val context: Context) {
                 dao.interruptStreams()
                 dao.pruneFileResults()
                 if (dao.allSessions().isEmpty()) dao.saveSession(SessionRecord("default", "Termux", "~/"))
+                agent.restoreInterruptedRuns()
                 ready.value = true
+                BackgroundWorkCoordinator.refresh(context)
                 updates.autoCheck()
-            } catch (error: Exception) { startupError.value = error.message ?: "migration_failed" }
+            } catch (error: Exception) {
+                startupError.value = error.message ?: "migration_failed"
+                BackgroundWorkCoordinator.refresh(context)
+            }
         }
     }
     suspend fun applyWorkspace(output: String) {

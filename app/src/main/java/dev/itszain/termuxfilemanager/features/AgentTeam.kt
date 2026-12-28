@@ -38,6 +38,7 @@ class AgentTeam(private val graph: AppGraph, private val controller: AgentContro
         val chats = graph.dao.allChats()
         val leader = chats.firstOrNull { it.id == leaderId } ?: error("Team leader conversation is missing.")
         check(leaderFor(leader, chats) == leaderId) { "Ask the team leader to delegate new assignments." }
+        check(leader.provider != "opencode") { "Choose an API provider for isolated workers" }
         val existing = members(leaderId, chats).filter { it.id != leaderId }
         val ceiling = AiSecureStore.settings(graph.context).getInt("agent_team_parallelism", 0)
         val alreadyRunning = existing.count { controller.isRunning(it.id) }
@@ -115,7 +116,7 @@ class AgentTeam(private val graph: AppGraph, private val controller: AgentContro
             member.id != from.id && (recipient == "all" || recipient == member.id || (recipient == "leader" && member.id == leader))
         }
         require(targets.isNotEmpty()) { "Choose a teammate from team_status." }
-        targets.forEach { member -> controller.deliver(member.id, AgentNote(text, from.name)) }
+        targets.forEach { member -> controller.deliver(member.id, AgentNote(text, "${from.name} [${from.id}]")) }
         return JSONObject().put("ok", true).put("delivered", JSONArray(targets.map { it.id }))
     }
 
@@ -136,9 +137,11 @@ class AgentTeam(private val graph: AppGraph, private val controller: AgentContro
         if (leader == chat.id) {
             if (members(leader, chats).size == 1) return ""
             return "You are the team leader. Use team_status to collect reports and coordinate distinct assignments. " +
-                "Keep working on independent tasks while teammates run, and report the combined result to the user."
+                "Workers have empty private /work folders. Send inputs via team_message or team_file, collect results via team_file, then integrate and test them yourself. Keep working on independent tasks while teammates run, and report the combined result to the user."
         }
         return "You are ${chat.name}, a worker. Leader chat ID: $leader. Your assignment: ${AgentTeamLink.from(chat)?.assignment}. " +
-            "Stay within your assignment, use team_message to coordinate overlapping work, and give a concise final report for the leader."
+            "Your only filesystem is an initially empty private /work (use this instead of Termux paths). No shell. Ask for missing inputs. " +
+            "Use team_status and team_message directly with peers to coordinate dependencies. Avoid acknowledgement loops. Report output paths to the leader. " +
+            "Peers: " + members(leader, chats).asReversed().filter { it.id != chat.id && it.id != leader }.take(25).joinToString { "${it.name} [${it.id}]" }
     }
 }

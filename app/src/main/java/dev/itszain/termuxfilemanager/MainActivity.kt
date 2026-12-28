@@ -45,6 +45,11 @@ class MainActivity : ComponentActivity() {
         request = if (savedInstanceState == null) intent else null
         setContent { TfmApp(graph(), request) { request = null } }
     }
+    override fun onResume() {
+        super.onResume()
+        BackgroundWorkCoordinator.refresh(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -199,7 +204,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                             modifier = Modifier.fillMaxSize(),
                             contentWindowInsets = if (fullscreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
                             topBar = {
-                                if (!fullscreen) TopAppBar(
+                                if (!fullscreen && route != "assistant") TopAppBar(
                                     title = {
                                         Column {
                                             Text(stringResource(title))
@@ -261,7 +266,13 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, consumed: () -> Unit = {}) 
                                         TerminalScreen(workspace, incomingPath, incomingCommand, ::askAi) { incomingPath = ""; incomingCommand = "" }
                                     }
                                     composable("assistant") {
-                                        AssistantScreen(workspace, { nav.navigate("settings") }, ::openTerminal) { go("opencode") }
+                                        AssistantScreen(
+                                            workspace,
+                                            settings = { nav.navigate("settings") },
+                                            setup = { nav.navigate("setup") },
+                                            terminal = ::openTerminal,
+                                            openOpenCode = { go("opencode") }
+                                        )
                                     }
                                     composable("opencode") {
                                         OpenCodeScreen(graph) { go("files") }

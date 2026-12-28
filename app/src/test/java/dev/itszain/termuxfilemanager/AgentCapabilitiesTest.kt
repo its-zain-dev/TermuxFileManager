@@ -38,6 +38,69 @@ import java.util.concurrent.atomic.AtomicInteger
 class AgentCapabilitiesTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
 
+    @Test fun promisesAndProviderCutoffsContinueWithinTheSameTurn() = runBlocking {
+        val graph = AppGraph(context)
+        AiSecureStore.settings(context).edit().putInt("rate_gap_seconds", 0).commit()
+        val chat = ChatRecord("autocontinue", "Continue task", "openai")
+        graph.dao.saveChat(chat)
+        var round = 0
+        val agent = AgentController(graph, gateway { request -> flow {
+            when (++round) {
+                1 -> emit(AiEvent.Complete("راح أفحص الملفات وأشغّل الاختبارات."))
+                2 -> {
+                    assertTrue(request.history.any { it.second.contains("described a next action") })
+                    emit(AiEvent.ToolCall("incomplete", "app_info", "{}"))
+                    emit(AiEvent.Complete("Found the config file and", needsContinuation = true))
+                }
+                3 -> {
+                    assertTrue(request.history.any { it.second.contains("ended before completion") })
+                    emit(AiEvent.Complete("The configuration file is available."))
+                }
+            }
+        } })
+        try {
+            assertTrue(agent.start(chat.id, "افحص المشروع"))
+            withTimeout(10_000) { agent.join(chat.id) }
+            assertEquals(3, round)
+            val rows = graph.dao.history(chat.id)
+            assertEquals(1, rows.count { it.role == "user" })
+            assertTrue(rows.none { it.role in setOf("agent_run", "tool_call", "tool_output") })
+            assertTrue(rows.any { it.status == "partial" })
+        } finally {
+            agent.stopAll()
+            graph.scope.cancel()
+            graph.database.close()
+        }
+    }
+
+    @Test fun recoveringACheckpointUsesExistingHistoryWithoutReplayingTools() = runBlocking {
+        val graph = AppGraph(context)
+        AiSecureStore.settings(context).edit().putInt("rate_gap_seconds", 0).commit()
+        val chat = ChatRecord("recover-task", "Recover task", "openai")
+        graph.dao.saveChat(chat)
+        graph.dao.saveMessage(MessageRecord("checkpoint", chat.id, "agent_run", "Check the build"))
+        graph.dao.saveMessage(MessageRecord("original", chat.id, "user", "Check the build"))
+        graph.dao.saveMessage(MessageRecord("partial", chat.id, "assistant", "The build started.", status = "interrupted"))
+        graph.dao.saveMessage(MessageRecord("interrupted-tool", chat.id, "tool_call", "", status = "interrupted"))
+        val agent = AgentController(graph, gateway { request -> flow {
+            assertTrue(request.history.any { it.second.contains("Check the current state") })
+            assertEquals(1, request.history.count { it.second == "Check the build" })
+            emit(AiEvent.Complete("The build output is ready."))
+        } })
+        try {
+            agent.restoreInterruptedRuns()
+            withTimeout(10_000) { agent.join(chat.id) }
+            assertTrue(graph.dao.unfinishedAgentRuns().isEmpty())
+            val rows = graph.dao.history(chat.id)
+            assertEquals(1, rows.count { it.role == "tool_call" })
+            assertTrue(rows.any { it.text == "The build output is ready." })
+        } finally {
+            agent.stopAll()
+            graph.scope.cancel()
+            graph.database.close()
+        }
+    }
+
     @Test fun toolRoundsContinuePast24AndRepeatedResultsTriggerGuidance() = runBlocking {
         val graph = AppGraph(context)
         AiSecureStore.settings(context).edit().putInt("rate_gap_seconds", 0).commit()

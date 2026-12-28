@@ -11,6 +11,10 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import androidx.annotation.RequiresApi
 import android.os.SystemClock
 import java.util.concurrent.ConcurrentHashMap
 
@@ -21,7 +25,8 @@ data class BackgroundTaskInfo(
     val detail: String,
     val progress: Int = -1,
     val max: Int = 0,
-    val chatId: String = ""
+    val chatId: String = "",
+    val waiting: Boolean = false
 )
 
 /**
@@ -36,6 +41,15 @@ object BackgroundWorkCoordinator {
 
     private val tasks = ConcurrentHashMap<String, BackgroundTaskInfo>()
     @Volatile private var lastNotifyAt = 0L
+    private val main = Handler(Looper.getMainLooper())
+    private var service: BackgroundWorkService? = null
+    private var starting = false
+
+    internal fun attach(instance: BackgroundWorkService) { service = instance }
+    internal fun detach(instance: BackgroundWorkService) {
+        if (service == instance) service = null
+    }
+    internal fun started() { starting = false }
 
     private fun enabled(context: Context): Boolean =
         AiSecureStore.settings(context).getBoolean("background_notifications", true)
@@ -88,7 +102,7 @@ object BackgroundWorkCoordinator {
         chatId: String = ""
     ) {
         tasks[id] = BackgroundTaskInfo(id, kind, title, detail, progress, max, chatId)
-        syncService(context, force = true)
+        refresh(context)
     }
 
     fun updateTask(context: Context, id: String, detail: String, progress: Int = -1, max: Int = 0) {
@@ -97,17 +111,19 @@ object BackgroundWorkCoordinator {
         val now = SystemClock.elapsedRealtime()
         if (now - lastNotifyAt >= 500L) {
             lastNotifyAt = now
-            syncService(context, force = false)
+            refresh(context)
         }
+    }
+
+    fun setWaiting(context: Context, id: String, waiting: Boolean) {
+        val task = tasks[id] ?: return
+        tasks.replace(id, task, task.copy(waiting = waiting))
+        refresh(context)
     }
 
     fun finishTask(context: Context, id: String) {
         tasks.remove(id)
-        if (tasks.isEmpty()) {
-            runCatching { context.stopService(Intent(context, BackgroundWorkService::class.java)) }
-        } else {
-            syncService(context, force = true)
-        }
+        refresh(context)
     }
 
     fun notifyApprovalNeeded(context: Context, requestId: String, chatId: String, title: String, detail: String, quickApprove: Boolean = true) {
@@ -166,18 +182,29 @@ object BackgroundWorkCoordinator {
         runCatching { nm.cancel(notifId) }
     }
 
-    private fun syncService(context: Context, force: Boolean) {
-        if (!canNotify(context)) return
-        ensureChannels(context)
-        val intent = Intent(context, BackgroundWorkService::class.java).setAction(BackgroundWorkService.ACTION_SYNC)
-        runCatching {
-            if (force && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+    internal fun foregroundTasks(context: Context): List<BackgroundTaskInfo> =
+        if (canNotify(context)) snapshot() else snapshot().filter { it.kind == "ai" }
+
+    fun refresh(context: Context) {
+        val app = context.applicationContext
+        main.post {
+            val current = service
+            if (current != null) {
+                current.refreshProgress()
+            } else if (!starting && foregroundTasks(app).isNotEmpty()) {
+                val intent = Intent(app, BackgroundWorkService::class.java).setAction(ACTION_SYNC)
+                starting = runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(intent)
+                    else app.startService(intent)
+                }.onFailure {
+                    android.util.Log.w("BackgroundWork", "Unable to start the foreground service", it)
+                }.getOrNull() != null
             }
         }
     }
+
+    private const val ACTION_SYNC = BackgroundWorkService.ACTION_SYNC
+
 }
 
 class BackgroundWorkService : Service() {
@@ -189,32 +216,87 @@ class BackgroundWorkService : Service() {
         super.attachBaseContext(AppLocale.wrap(base))
     }
 
+    private val handler = Handler(Looper.getMainLooper())
+    private var idle = false
+    private var wakeLock: PowerManager.WakeLock? = null
+    private val renewWakeLock = object : Runnable {
+        override fun run() {
+            if (BackgroundWorkCoordinator.snapshot().any { it.kind == "ai" && !it.waiting }) {
+                wakeLock?.acquire(15 * 60_000L)
+                handler.postDelayed(this, 10 * 60_000L)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         BackgroundWorkCoordinator.ensureChannels(this)
+        BackgroundWorkCoordinator.attach(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val active = BackgroundWorkCoordinator.snapshot()
-        if (active.isEmpty()) {
+        BackgroundWorkCoordinator.started()
+        idle = false
+        val active = BackgroundWorkCoordinator.foregroundTasks(this)
+        val notification = buildNotification(active.ifEmpty {
+            listOf(BackgroundTaskInfo("", "ai", getString(R.string.assistant), getString(R.string.agent_recovering)))
+        })
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID, notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID, notification)
+            }
+        } catch (error: RuntimeException) {
+            android.util.Log.w("BackgroundWork", "Unable to enter the foreground", error)
             stopSelfResult(startId)
             return START_NOT_STICKY
         }
-        val notification = buildNotification(active)
-        if (Build.VERSION.SDK_INT >= 29) {
-            runCatching {
-                startForeground(
-                    BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                )
-            }.onFailure {
-                startForeground(BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID, notification)
+        refreshProgress()
+        return START_STICKY
+    }
+
+    internal fun refreshProgress() {
+        val active = BackgroundWorkCoordinator.foregroundTasks(this)
+        if (active.isEmpty()) {
+            releaseWakeLock()
+            val graph = (application as? TfmApplication)?.graph
+            if (graph != null && ((!graph.ready.value && graph.startupError.value == null) || graph.agent.hasRuns())) return
+            if (!idle) {
+                idle = true
+                // Coalesce a finishing task and the next task entering the queue.
+                handler.postDelayed({
+                    if (BackgroundWorkCoordinator.foregroundTasks(this).isEmpty() && graph?.agent?.hasRuns() != true) {
+                        BackgroundWorkCoordinator.detach(this)
+                        stopSelf()
+                    }
+                    idle = false
+                }, 500)
             }
-        } else {
-            startForeground(BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID, notification)
+            return
         }
-        return START_NOT_STICKY
+        if (active.any { it.kind == "ai" && !it.waiting }) {
+            if (wakeLock == null) {
+                val power = getSystemService(POWER_SERVICE) as PowerManager
+                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TFM:Assistant").apply { setReferenceCounted(false) }
+                renewWakeLock.run()
+            }
+        } else releaseWakeLock()
+        val notifications = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        runCatching { notifications?.notify(BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID, buildNotification(active)) }
+    }
+
+    private fun releaseWakeLock() {
+        handler.removeCallbacks(renewWakeLock)
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+    }
+
+    @RequiresApi(35)
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        releaseWakeLock()
+        stopSelf()
     }
 
     private fun buildNotification(active: List<BackgroundTaskInfo>): Notification {
@@ -231,6 +313,7 @@ class BackgroundWorkService : Service() {
             BackgroundWorkCoordinator.SERVICE_NOTIFICATION_ID,
             Intent(this, MainActivity::class.java)
                 .putExtra("route", route)
+                .putExtra("assistant_chat", primary.chatId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             flags
         )
@@ -263,6 +346,9 @@ class BackgroundWorkService : Service() {
     }
 
     override fun onDestroy() {
+        BackgroundWorkCoordinator.detach(this)
+        handler.removeCallbacksAndMessages(null)
+        releaseWakeLock()
         @Suppress("DEPRECATION")
         stopForeground(true)
         super.onDestroy()

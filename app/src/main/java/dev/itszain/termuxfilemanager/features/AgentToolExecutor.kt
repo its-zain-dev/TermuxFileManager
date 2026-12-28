@@ -9,7 +9,15 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class AgentToolExecutor(private val graph: AppGraph, private val team: AgentTeam = graph.agent.team) {
+    internal val browser = AgentBrowser()
+
     suspend fun execute(action: AgentAction, chat: ChatRecord, model: String): String {
+        if (AgentTeamLink.from(chat) != null) {
+            check(action.tool in WorkerSpace.allowed) { "Unavailable in a private workspace" }
+            if (action.tool in WorkerSpace.files) return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                WorkerSpace(graph.context.filesDir, chat.id).execute(action)
+            }
+        }
         val directory = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty())
         val requested = action.value("path").ifBlank { directory }
         val path = AgentPaths.resolve(requested, directory)
@@ -76,14 +84,14 @@ class AgentToolExecutor(private val graph: AppGraph, private val team: AgentTeam
                 val parent = path.substringBeforeLast('/', "~").ifBlank { "/" }
                 val created = graph.files.action("create", parent, mapOf("name" to path.substringAfterLast('/')))
                 val current = graph.files.read(created)
-                try {
+                val written = try {
                     graph.files.write(current.copy(text = action.value("text")))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     throw IllegalStateException("Created $created, but writing its contents failed: ${error.message}", error)
                 }
-                JSONObject().put("ok", true).put("path", created).toString()
+                JSONObject().put("ok", true).put("path", created).put("fingerprint", written.fingerprint).toString()
             }
             "run_shell", "git_status", "git_log", "project_inspect" -> {
                 val command = when (action.tool) {
@@ -116,6 +124,16 @@ class AgentToolExecutor(private val graph: AppGraph, private val team: AgentTeam
                     JSONObject().put("id", it.id).put("name", it.name)
                 })).put("guidance", JSONArray(teamResult.guidance)).toString()
             }
+            "team_file" -> {
+                val id = action.value("recipient")
+                check(graph.dao.chat(id)?.let { AgentTeamLink.from(it)?.leaderId } == chat.id)
+                val op = action.value("operation")
+                require(op in setOf("list_files", "read_file", "create_file"))
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    WorkerSpace(graph.context.filesDir, id).execute(action.copy(tool = op))
+                }
+            }
+            "browser" -> browser.execute(graph.context, chat.id, action)
             "team_status" -> team.status(chat, action.value("recipient"),
                 action.value("offset").toIntOrNull()?.coerceAtLeast(0) ?: 0).toString()
             "team_stop" -> team.stopWorkers(chat, action.value("recipient")).toString()

@@ -37,6 +37,26 @@ class ProviderGatewayTest {
         AiSecureStore.settings(context).edit().putString("model_$provider", "test-model").putString("endpoint_$provider", server.url(path).toString()).commit()
         return ProviderGateway(context, client, { "test-key" }, { true })
     }
+    @Test fun anOutputLengthFinishPreservesTextAndRequestsContinuation() = runBlocking {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
+            """data: {"choices":[{"delta":{"content":"Partial answer"},"finish_reason":"length"}]}""" + "\n\ndata: [DONE]\n\n"
+        ))
+        val events = gateway("openai").stream(AiRequest("openai", listOf("user" to "Explain this"))).toList()
+        assertEquals(AiEvent.Complete("Partial answer", needsContinuation = true), events.last())
+    }
+
+    @Test fun isolatedWorkersDoNotReceiveLeaderMemoryOrShellInstructions() = runBlocking {
+        AiSecureStore.settings(context).edit().putString("agent_workspace_memory", "LEADER_ONLY").commit()
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream")
+            .setBody("""data: {"choices":[{"delta":{"content":"ready"}}]}""" + "\n\ndata: [DONE]\n\n"))
+        gateway("openai").stream(AiRequest("openai", listOf("user" to "Start"),
+            nativeTools = setOf("team_message"), isolatedWorker = true)).toList()
+        val body = server.takeRequest().body.readUtf8()
+        assertFalse(body.contains("LEADER_ONLY"))
+        assertFalse(body.contains("run_shell"))
+        assertTrue(JSONObject(body).getJSONArray("messages").getJSONObject(0).getString("content").contains("/work"))
+    }
+
     @Test fun parsesOpenAiSseAndUsesBearerHeader() = runBlocking {
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody("data: {\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\" world\"}}]}\n\ndata: [DONE]\n\n"))
         val events = gateway("openai").stream(AiRequest("openai", listOf("user" to "Hi"))).toList()
@@ -113,6 +133,18 @@ class ProviderGatewayTest {
         assertEquals("", (events.last() as AiEvent.Complete).value)
         assertEquals("reasoning", JSONObject(events.filterIsInstance<AiEvent.ResponseOutput>().single().items.single()).getString("type"))
         assertNotNull(server.takeRequest())
+    }
+
+    @Test fun responsesTokenCutoffReturnsTheBufferedText() = runBlocking {
+        val cutoff = """{"status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[{"content":[{"type":"output_text","text":"Partial answer"}]}]}"""
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(cutoff))
+        val routed = client.newBuilder().addInterceptor { chain ->
+            chain.proceed(chain.request().newBuilder().url(server.url("/v1/responses")).build())
+        }.build()
+        AiSecureStore.settings(context).edit().putString("model_chatgpt", "test-model").commit()
+        val api = ProviderGateway(context, routed, { "unused" }, { true }, { "plan-token" })
+        val events = api.stream(AiRequest("chatgpt", listOf("user" to "Explain this"))).toList()
+        assertEquals(AiEvent.Complete("Partial answer", needsContinuation = true), events.last())
     }
 
     @Test fun cancellationClosesTheInFlightRequest() = runBlocking {

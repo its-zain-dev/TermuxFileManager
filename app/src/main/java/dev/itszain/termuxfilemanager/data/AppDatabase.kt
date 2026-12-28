@@ -56,6 +56,10 @@ interface AppDao {
         ORDER BY m.time DESC, m.rowid DESC LIMIT :limit
     """)
     suspend fun searchMessages(chatId: String?, query: String, limit: Int): List<ConversationHit>
+    @Query("SELECT * FROM messages WHERE role='agent_run' ORDER BY time")
+    suspend fun unfinishedAgentRuns(): List<MessageRecord>
+    @Query("DELETE FROM messages WHERE id=:id AND role='agent_run'")
+    suspend fun clearAgentRun(id: String)
     @Upsert suspend fun saveMessage(message: MessageRecord)
     @Query("DELETE FROM messages WHERE chatId=:id") suspend fun deleteMessages(id: String)
     @Query("UPDATE messages SET status='interrupted' WHERE chatId=:id AND status IN ('streaming','running','awaiting_approval')") suspend fun interruptChat(id: String)
