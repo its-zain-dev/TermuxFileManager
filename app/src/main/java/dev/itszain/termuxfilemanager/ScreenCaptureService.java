@@ -36,7 +36,7 @@ public class ScreenCaptureService extends Service {
     public static final String EXTRA_RESULT_CODE = "screen_result_code";
     public static final String EXTRA_RESULT_DATA = "screen_result_data";
     private static final String CHANNEL = "tfm_screen_capture";
-    private static final String CHANNEL_NAME = "TFM screen sharing";
+    private static final String CHANNEL_NAME = "CodeSkiff screen sharing";
     private static final int NOTIFICATION_ID = 9061;
 
     private MediaProjection projection;
@@ -113,7 +113,7 @@ public class ScreenCaptureService extends Service {
             projection.registerCallback(new MediaProjection.Callback() {
                 @Override public void onStop() { AiSecureStore.setCaptureActive(ScreenCaptureService.this, false); stopSelf(); }
             }, handler);
-            display = projection.createVirtualDisplay("TFM authorized screen sharing", width, height, density,
+            display = projection.createVirtualDisplay("CodeSkiff authorized screen sharing", width, height, density,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.getSurface(), null, handler);
             AiSecureStore.setCaptureActive(this, true);
         } catch (Exception e) {

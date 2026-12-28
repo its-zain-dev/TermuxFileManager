@@ -105,7 +105,7 @@ class AgentMcp(private val context: Context) {
     private suspend fun session(server: McpServer): Session = locks.getOrPut(server) { Mutex() }.withLock {
         sessions[server]?.let { return@withLock it }
         val result = send(server, "initialize", JSONObject().put("protocolVersion", VERSION)
-            .put("clientInfo", JSONObject().put("name", "TermuxFileManager").put("version", "2.1"))
+            .put("clientInfo", JSONObject().put("name", "CodeSkiff").put("version", "2.1"))
             .put("capabilities", JSONObject()), null)
         val version = result.message.getJSONObject("result").getString("protocolVersion")
         require(version in setOf(VERSION, "2025-06-18", "2025-03-26")) { "Unsupported MCP protocol version $version" }

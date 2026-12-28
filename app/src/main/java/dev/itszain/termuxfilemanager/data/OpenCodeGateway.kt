@@ -350,7 +350,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
 
     private suspend fun createSession(connection: OpenCodeConnection, title: String, model: String, directory: String): String {
         val payload = JSONObject()
-            .put("title", title.ifBlank { "Termux File Manager" })
+            .put("title", title.ifBlank { "CodeSkiff" })
             .put("model", modelJson(model))
         // Local OpenCode runs inside Termux home. Remote servers resolve their own working directory.
         if (directory.isNotBlank()) payload.put("location", JSONObject().put("directory", directory))

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">مدير ملفات Termux</string>
+    <string name="app_name">CodeSkiff</string>
     <string name="files">الملفات</string>
     <string name="terminal">الطرفية</string>
     <string name="assistant">المساعد</string>
@@ -141,7 +141,7 @@
     <string name="skill_url">رابط HTTPS لملف SKILL.md</string>
     <string name="no_skills">لم تُثبّت مهارات بعد</string>
     <string name="about">حول التطبيق</string>
-    <string name="version">TFM 1.0.0 · صُمّم لمساحة عملك</string>
+    <string name="version">CodeSkiff · صُمّم لمساحة عملك</string>
     <string name="new_session">جلسة جديدة</string>
     <string name="session">الجلسة</string>
     <string name="session_name">اسم الجلسة</string>
@@ -178,7 +178,7 @@
     <string name="attach_image">إرفاق صورة</string>
     <string name="attachment_ready">تم إرفاق الصورة</string>
     <string name="remove_attachment">إزالة المرفق</string>
-    <string name="screen_capture_help">اسمح بالتقاط الشاشة، ثم استخدم إشعار TFM لالتقاط صورة. ارجع إلى هنا لإرفاقها قبل الإرسال.</string>
+    <string name="screen_capture_help">اسمح بالتقاط الشاشة، ثم استخدم إشعار CodeSkiff لالتقاط صورة. ارجع إلى هنا لإرفاقها قبل الإرسال.</string>
     <string name="attach_last_capture">إرفاق آخر لقطة</string>
     <string name="stop_capture">إيقاف مشاركة الشاشة</string>
     <string name="packages">حزم Termux</string>
@@ -245,11 +245,11 @@
     <string name="action_declined">تم رفض الإجراء. لم يُرسل أمر جديد.</string>
     <string name="unknown_skill">هذه المهارة غير مثبتة. تحقّق من اسمها في الإعدادات.</string>
     <string name="interrupted">انقطع التشغيل. أرسل رسالة للمتابعة؛ لا تُعاد الأوامر تلقائيًا.</string>
-    <string name="screen_title">مشاركة الشاشة في TFM مفعّلة</string>
+    <string name="screen_title">مشاركة الشاشة في CodeSkiff مفعّلة</string>
     <string name="screen_body">استخدم زر الالتقاط في هذا الإشعار لحفظ صورة واحدة.</string>
     <string name="screen_failed">تعذر بدء التقاط الشاشة: %1$s</string>
     <string name="screen_cancelled">أُلغيت مشاركة الشاشة. لم تُرسل صورة.</string>
-    <string name="screen_active">مشاركة الشاشة مفعّلة. التقط صورة من إشعار TFM.</string>
+    <string name="screen_active">مشاركة الشاشة مفعّلة. التقط صورة من إشعار CodeSkiff.</string>
     <string name="screen_automatic">تم السماح بالمشاركة. سيُفتح Termux لالتقاط صورة واحدة.</string>
     <string name="chatgpt_title">خطة ChatGPT</string>
     <string name="chatgpt_continue">المتابعة باستخدام ChatGPT</string>
@@ -376,7 +376,7 @@
     <string name="update_available">يتوفر تحديث: v%1$s</string>
     <string name="update_available_title">يتوفر تحديث</string>
     <string name="update_available_short">يتوفر تحديث</string>
-    <string name="update_available_body">الإصدار v%1$s من Termux File Manager متوفر على GitHub (المثبّت: v%2$s).</string>
+    <string name="update_available_body">الإصدار v%1$s من CodeSkiff متوفر على GitHub (المثبّت: v%2$s).</string>
     <string name="update_install">تنزيل وتثبيت</string>
     <string name="update_later">لاحقًا</string>
     <string name="update_downloading">جارٍ تنزيل التحديث… %1$d%%</string>
@@ -394,7 +394,7 @@
     <string name="update_not_newer">الإصدار المنزَّل ليس أحدث من التطبيق المثبّت.</string>
     <string name="update_checksum_mismatch">فشل التحقق من سلامة التحديث المنزَّل عبر SHA-256.</string>
     <string name="update_checksum_missing">لا ينشر هذا الإصدار بصمة SHA-256، لذلك لا يمكن التحقق من التحديث. حاول لاحقًا أو نزّله من GitHub.</string>
-    <string name="update_allow_install">اسمح بـ «تثبيت التطبيقات غير المعروفة» لتطبيق Termux File Manager ثم اضغط تثبيت مجددًا.</string>
+    <string name="update_allow_install">اسمح بـ «تثبيت التطبيقات غير المعروفة» لتطبيق CodeSkiff ثم اضغط تثبيت مجددًا.</string>
     <string name="update_open_settings">فتح الإعدادات</string>
     <string name="update_release_notes">ملاحظات الإصدار</string>
     <string name="update_github_release">فتح إصدار GitHub</string>
@@ -403,9 +403,9 @@
     <string name="update_downloaded">تم تنزيل التحديث والتحقق منه.</string>
     <string name="update_skip">تخطَّ هذا الإصدار</string>
     <string name="update_settings_desc">تحقق من إصدارات GitHub بحثًا عن APK أحدث وموقّع وثبّته فوق هذا التطبيق. تُحفظ ملفاتك وإعداداتك.</string>
-    <string name="screen_capture_label">التقاط شاشة TFM</string>
+    <string name="screen_capture_label">التقاط شاشة CodeSkiff</string>
     <string name="run_code_on_termux">تشغيل الكود في Termux</string>
-    <string name="version_format">مدير ملفات Termux الإصدار %1$s (البناء %2$d)</string>
+    <string name="version_format">CodeSkiff الإصدار %1$s (البناء %2$d)</string>
     <string name="about_foss_summary">برنامج حر ومفتوح المصدر مرخّص بموجب GNU GPL v3 (GPL-3.0-only). دون أي تتبّع أو تحليلات أو إعلانات أو مكتبات مغلقة.</string>
     <string name="privacy_info">الخصوصية</string>
     <string name="privacy_summary_body">تتم جميع عمليات استعراض الملفات وتحريرها والأرشفة وحساب البصمات وتشغيل الأوامر محليًا عبر Termux. لا يتصل التطبيق بخدمات خارجية إلا عند اختيارك مزوّد ذكاء اصطناعي أو البحث عبر الإنترنت أو استيراد مهارة أو تثبيت OpenCode. تُشفّر مفاتيح API وكلمات مرور الخدمات المحلية عبر Android Keystore AES-GCM.</string>
@@ -539,7 +539,7 @@
     <string name="choose_fallback_provider">اختَر المزوّد الاحتياطي</string>
     <string name="fallback_provider_required">اختَر مزوّدًا احتياطيًا قبل تفعيل التحويل إليه.</string>
     <string name="fallback_model_required">أدخل معرّف النموذج الاحتياطي أو حمّل النماذج من المزوّد.</string>
-    <string name="opencode_direct_desc">اربط TFM مباشرة مع OpenCode Console (المعروف سابقًا باسم Zen) أو OpenCode Go. سجّل الدخول إلى Console بحساب OpenCode عبر OAuth أو استخدم مفتاح API. أما OpenCode Go فيستخدم مفتاح API الخاص به.</string>
+    <string name="opencode_direct_desc">اربط CodeSkiff مباشرة مع OpenCode Console (المعروف سابقًا باسم Zen) أو OpenCode Go. سجّل الدخول إلى Console بحساب OpenCode عبر OAuth أو استخدم مفتاح API. أما OpenCode Go فيستخدم مفتاح API الخاص به.</string>
     <string name="opencode_console">فتح OpenCode Console</string>
     <string name="search_models">البحث في النماذج</string>
     <string name="no_models_found">ماكو نماذج تطابق البحث.</string>

@@ -9,6 +9,6 @@ import kotlinx.coroutines.runBlocking
 /** Compatibility boundary for the existing workspace format; callers run on IO. */
 object LegacyCommands {
     @JvmStatic fun run(context: Context, command: String, workdir: String?, label: String?, background: Boolean): Int = runBlocking(Dispatchers.IO) {
-        context.graph().commands.submit(CommandSpec(command, workdir ?: "~/", label ?: "TFM", "settings", background, kind = "workspace", terminal = TerminalChoice.TERMUX)).toInt()
+        context.graph().commands.submit(CommandSpec(command, workdir ?: "~/", label ?: "CodeSkiff", "settings", background, kind = "workspace", terminal = TerminalChoice.TERMUX)).toInt()
     }
 }

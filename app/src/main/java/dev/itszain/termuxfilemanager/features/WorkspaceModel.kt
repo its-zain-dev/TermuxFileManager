@@ -133,7 +133,7 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
     fun exportChatMarkdown(): String {
         val current = chats.value.firstOrNull { it.id == chatId.value }
         return buildString {
-            append("# ").append(current?.name ?: "TFM Conversation").append("\n\n")
+            append("# ").append(current?.name ?: "CodeSkiff Conversation").append("\n\n")
             messages.value.forEach { msg ->
                 if (msg.role in setOf("user", "assistant")) {
                     append("## ").append(if (msg.role == "user") "User" else "Assistant").append("\n\n")

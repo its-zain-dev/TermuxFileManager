@@ -242,7 +242,7 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
               "default_agent": "$INFERENCE_AGENT",
               "agents": {
                 "$INFERENCE_AGENT": {
-                  "description": "Termux File Manager inference-only assistant",
+                  "description": "CodeSkiff inference-only assistant",
                   "mode": "primary",
                   "permissions": [
                     { "action": "*", "resource": "*", "effect": "deny" }

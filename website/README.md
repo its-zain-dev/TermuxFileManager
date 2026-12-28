@@ -1,4 +1,4 @@
-# Termux File Manager — website
+# CodeSkiff — website
 
 Official project website: **https://its-zain-dev.github.io/TermuxFileManager/**
 
@@ -21,7 +21,7 @@ stays connected to this GitHub repository:
 
 - Dark, quiet layout: one accent colour for actions, no badges, pills,
   gradient text or coloured highlights.
-- Short page: hero → scroll-driven showcase → feature grid → draggable
+- Short page: example task and optional app tour → scroll-driven showcase → feature grid → draggable
   screenshot gallery → install/verify → footer.
 - Motion: masked headline rise, drifting aurora background, floating phone
   with a looping desktop video built from the real app screenshots (static
@@ -82,3 +82,15 @@ Edit `website/index.html`, `assets/style.css` or `assets/script.js`, preview
 locally with the commands above, and push — the live site updates itself.
 Refresh screenshots by replacing files in `docs/screenshots/` and updating
 the matching `src`/`data-lightbox` paths in `index.html`.
+
+## CodeSkiff artwork
+
+The launcher mark lives in `assets/favicon.svg`. Its sail doubles as a terminal prompt.
+Export it at 512 × 512 for both Fastlane icons. The Android vectors include a
+smaller foreground for adaptive masks and a single-colour silhouette.
+
+The [store banner source](../docs/assets/feature-graphic.html) uses the same
+mark and local Inter font. Capture the page at 1024 × 500 CSS pixels, scale 1,
+after fonts load. Append `?ar` for the Arabic edition with Noto Sans Arabic
+installed. The login example illustrates a workflow and uses fictional data.
+The gallery and app tour use earlier screenshots.

@@ -77,6 +77,17 @@ class UpdateManagerTest {
         assertFalse(UpdateManager.isNewer(update, "1.1.0", 10))
     }
 
+    @Test fun acceptsCodeSkiffApkOnTheOriginalReleaseChannel() {
+        val payload = JSONObject(release().toString()
+            .replace("Termux-File-Manager-", "CodeSkiff-")
+            .replace("Termux File Manager", "CodeSkiff"))
+        val update = requireNotNull(UpdateManager.parseRelease(payload))
+        assertEquals("CodeSkiff-v1.1.0-Android-signed.apk", update.apkName)
+        assertEquals("its-zain-dev/TermuxFileManager", UpdateManager.REPO)
+        assertEquals(update.apkUrl + ".sha256", update.checksumUrl)
+        assertEquals(sha, update.sha256)
+    }
+
     @Test fun parsesLegacyReleaseWithoutVersionCodeUsingBuildTagFallback() {
         val payload = release(
             tag = "v1.0.0-build.37",

@@ -305,7 +305,7 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
 
     pendingCommand?.let { (text, runInteractive) ->
         CommandConfirmation(text, directory, dismiss = { pendingCommand = null }) {
-            model.runCommand(text, directory, "tools", interactive = runInteractive, label = "TFM Tools")
+            model.runCommand(text, directory, "tools", interactive = runInteractive, label = "CodeSkiff Tools")
             pendingCommand = null
         }
     }

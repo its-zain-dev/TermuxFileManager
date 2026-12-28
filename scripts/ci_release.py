@@ -41,15 +41,15 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
         raise ValueError('Publishing temporary-signed releases is forbidden')
     banner = ('**Signed with the configured persistent release key.** '
               'Android can update earlier APKs only when they use the same signing identity.')
-    return f'''# Termux File Manager v{version} — Android APK download
+    return f'''# CodeSkiff v{version} — Android APK download
 
-**Termux File Manager (TFM)** is a free, native Android file manager and development workspace for Termux, with terminal commands, a code editor and a multi-provider AI coding assistant. No root required.
+**CodeSkiff** is an open-source Android coding workspace, previously called Termux File Manager. Edit code, run tests and coordinate AI agents on your phone or SSH server.
 
 **Download:** Expand **Assets** below and select `{apk_name}`. This is a **signed Release APK**, not a Debug build. Verify the APK using the matching `.sha256` file.
 
 - **Version:** {version} · **VersionCode:** {version_code} · **Build:** #{run}
 - **Android compatibility:** Android 6.0+ (API 23+); a current Termux installation requires Android 7.0+ for its backend
-- **Installation:** Download the APK, allow installation from your chosen browser/file manager if Android asks, and open TFM
+- **Installation:** Download the APK, allow installation from your chosen browser/file manager if Android asks, and open CodeSkiff
 - **Package:** `dev.itszain.termuxfilemanager`
 - **SHA-256:** `{sha}`
 
@@ -63,23 +63,23 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
 
 ## Key features
 
-- Android file browser: folders, search, copy, move, delete, favorites and recent locations
-- Code editor and Termux terminal integration: commands, scripts, packages and developer tools
-- AI coding assistant: ChatGPT sign-in support and configurable model providers (provider access varies)
+- Split panes, code previews, project snapshots and side-by-side Git diffs
+- Built-in Bash, Termux project files and reusable workflows
+- Optional AI teams, configurable providers and Remote Agent over SSH
 - English and Arabic interface, light/dark/AMOLED themes, and phone/tablet layouts
 
 ## Getting started
 
 1. Install the APK from **Assets** below.
 2. Install and open [Termux](https://termux.dev/) separately.
-3. In TFM, choose **Connect to Termux** and follow the permission/setup instructions.
+3. In CodeSkiff, choose **Connect to Termux** and follow the permission/setup instructions.
 4. Optional: configure an AI provider or use supported ChatGPT sign-in through Settings.
 
 **Documentation:** [README]({REPO_URL}#readme) · [Arabic guide]({REPO_URL}/blob/main/دليل-الاستخدام-عربي.md) · [Changelog]({REPO_URL}/blob/main/CHANGELOG.md) · [All Android APK releases]({REPO_URL}/releases)
 
 **Source commit:** [`{commit[:12]}`]({REPO_URL}/commit/{commit}) · **Open-source Android app** · **Build:** GitHub Actions
 
-**ملف APK لأندرويد:** مدير ملفات تيرموكس مع محرر أكواد، أوامر الطرفية ومساعد ذكاء اصطناعي. نزّل النسخة من قسم **Assets** وراجع ملاحظة التوقيع أعلاه قبل التحديث.
+**ملف APK لأندرويد:** CodeSkiff مساحة تطوير لكتابة الكود وتشغيل الاختبارات وإدارة فريق من وكلاء الذكاء الاصطناعي. نزّل النسخة من قسم **Assets** وراجع ملاحظة التوقيع أعلاه قبل التحديث.
 '''
 
 
@@ -95,7 +95,7 @@ def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Pat
     changes = version_changes((root / 'CHANGELOG.md').read_text(encoding='utf-8'), version)
     target.mkdir(parents=True, exist_ok=True)
     suffix = 'signed'
-    name = f'Termux-File-Manager-v{version}-Android-{suffix}.apk'
+    name = f'CodeSkiff-v{version}-Android-{suffix}.apk'
     dest = target / name
     shutil.copy2(apk, dest)
     with dest.open('rb') as stream:
@@ -105,7 +105,7 @@ def prepare(root: Path, apk: Path, mode: str, run: int, commit: str, target: Pat
     notes = target / 'release-notes.md'
     notes.write_text(make_notes(version, version_code, changes, mode, name, digest, run, commit), encoding='utf-8')
     return {'apk': str(dest.resolve()), 'checksum': str(check.resolve()), 'notes': str(notes.resolve()),
-            'version': version, 'release_name': f'Termux File Manager v{version} | Android APK | Build #{run}'}
+            'version': version, 'release_name': f'CodeSkiff v{version} | Android APK | Build #{run}'}
 
 
 def main() -> None:

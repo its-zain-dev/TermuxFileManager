@@ -71,7 +71,7 @@ class FileFailure(val code: String, val path: String = "") : Exception(code)
 data class CommandSpec(
     val command: String,
     val workdir: String = "~/",
-    val label: String = "TFM",
+    val label: String = "CodeSkiff",
     val ownerId: String = "tools",
     val background: Boolean = true,
     val executable: String = "\$PREFIX/bin/bash",

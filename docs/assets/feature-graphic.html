@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>CodeSkiff store artwork</title>
+<style>
+@font-face{font-family:Inter;src:url('../../website/assets/fonts/inter-latin.woff2')}
+*{box-sizing:border-box}
+body{margin:0;font:16px Inter,Arial,sans-serif;color:#f5f9ff}
+main{width:1024px;height:500px;position:relative;overflow:hidden;background:radial-gradient(ellipse 45% 94% at 91% 80%,#16475d 0%,transparent 100%),radial-gradient(ellipse 80% 70% at 75% -20%,#253f76,transparent 80%),#07182d;padding:54px 56px}
+main:before{content:"";position:absolute;inset:0;background:radial-gradient(#75c8f955 .86px,transparent 1.3px) 0 0/23px 23px;mask-image:linear-gradient(90deg,transparent 30%,#111 90%)}
+header{display:flex;gap:15px;align-items:center;font-weight:680;font-size:33px;letter-spacing:-1.6px}
+header img{width:58px;border:1px solid #386078;border-radius:14px}
+h1{font-size:56px;line-height:1.09;font-weight:700;letter-spacing:-2.65px;margin:64px 0 0}
+em{color:#6decd2;font-style:normal}
+footer{position:absolute;bottom:58px;font-size:19px;font-weight:500;color:#bbd2ed;letter-spacing:-.4px}
+.rails{position:absolute;right:0;top:0;opacity:.7}
+article{width:365px;background:#0c2039;border:1px solid #375570;border-radius:18px;overflow:hidden;position:absolute;right:59px;top:69px;box-shadow:0px 18px 60px -12px #010912a6}
+.heading{display:flex;border-bottom:1px solid #264159;gap:10px;padding:19px 22px;font-weight:600;letter-spacing:-.4px;align-items:center}
+.heading i{width:10px;height:10px;background:#6decd2;border-radius:50%;box-shadow:0 0 12px #6decd288}
+small{margin-left:auto;color:#98b5ce;font:13px monospace}
+.work{display:flex;align-items:center;gap:13px;margin:14px 22px;font-size:14px;color:#bad0e6}
+.work b{font-family:monospace;background:#173955;color:#99c6ff;width:31px;height:31px;display:grid;place-items:center;border-radius:9px}
+.work strong{color:white;display:inline-block;font-weight:570;min-width:78px}
+.work span{margin-left:auto;color:#6decd2;font-size:17px}
+.diff{background:#08192d;border-radius:10px;border:1px solid #264159;margin:17px;padding-bottom:9px;font:14px 'Liberation Mono',monospace;overflow:hidden}
+.diff div{padding:11px 17px;font-size:13px;color:#aecee6}
+.diff label{float:right} .diff p{margin:0;padding:6px 17px;white-space:pre}
+.del{background:#ff7f9515;color:#ffa5b5}.add{background:#4ff7c717;color:#6decd2}
+[lang="ar"] h1{font-family:"Noto Sans Arabic";font-size:47px;line-height:1.4;letter-spacing:0;margin-top:55px;width:453px;direction:rtl}
+[lang="ar"] footer{width:453px;text-align:right;font-family:"Noto Sans Arabic";letter-spacing:0}
+[lang="ar"] header{width:453px;justify-content:flex-end}
+</style>
+<main>
+<svg class="rails" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 530 500" width="530" height="500" fill="none">
+<defs><linearGradient id="ink" x2="1" y2="1"><stop stop-color="#6decd2" stop-opacity="0"/><stop offset=".5" stop-color="#80aeff"/><stop offset="1" stop-color="#6decd2" stop-opacity=".4"/></linearGradient></defs>
+<g stroke="url(#ink)" stroke-width="1.6"><path d="M65 -32V40Q65 59 83 75L420 412Q445 437 445 459V565"/><path d="M147 -25V12Q147 45 171 69L503 401Q529 427 529 447V510"/><path d="M-15 325V365Q-15 405 15 435L114 534"/><path d="M60 322V360Q60 388 76 404L203 531"/><path d="M-25 415L120 270H475L555 190"/></g>
+<g fill="#6decd2"><circle cx="65" cy="40" r="5"/><circle cx="60" cy="360" r="5"/><circle cx="445" cy="460" r="5"/></g></svg>
+<header><img src="../../website/assets/favicon.svg" alt="">CodeSkiff</header>
+<h1>Your coding team.<br><em>On Android.</em></h1>
+<footer>Assign tasks to AI agents. Review the diff.</footer>
+<article>
+<div class="heading"><i></i> Fix the login crash <small>3 agents</small></div>
+<div class="work"><b>&gt;_</b><strong>Lead</strong>Trace the error<span>✓</span></div>
+<div class="work"><b>&lt;/&gt;</b><strong>Editor</strong>Handle missing names<span>✓</span></div>
+<div class="work"><b>T✓</b><strong>Tester</strong>Check guest login<span>✓</span></div>
+<div class="diff"><div>Login.kt <label><em>+1</em> &nbsp;−1</label></div>
+<p class="del">−  return name!!.trim()</p>
+<p class="add">+  return name?.trim() ?: "Guest"</p></div>
+</article>
+</main>
+<script>
+if (location.search === "?ar") {
+  document.documentElement.lang = "ar";
+  document.querySelector("h1").innerHTML = "فريقك البرمجي<br><em>على أندرويد.</em>";
+  document.querySelector("footer").innerText = "وجّه وكلاء الذكاء الاصطناعي وراجع كل تعديل.";
+}
+</script>
+</html>

@@ -394,7 +394,7 @@ class ProviderGateway(
             }
             if (provider.id == "openrouter") {
                 header("HTTP-Referer", "https://github.com/its-zain-dev/TermuxFileManager")
-                header("X-Title", "Termux File Manager")
+                header("X-Title", "CodeSkiff")
             }
         }
     }

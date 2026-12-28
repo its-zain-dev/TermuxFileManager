@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Termux File Manager</string>
+    <string name="app_name">CodeSkiff</string>
     <string name="files">Files</string>
     <string name="terminal">Terminal</string>
     <string name="assistant">Assistant</string>
@@ -141,7 +141,7 @@
     <string name="skill_url">HTTPS URL to SKILL.md</string>
     <string name="no_skills">No skills installed yet</string>
     <string name="about">About</string>
-    <string name="version">TFM 1.0.0 · Built for your workspace</string>
+    <string name="version">CodeSkiff · Built for your workspace</string>
     <string name="new_session">New session</string>
     <string name="session">Session</string>
     <string name="session_name">Session name</string>
@@ -178,7 +178,7 @@
     <string name="attach_image">Attach image</string>
     <string name="attachment_ready">Image attached</string>
     <string name="remove_attachment">Remove attachment</string>
-    <string name="screen_capture_help">Authorize screen capture, then use the TFM notification to capture a frame. Return here to attach it before sending.</string>
+    <string name="screen_capture_help">Authorize screen capture, then use the CodeSkiff notification to capture a frame. Return here to attach it before sending.</string>
     <string name="attach_last_capture">Attach last capture</string>
     <string name="stop_capture">Stop screen sharing</string>
     <string name="packages">Termux packages</string>
@@ -245,11 +245,11 @@
     <string name="action_declined">Action declined. No new command was sent.</string>
     <string name="unknown_skill">This skill is not installed. Check the skill name in Settings.</string>
     <string name="interrupted">Interrupted. Send a message to continue; commands are not replayed automatically.</string>
-    <string name="screen_title">TFM screen sharing is active</string>
+    <string name="screen_title">CodeSkiff screen sharing is active</string>
     <string name="screen_body">Use Capture in this notification to save one frame.</string>
     <string name="screen_failed">Could not start screen capture: %1$s</string>
     <string name="screen_cancelled">Screen sharing cancelled. No image was sent.</string>
-    <string name="screen_active">Screen sharing is active. Capture a frame using the TFM notification.</string>
+    <string name="screen_active">Screen sharing is active. Capture a frame using the CodeSkiff notification.</string>
     <string name="screen_automatic">Screen sharing authorized. Opening Termux for one capture.</string>
     <string name="chatgpt_title">ChatGPT plan</string>
     <string name="chatgpt_continue">Continue with ChatGPT</string>
@@ -353,7 +353,7 @@
     <string name="opencode_no_text">OpenCode finished without a text response. Open the full OpenCode UI to inspect its work.</string>
     <string name="opencode_remote">Remote server</string>
     <string name="opencode_remote_title">Remote OpenCode server</string>
-    <string name="opencode_remote_desc">Point TFM at an OpenCode server running on another machine. The full OpenCode UI and the AI assistant will use that server. Remote servers must use HTTPS; plain HTTP is only allowed for 127.0.0.1 or localhost tunnels.</string>
+    <string name="opencode_remote_desc">Point CodeSkiff at an OpenCode server running on another machine. The full OpenCode UI and the AI assistant will use that server. Remote servers must use HTTPS; plain HTTP is only allowed for 127.0.0.1 or localhost tunnels.</string>
     <string name="opencode_remote_desc_short">Use OpenCode on another machine over HTTPS</string>
     <string name="opencode_remote_configure">Configure remote server</string>
     <string name="opencode_remote_connect">Connect</string>
@@ -376,7 +376,7 @@
     <string name="update_available">Update available: v%1$s</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_short">Update available</string>
-    <string name="update_available_body">Termux File Manager v%1$s is available on GitHub (installed: v%2$s).</string>
+    <string name="update_available_body">CodeSkiff v%1$s is available on GitHub (installed: v%2$s).</string>
     <string name="update_install">Download &amp; install</string>
     <string name="update_later">Later</string>
     <string name="update_downloading">Downloading update… %1$d%%</string>
@@ -394,7 +394,7 @@
     <string name="update_not_newer">The downloaded release is not newer than the installed app.</string>
     <string name="update_checksum_mismatch">The downloaded update failed its SHA-256 integrity check.</string>
     <string name="update_checksum_missing">This release does not publish a SHA-256 checksum, so the update cannot be verified. Try again later or download from GitHub.</string>
-    <string name="update_allow_install">Allow “Install unknown apps” for Termux File Manager, then tap Install again.</string>
+    <string name="update_allow_install">Allow “Install unknown apps” for CodeSkiff, then tap Install again.</string>
     <string name="update_open_settings">Open settings</string>
     <string name="update_release_notes">Release notes</string>
     <string name="update_github_release">Open GitHub release</string>
@@ -403,9 +403,9 @@
     <string name="update_downloaded">Update downloaded and verified.</string>
     <string name="update_skip">Skip this version</string>
     <string name="update_settings_desc">Check GitHub releases for a newer signed APK and install it over this app. Your files and settings are kept.</string>
-    <string name="screen_capture_label">TFM Screen Capture</string>
+    <string name="screen_capture_label">CodeSkiff Screen Capture</string>
     <string name="run_code_on_termux">RUN CODE ON TERMUX</string>
-    <string name="version_format">Termux File Manager v%1$s (build %2$d)</string>
+    <string name="version_format">CodeSkiff v%1$s (build %2$d)</string>
     <string name="about_foss_summary">Free and open-source software licensed under GNU GPL v3 (GPL-3.0-only). Zero analytics, trackers, ads, or proprietary SDKs.</string>
     <string name="privacy_info">Privacy</string>
     <string name="privacy_summary_body">All file browsing, editing, archiving, hashing, and terminal commands run locally through Termux. AI providers, web research, skill imports, and optional OpenCode repository setup contact external endpoints only when you explicitly invoke them. API keys and local service passwords are encrypted with Android Keystore AES-GCM.</string>
@@ -539,7 +539,7 @@
     <string name="choose_fallback_provider">Choose a fallback provider</string>
     <string name="fallback_provider_required">Choose a fallback provider before enabling fallback.</string>
     <string name="fallback_model_required">Enter a fallback model ID or discover one from the provider.</string>
-    <string name="opencode_direct_desc">Connect TFM directly to OpenCode Console (formerly Zen) or OpenCode Go. For Console, sign in with your OpenCode account using OAuth or use an API key. OpenCode Go uses its own API key.</string>
+    <string name="opencode_direct_desc">Connect CodeSkiff directly to OpenCode Console (formerly Zen) or OpenCode Go. For Console, sign in with your OpenCode account using OAuth or use an API key. OpenCode Go uses its own API key.</string>
     <string name="opencode_console">Open OpenCode Console</string>
     <string name="search_models">Search models</string>
     <string name="no_models_found">No models match this search.</string>

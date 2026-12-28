@@ -53,7 +53,7 @@ class ChatGptAuth(private val context: Context, private val scope: CoroutineScop
                     val parameters = linkedMapOf("client_id" to (existing ?: "dynamic_agent_client"), "ext_agent_host_id" to host,
                         "response_type" to "code", "redirect_uri" to redirect, "scope" to SCOPES, "resource" to RESOURCE,
                         "state" to state, "nonce" to nonce, "code_challenge_method" to "S256", "code_challenge" to encode(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray())))
-                    if(existing == null) parameters["agent_name_hint"] = "Termux File Manager"
+                    if(existing == null) parameters["agent_name_hint"] = "CodeSkiff"
                     previous?.optString("id_token")?.takeIf { it.isNotBlank() }?.let { parameters["id_token_hint"] = it }
                     parameters.forEach { (k,v) -> builder.appendQueryParameter(k,v) }
                     withContext(Dispatchers.Main) { context.startActivity(Intent(Intent.ACTION_VIEW, builder.build()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -68,7 +68,7 @@ class ChatGptAuth(private val context: Context, private val scope: CoroutineScop
                             val request = line.toString().split(' ')
                             val uri = request.getOrNull(1)?.let { Uri.parse("http://127.0.0.1$it") }
                             val valid = request.firstOrNull() == "GET" && uri?.path == "/auth/callback" && MessageDigest.isEqual(uri.getQueryParameter("state").orEmpty().toByteArray(), state.toByteArray())
-                            val body = if(valid) "Return to Termux File Manager to finish signing in." else "Invalid authorization callback."
+                            val body = if(valid) "Return to CodeSkiff to finish signing in." else "Invalid authorization callback."
                             socket.getOutputStream().write("HTTP/1.1 ${if(valid) "200 OK" else "400 Bad Request"}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body".toByteArray())
                             if(valid) callback = uri
                         } } catch(_: SocketTimeoutException) { }
