@@ -7,6 +7,8 @@
 - Outside a Git working tree, open the assistant’s recorded changes without running a project diff.
 - Tap the entire labeled tab in the assistant. The selected section now has a visible background.
 - Use one launcher resource for round and regular icons, with a PNG fallback for installers.
+- Find settings by the description under each section and share CodeSkiff from About.
+- See the Android gallery and Arabic project site. Release notes now include the signing certificate fingerprint.
 - Upgrade from 2.1.0 with the existing package name and signing key. The new Android version code is 13.
 
 ## 2.1.0

@@ -6,7 +6,7 @@
 
 **[Download signed Android APK releases from GitHub](https://github.com/its-zain-dev/TermuxFileManager/releases)**
 
-Every successful main-branch build publishes a **permanently signed Release APK**, a `.sha256` checksum and release notes with the version number. Debug APKs aren't published as downloadable releases. Without permanent signing secrets the release job fails safely; it never publishes a temporary-signed APK.
+Each successful Android release build on the main branch publishes a **permanently signed Release APK**, a `.sha256` checksum and release notes with the version number. Debug APKs aren't published as downloadable releases. Without permanent signing secrets the release job fails safely; it never publishes a temporary-signed APK.
 
 ### Permanent signing and Android app updates
 
@@ -37,6 +37,8 @@ apksigner verify --verbose --print-certs CodeSkiff-v3.0.0-Android-signed.apk
 ```
 
 An F-Droid build may have a different signer. Never uninstall to work around a signature mismatch.
+
+Documentation and gallery edits alone leave the current APK in place. To publish a new app update, increase its version code in Gradle and keep the source tag and distribution metadata in sync.
 
 ## What is included
 

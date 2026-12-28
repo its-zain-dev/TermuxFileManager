@@ -1,5 +1,6 @@
 """Keep the public name in sync while preserving the existing Android update channel."""
 import hashlib
+from unittest.mock import patch
 from pathlib import Path
 import tempfile
 import unittest
@@ -20,6 +21,7 @@ class BrandTests(unittest.TestCase):
                 self.assertEqual("CodeSkiff", name)
                 self.assertEqual(name, listing.read_text().strip())
 
+    @patch.dict("os.environ", CODESKIFF_CERT_SHA256="3" * 64)
     def test_release_uses_new_name_and_original_package(self):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
@@ -33,6 +35,8 @@ class BrandTests(unittest.TestCase):
             self.assertEqual(f"{sha}  {name}\n", Path(result["checksum"]).read_text())
             notes = Path(result["notes"]).read_text()
             self.assertIn(name, notes)
+            self.assertIn("Signing certificate SHA-256 `" + "3" * 64 + "`", notes)
+            self.assertIn(f"**SHA-256:** `{sha}`", notes)
             self.assertIn("dev.itszain.termuxfilemanager", notes)
             self.assertIn(ci_release.REPO_URL, ("https://github.com/its-zain-dev/TermuxFileManager",
                                                 "https://github.com/its-zain-dev/CodeSkiff"))

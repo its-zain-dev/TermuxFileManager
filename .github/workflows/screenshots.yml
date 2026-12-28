@@ -29,25 +29,31 @@ jobs:
           SDK_BIN="$(dirname "$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)")"
           "$SDK_BIN/sdkmanager" "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > "$RUNNER_TEMP/sdk.log"
           echo no | "$SDK_BIN/avdmanager" create avd -n gallery -k "system-images;android-33;google_apis;x86_64" --device pixel_4
-      - name: Build debug and instrumentation APKs
-        run: ./gradlew --build-cache --no-daemon assembleDebug assembleDebugAndroidTest
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/platform-tools/adb" version
+      - name: Build debug and instrumentation APKs for the emulator
+        run: |
+          bash scripts/build-bash.sh "$PWD/app/build/generated/bashJniLibs" x86_64
+          ./gradlew --build-cache --no-daemon assembleDebug assembleDebugAndroidTest -x buildBash
       - name: Start clean Android emulator
         run: |
           set -eu
           sudo chmod 666 /dev/kvm
+          adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd gallery -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 180 adb wait-for-device
           timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\\r")" == 1 ]]; do sleep 3; done'
           adb shell input keyevent 82
+          adb shell svc power stayon true
+          adb shell settings put system screen_off_timeout 900000
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb shell wm size 1080x2160
-          adb shell wm density 400
       - name: Check tablet focus on IME resize
         run: |
           adb shell wm size 800x1280
           adb shell wm density 200
+          sleep 2
           adb install -g app/build/outputs/apk/debug/app-debug.apk
           adb install -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w -e class dev.itszain.termuxfilemanager.TabletInputTest dev.itszain.termuxfilemanager.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/focus.log"
@@ -57,6 +63,7 @@ jobs:
           set -eu
           adb shell wm size 1080x2160
           adb shell wm density 400
+          adb shell settings put secure show_ime_with_hard_keyboard 0
           adb shell pm clear dev.itszain.termuxfilemanager
           adb shell pm grant dev.itszain.termuxfilemanager android.permission.POST_NOTIFICATIONS
           sleep 3

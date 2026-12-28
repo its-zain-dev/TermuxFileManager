@@ -52,10 +52,10 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
 
 **CodeSkiff** is an open-source Android coding workspace, previously called Termux File Manager. Edit code, run tests and coordinate AI agents on your phone or SSH server.
 
-**Download:** Expand **Assets** below and select `{apk_name}`. This is a **signed Release APK**, not a Debug build. Verify the APK using the matching `.sha256` file.
+Expand **Assets** below and download the signed APK `{apk_name}`. Verify it using the matching `.sha256` file.
 
 - **Version:** {version} · **VersionCode:** {version_code} · **Build:** #{run}
-- **Android compatibility:** Android 6.0+ (API 23+); a current Termux installation requires Android 7.0+ for its backend
+- CodeSkiff supports Android 6.0+ (API 23+). Current Termux releases require Android 7.0+.
 - **Installation:** Download the APK, allow installation from your chosen browser/file manager if Android asks, and open CodeSkiff
 - **Package:** `dev.itszain.termuxfilemanager`
 - **SHA-256:** `{sha}`
@@ -134,6 +134,7 @@ def main() -> None:
         with open(github_summary, 'a', encoding='utf-8') as f:
             f.write(f'### Android Release v{output["version"]}\n\nSigning: **{args.signing_mode}**. APK and checksum prepared.\n')
     print(f'Prepared {output["apk"]}, SHA-256, and release notes ({args.signing_mode} signing).')
+    print(Path(output["checksum"]).read_text().strip())
 
 
 if __name__ == '__main__':
