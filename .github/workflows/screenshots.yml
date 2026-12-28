@@ -28,10 +28,25 @@ jobs:
           set -eu
           SDK_BIN="$(dirname "$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)")"
           "$SDK_BIN/sdkmanager" "platform-tools" "emulator" "system-images;android-33;google_apis;x86_64" > "$RUNNER_TEMP/sdk.log"
-          echo no | "$SDK_BIN/avdmanager" create avd -n gallery -k "system-images;android-33;google_apis;x86_64" --device pixel_4
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$SDK_BIN/avdmanager" create avd -n gallery -k "system-images;android-33;google_apis;x86_64" -p "$ANDROID_AVD_HOME/gallery.avd" --device pixel_4
+          test -s "$ANDROID_AVD_HOME/gallery.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/gallery.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/gallery.avd\ntarget=android-33\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/gallery.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx gallery
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/platform-tools/adb" version
+      - name: Cache emulator-only builds for identical sources
+        uses: actions/cache@v4
+        id: gallery-build
+        with:
+          key: gallery-33-${{ hashFiles('app/src/**', 'app/build.gradle', 'gradle/**', '*.gradle', 'scripts/build-bash.sh', 'third_party/bash/**') }}
+          path: app/build/outputs/apk/
       - name: Build debug and instrumentation APKs for the emulator
+        if: steps.gallery-build.outputs.cache-hit != 'true'
         run: |
           bash scripts/build-bash.sh "$PWD/app/build/generated/bashJniLibs" x86_64
           ./gradlew --build-cache --no-daemon assembleDebug assembleDebugAndroidTest -x buildBash
@@ -40,9 +55,14 @@ jobs:
           set -eu
           sudo chmod 666 /dev/kvm
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd gallery -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 180 adb wait-for-device
-          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\\r")" == 1 ]]; do sleep 3; done'
+          "$ANDROID_HOME/emulator/emulator" -avd gallery -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -camera-back none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          for check in $(seq 1 120); do
+            kill -0 "$emulator_pid" || { cat "$RUNNER_TEMP/emulator.log"; exit 1; }
+            if [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          timeout 10 adb shell getprop sys.boot_completed | grep -q 1
           adb shell input keyevent 82
           adb shell svc power stayon true
           adb shell settings put system screen_off_timeout 900000
@@ -79,6 +99,7 @@ jobs:
         run: |
           tail -40 "$RUNNER_TEMP/emulator.log" || true
           timeout 10 adb logcat -d -b crash | tail -60 || true
+          timeout 10 adb logcat -d -s TestRunner | tail -60 || true
       - uses: actions/upload-artifact@v4
         with:
           name: android-gallery
