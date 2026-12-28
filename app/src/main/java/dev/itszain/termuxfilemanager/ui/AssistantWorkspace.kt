@@ -214,6 +214,7 @@ internal fun AssistantChangesPanel(model: WorkspaceModel, workdir: String, messa
     var error by remember { mutableStateOf("") }
     var workspace by remember(workdir) { mutableStateOf<WorkspaceChanges?>(null) }
     val restored = stringResource(R.string.revision_done)
+    val gitFailure = stringResource(R.string.assistant_git_diff_failed)
     LaunchedEffect(workdir, refresh, selection) {
         if (selection != 0) { if (error != restored) error = ""; return@LaunchedEffect }
         loading = true
@@ -224,7 +225,7 @@ internal fun AssistantChangesPanel(model: WorkspaceModel, workdir: String, messa
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message.orEmpty()
+            error = failure.message?.takeUnless { it.isBlank() || it == "git_diff_failed" } ?: gitFailure
         } finally {
             loading = false
         }
@@ -234,7 +235,7 @@ internal fun AssistantChangesPanel(model: WorkspaceModel, workdir: String, messa
             if (row.role != "tool_output") return@mapNotNull null
             val data = runCatching { JSONObject(row.text) }.getOrNull() ?: return@mapNotNull null
             data.optString("diff").takeIf(String::isNotBlank)?.let {
-                WorkspaceDiff(data.optString("path"), it, row.metadata.takeIf { m -> JSONObject(m).has("revision") }.orEmpty())
+                WorkspaceDiff(data.optString("path"), it, row.metadata.takeIf { m -> runCatching { JSONObject(m).has("revision") }.getOrDefault(false) }.orEmpty())
             }
         }
     }

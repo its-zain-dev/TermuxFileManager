@@ -22,7 +22,11 @@ class StoreScreenshots {
 
     private fun choose(name: String) {
         val targets = compose.onAllNodesWithText(name)
-        compose.waitUntil(15000) { targets.fetchSemanticsNodes().isNotEmpty() }
+        try {
+            compose.waitUntil(15000) { targets.fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: Throwable) {
+            throw AssertionError("Cannot find $name\n" + compose.onAllNodes(isRoot()).onLast().printToString(), e)
+        }
         targets[0].performClick()
         compose.waitForIdle()
         SystemClock.sleep(500)

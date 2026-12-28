@@ -16,10 +16,10 @@ internal object AssistantDiff {
     private const val LIMIT = 48_000
     private const val LIMIT_MARKER = "TFM_DIFF_OUTPUT_LIMIT"
 
-    private const val OUTSIDE_TREE = "TFM_OUTSIDE_WORK_TREE"
+    internal const val OUTSIDE_TREE = "TFM_OUTSIDE_WORK_TREE"
 
     // Keep missing Git, unsafe ownership and disk errors distinct from ordinary folders.
-    internal val projectDiffCommand = """
+    internal val requireGitTree = """
         if tree=${'$'}(LC_ALL=C git rev-parse --is-inside-work-tree 2>&1); then
             if [ "${'$'}tree" != true ]; then echo "$OUTSIDE_TREE"; exit 0; fi
         else
@@ -28,6 +28,9 @@ internal object AssistantDiff {
                 *) printf '%s\n' "${'$'}tree" >&2; exit 1 ;;
             esac
         fi
+    """.trimIndent()
+
+    internal val projectDiffCommand = requireGitTree + "\n" + """
         base=${'$'}(git rev-parse --verify HEAD 2>/dev/null || git hash-object -t tree /dev/null) || exit
         git -c core.quotepath=false --no-pager diff --no-ext-diff --no-textconv --no-color "${'$'}base" --
     """.trimIndent()

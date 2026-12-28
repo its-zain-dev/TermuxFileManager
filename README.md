@@ -39,7 +39,7 @@
 
 **CodeSkiff** is an open-source development workspace for Android. Edit code next to a terminal or live preview, run tests and review changes from your phone. Use it on your own, connect an AI model or direct a team of agents on your server.
 
-> Previously **Termux File Manager**. The Android package, signing identity, settings folders and GitHub repository stay the same. Install the signed APK over your existing GitHub installation. Keep the app installed to preserve your data.
+> Previously **Termux File Manager**. The Android package, signing identity and settings folders stay the same. Install the signed APK over your existing GitHub installation. Keep the app installed to preserve your data.
 
 ## Try a task
 

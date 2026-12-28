@@ -13,6 +13,8 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_URL = 'https://github.com/its-zain-dev/TermuxFileManager'
+if os.environ.get('GITHUB_REPOSITORY') == 'its-zain-dev/CodeSkiff':
+    REPO_URL = 'https://github.com/its-zain-dev/CodeSkiff'
 
 
 def app_version(build_file: Path) -> str:

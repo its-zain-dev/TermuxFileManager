@@ -34,4 +34,6 @@ class BrandTests(unittest.TestCase):
             notes = Path(result["notes"]).read_text()
             self.assertIn(name, notes)
             self.assertIn("dev.itszain.termuxfilemanager", notes)
-            self.assertIn("https://github.com/its-zain-dev/TermuxFileManager/", notes)
+            self.assertIn(ci_release.REPO_URL, ("https://github.com/its-zain-dev/TermuxFileManager",
+                                                "https://github.com/its-zain-dev/CodeSkiff"))
+            self.assertIn(ci_release.REPO_URL + "/", notes)

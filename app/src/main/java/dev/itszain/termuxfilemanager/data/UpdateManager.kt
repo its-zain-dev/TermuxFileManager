@@ -74,7 +74,11 @@ class UpdateManager(private val context: Context) {
         const val RELEASES_API = "https://api.github.com/repos/$REPO/releases/latest"
         const val RELEASES_PAGE = "https://github.com/$REPO/releases/latest"
         private const val AUTO_CHECK_MS = 12L * 60 * 60 * 1000
-        private const val RELEASE_DOWNLOAD_PREFIX = "https://github.com/$REPO/releases/download/"
+        // GitHub redirects API requests after a rename. Keep both exact download origins
+        // so that installations from before the move can still accept the signed APK.
+        private val releasePrefixes = listOf(REPO, "its-zain-dev/CodeSkiff").map {
+            "https://github.com/$it/releases/download/"
+        }
         private const val PREF_LAST_CHECK = "update_last_check"
         private const val PREF_SKIPPED_TAG = "update_skipped_tag"
         private const val ACTION_INSTALL_STATUS = "dev.itszain.termuxfilemanager.UPDATE_INSTALL_STATUS"
@@ -133,9 +137,10 @@ class UpdateManager(private val context: Context) {
             val asset = apk ?: return null
             val apkUrl = asset.optString("browser_download_url")
             val apkName = asset.optString("name")
-            if (!apkUrl.startsWith(RELEASE_DOWNLOAD_PREFIX) || apkName.isBlank()) return null
+            val prefix = releasePrefixes.firstOrNull { apkUrl.startsWith(it) } ?: return null
+            if (apkName.isBlank()) return null
             val checksumUrl = checksum?.optString("browser_download_url")
-                ?.takeIf { it.startsWith(RELEASE_DOWNLOAD_PREFIX) && it.isNotBlank() }
+                ?.takeIf { it.startsWith(prefix) }
             val versionName = VERSION_REGEX.find(body)?.groupValues?.get(1)?.trim()
                 ?.takeIf { it.isNotBlank() }
                 ?: tag.removePrefix("v").substringBefore("-build.").trim()
