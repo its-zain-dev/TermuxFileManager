@@ -1,4 +1,6 @@
-# Store submission — Termux File Manager
+# Archived store submission — Termux File Manager
+
+> This record describes the original signed APK listed below. The current app and Fastlane listing use **CodeSkiff**. Use matching metadata and a newly verified signed artifact for a CodeSkiff submission. Do not submit the earlier binary under the new name.
 
 Last updated: 23 December 2026. Targets: **APKPure**, **Uptodown**, **APKMirror**, **F-Droid**,
 and optionally **IzzyOnDroid**. Google Play is out of scope for this release (see section 8).

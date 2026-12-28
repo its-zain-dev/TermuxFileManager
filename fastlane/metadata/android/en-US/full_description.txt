@@ -1,25 +1,19 @@
-<b>Termux File Manager (TFM)</b> is a free, open-source Android developer workspace for Termux. Browse files across tabs, edit syntax-highlighted code, run ANSI-colored commands, inspect archives and collaborate with local or cloud AI assistants — all without root.
+<b>CodeSkiff</b> is an open-source coding workspace for Android, previously called Termux File Manager. Edit a project on your phone, run commands and review changes side by side. You can work on your own or bring in a team of AI agents.
 
-<b>File manager</b>
-• Multi-tab folder browsing for Termux home, $PREFIX and shared storage.
-• Filename search and full-text content search (grep) with regex and jump-to-line.
-• Category filters, extension sorting, Git branch indicator and live storage meter.
-• Persistent Copy/Cut/Paste clipboard, multi-select batch operations and conflict resolution.
-• Built-in image previewer, archive inspector/creator/extractor (ZIP & tar.gz with Zip-Slip protection), MD5/SHA-1/SHA-256 checksums, directory disk-usage analyzer, symlinks and visual rwx permission matrix.
+<b>Take a bug from report to fix</b>
+• Search files and jump to a definition in the project index.
+• Open the editor beside a terminal or a live preview. Pin tabs and rearrange them for each session.
+• Run a test, inspect the output and compare the Git diff. Save a local snapshot before experimenting and restore individual files later.
 
-<b>Code editor &amp; terminal</b>
-• Syntax-highlighted UTF-8 code editor with smart undo/redo, find &amp; replace, coding symbol bar, auto-indent, go-to-line, JSON formatter, Markdown preview, unsaved diff viewer and paginated read-only viewer for large files.
-• Multi-session terminal with ANSI color rendering, custom command snippets, searchable command history, interactive Termux launch and one-tap AI debugging.
-• Searchable Tools Hub covering Termux packages, Git toolkit, language package managers, local HTTP server, network diagnostics and HTTPS downloads with SHA-256 verification.
+<b>Direct an AI team</b>
+• Ask for a plan or let a lead agent delegate tasks. Workers can exchange messages and use separate folders.
+• Check activity in Mission control, pause local agents and steer a task with a follow-up.
+• Choose a cloud provider, a local model server such as Ollama or llama.cpp, or OpenCode. AI is optional and provider fees may apply.
 
-<b>Optional AI assistant &amp; local agents</b>
-• Works 100% locally offline for files, editor and terminal; AI is strictly optional.
-• Supports local self-hosted servers (Ollama / llama.cpp on 127.0.0.1), local or remote OpenCode servers (HTTPS or a loopback tunnel), and user-configured cloud API providers plus ChatGPT sign-in.
-• Sixteen guarded assistant tools (including grep_files, surgical edit_file diffs and git_log) with review-before-run approval by default.
-• API keys and local service passwords are encrypted using Android Keystore AES-GCM.
+<b>Keep longer jobs on your server</b>
+Connect Remote Agent over SSH. The server runs its own agents, tools and model requests. Disconnect and check progress when you return. You can also open and edit existing text files inside the remote workspace.
 
-<b>Updates</b>
-• Checks GitHub Releases automatically (at most every 12 hours) or on demand in Settings, downloads the newer signed APK with progress, verifies SHA-256, package and signature, and installs it over the current app while keeping your files and settings.
+<b>Getting started</b>
+The built-in Bash terminal works in the app’s private folder. Install Termux separately for project files, package tools and the SSH connection. Remote Agent requires a configured server and SSH key. You choose which services to connect and what to share with them.
 
-<b>Setup &amp; Privacy</b>
-Install Termux separately (available on F-Droid or termux.dev), open it once, then follow "Connect to Termux" in TFM. Supports English and Arabic (RTL), five themes plus Material You dynamic colors, and phone/tablet layouts. Contains zero ads, trackers or proprietary SDKs.
+English and Arabic, phone and tablet layouts. No root required.

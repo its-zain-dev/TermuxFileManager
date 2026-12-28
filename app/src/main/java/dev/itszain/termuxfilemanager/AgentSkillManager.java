@@ -211,7 +211,7 @@ public final class AgentSkillManager {
         connection.setInstanceFollowRedirects(true);
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(30000);
-        connection.setRequestProperty("User-Agent", "TermuxFileManager-AgentSkills/1.0");
+        connection.setRequestProperty("User-Agent", "CodeSkiff-AgentSkills/1.0");
         connection.setRequestProperty("Accept", "text/markdown,text/plain,application/vnd.github+json,application/json,*/*");
         int code = connection.getResponseCode();
         if (!"https".equalsIgnoreCase(connection.getURL().getProtocol())) {

@@ -347,7 +347,7 @@ public final class AiApiClient {
     public static String systemPrompt(Context context, boolean nativeTools, boolean includeSkills) {
         SharedPreferences p = AiSecureStore.settings(context);
         StringBuilder prompt = new StringBuilder("""
-        You are a programming assistant in Termux File Manager on Android. Respond in the user's language.
+        You are a programming assistant in CodeSkiff on Android. Respond in the user's language.
         Use tools to inspect real files and results when the task needs them. A greeting or general explanation needs no shell command.
         Commands execute as the normal Termux user, without root, sudo, or a desktop PTY. Interactive programs open separately in Termux.
         Use the selected session directory. Always use absolute Termux paths under /data/data/com.termux/files/home for file tools; never use / (the Android root is unreadable) or ~/ as a file path. Always pass a non-empty absolute workdir such as /data/data/com.termux/files/home to run_shell; never leave workdir empty and never use / or ~/ as workdir. Do not invent paths, installed programs, command results, or successful changes.

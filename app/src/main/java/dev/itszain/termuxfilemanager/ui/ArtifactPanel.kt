@@ -55,7 +55,7 @@ internal fun ArtifactPanel(editor: EditorModel, model: WorkspaceModel, files: Fi
                 delay(350)
                 page = when (current.language) {
                     "javascript", "js" -> "<script>${current.source}</script>"
-                    "css" -> "<style>${current.source}</style><h1>TFM</h1><button>Button</button>"
+                    "css" -> "<style>${current.source}</style><h1>CodeSkiff</h1><button>Button</button>"
                     else -> current.source
                 }
             }

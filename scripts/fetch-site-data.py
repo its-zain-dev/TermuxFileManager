@@ -64,6 +64,7 @@ def main():
             data["apk_name"] = apk.get("name")
             data["apk_size"] = apk.get("size")
             data["apk_url"] = apk.get("browser_download_url")
+            data.pop("apk_sha256", None)
             digest = str(apk.get("digest") or "")
             if digest.startswith("sha256:"):
                 data["apk_sha256"] = digest[7:]

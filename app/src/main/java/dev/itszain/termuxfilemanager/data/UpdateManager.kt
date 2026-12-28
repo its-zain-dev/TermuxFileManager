@@ -252,7 +252,7 @@ class UpdateManager(private val context: Context) {
         val request = Request.Builder()
             .url(RELEASES_API)
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "TermuxFileManager/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "CodeSkiff/${BuildConfig.VERSION_NAME}")
             .build()
         val response = api.newCall(request).execute()
         val payload = response.use {
@@ -305,7 +305,7 @@ class UpdateManager(private val context: Context) {
         val target = File(dir, "update-$safeTag.apk")
         val request = Request.Builder()
             .url(update.apkUrl)
-            .header("User-Agent", "TermuxFileManager/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "CodeSkiff/${BuildConfig.VERSION_NAME}")
             .build()
         val response = downloads.newCall(request).execute()
         response.use { reply ->
@@ -393,7 +393,7 @@ class UpdateManager(private val context: Context) {
         val url = update.checksumUrl ?: return null
         return runCatching {
             val request = Request.Builder().url(url)
-                .header("User-Agent", "TermuxFileManager/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "CodeSkiff/${BuildConfig.VERSION_NAME}")
                 .build()
             api.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@use null

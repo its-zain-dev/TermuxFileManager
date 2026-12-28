@@ -1,8 +1,8 @@
-# Termux File Manager APK Download and Releases
+# CodeSkiff APK Download and Releases
 
-**Termux File Manager (TFM)** is an Android file manager and developer workspace that integrates with Termux. It provides file browsing, a code editor, terminal commands and an AI assistant. The interface supports English and Arabic. Android 6.0+ (API 23+) is supported by the app, while current Termux versions require Android 7.0+ for their backend. No root is required.
+**CodeSkiff** is an Android coding workspace with a built-in shell, an editor, project tools and optional local or remote AI agents. It was previously called Termux File Manager. The interface supports English and Arabic. Android 6.0+ (API 23+) is supported by the app, while current Termux versions require Android 7.0+ for their backend. No root is required.
 
-## Download Termux File Manager for Android
+## Download CodeSkiff for Android
 
 **[Download signed Android APK releases from GitHub](https://github.com/its-zain-dev/TermuxFileManager/releases)**
 
@@ -19,9 +19,9 @@ Every successful main-branch build publishes a **permanently signed Release APK*
 ## Install APK on Android
 
 1. Open the [Releases page](https://github.com/its-zain-dev/TermuxFileManager/releases) and select a recent release, then expand **Assets**.
-2. Download `Termux-File-Manager-v...-Android-...-signed.apk` and the adjacent `.sha256` file if you want to verify its checksum.
+2. Download `CodeSkiff-v...-Android-signed.apk` and the adjacent `.sha256` file if you want to verify its checksum.
 3. Grant installation-from-this-source permission when Android prompts, install the APK, and launch the app.
-4. Install and open [Termux](https://termux.dev/) separately. In TFM, tap **Connect to Termux** and follow its setup instructions.
+4. Install and open [Termux](https://termux.dev/) separately. In CodeSkiff, tap **Connect to Termux** and follow its setup instructions.
 5. Optionally configure an AI provider or supported ChatGPT sign-in from app Settings. The optional local OpenCode agent is installed from the **OpenCode** tab and requires Android 10+ on an arm64 device.
 
 To validate the checksum, place the APK and its `.sha256` file in one directory and run `sha256sum -c <the-apk-name>.sha256` in a terminal.
@@ -32,4 +32,4 @@ File manager, search, copying/moving/deleting files, favorites, code editor, Ter
 
 **More:** [README](../README.md) · [Changelog](../CHANGELOG.md) · [Arabic guide](../دليل-الاستخدام-عربي.md) · [Android GitHub Actions](https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml)
 
-**بالعربي:** حتى تنزل مدير ملفات تيرموكس للأندرويد، افتح Releases وحمّل ملف APK الموقّع من Assets. كل إصدار يستخدم نفس المفتاح الدائم المخزّن بسرية على GitHub Actions، والتحديث فوق نسخة سابقة يحتاج نفس التوقيع.
+**بالعربي:** حتى تنزل CodeSkiff للأندرويد، افتح Releases وحمّل ملف APK الموقّع من Assets. كل إصدار يستخدم نفس المفتاح الدائم المخزّن بسرية على GitHub Actions، والتحديث فوق نسخة سابقة يحتاج نفس التوقيع.

@@ -1,1 +1,1 @@
-Manage Termux files, code and commands with an optional AI assistant
+Code on Android, run a terminal and coordinate AI agents over SSH

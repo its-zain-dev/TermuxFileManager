@@ -1,4 +1,4 @@
-/* Termux File Manager — site interactions + live GitHub data.
+/* CodeSkiff — site interactions + live GitHub data.
    No cookies, no trackers: one optional public GitHub API read. */
 (function () {
   "use strict";
@@ -149,7 +149,7 @@
     heroImgs[heroIdx].classList.add("is-active");
   }
   function startHero() {
-    if (heroVideoOn || reduced || heroTimer || !heroInView || document.hidden || heroImgs.length < 2) return;
+    if (heroPhone.hidden || heroVideoOn || reduced || heroTimer || !heroInView || document.hidden || heroImgs.length < 2) return;
     heroTimer = window.setInterval(heroNext, 3400);
   }
   function stopHero() { if (heroTimer) { window.clearInterval(heroTimer); heroTimer = null; } }
@@ -199,7 +199,7 @@
     });
   }
   function onHeroVisibility() {
-    if (!heroInView || document.hidden) {
+    if (!heroInView || document.hidden || heroPhone.hidden) {
       stopHero();
       if (heroVideo && !heroVideo.paused) heroVideo.pause();
       return;
@@ -220,6 +220,17 @@
     });
     heroVideo.addEventListener("error", function () { fallbackHeroVideo(); });
   }
+  var tourButtons = $$(".tour-controls button");
+  tourButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      tourButtons.forEach(function (choice) {
+        var selected = choice === button;
+        choice.setAttribute("aria-pressed", String(selected));
+        document.getElementById(choice.getAttribute("aria-controls")).hidden = !selected;
+      });
+      onHeroVisibility();
+    });
+  });
   if (heroImgs.length > 1 || heroVideo) {
     if ("IntersectionObserver" in window && heroSection) {
       new IntersectionObserver(function (entries) {
@@ -441,7 +452,7 @@
     var im = $("img", btn);
     return {
       src: btn.getAttribute("data-lightbox"),
-      caption: btn.getAttribute("data-caption") || "Termux File Manager screenshot",
+      caption: btn.getAttribute("data-caption") || "CodeSkiff screenshot",
       alt: im ? im.getAttribute("alt") || "" : ""
     };
   });
@@ -575,10 +586,21 @@
   function applyReleaseData(data) {
     if (!data) return;
     if (data.version) setAll("[data-version]", String(data.version));
-    if (data.apk_name) setAll("[data-apk-name]", String(data.apk_name));
-    if (data.apk_size) setAll("[data-apk-size]", fmtMB(data.apk_size));
-    if (data.apk_sha256) setAll("[data-apk-sha]", String(data.apk_sha256).replace(/^sha256:/, ""));
-    if (data.apk_url) setHrefAll("[data-download]", String(data.apk_url));
+    // While the first CodeSkiff build is publishing, keep the releases link.
+    // A previous snapshot may still refer to a legacy Termux File Manager APK.
+    if (!/^CodeSkiff-v[\w.-]+-Android-signed\.apk$/.test(data.apk_name)) return;
+    setAll("[data-apk-name]", data.apk_name);
+    if (data.apk_size) {
+      setAll("[data-apk-size]", fmtMB(data.apk_size));
+      $("[data-apk-size]").hidden = false;
+    }
+    var digest = String(data.apk_sha256 || "").replace(/^sha256:/, "");
+    if (/^[a-f0-9]{64}$/i.test(digest)) {
+      setAll("[data-apk-sha]", digest);
+      $("[data-apk-sha]").parentNode.hidden = false;
+    }
+    if (data.apk_url && data.apk_url.startsWith("https://github.com/" + REPO + "/releases/download/") &&
+        data.apk_url.endsWith("/" + data.apk_name)) setHrefAll("[data-download]", data.apk_url);
   }
   function applySnapshot(data) {
     if (!data || typeof data !== "object") throw new Error("bad snapshot");

@@ -2,6 +2,10 @@
 
 ## 2.1.0
 
+- **CodeSkiff** is the new name of Termux File Manager. The Android package, signing identity, existing workspace paths and update channel are unchanged.
+- Pin and split tabs, preview code, inspect symbols and Git diffs, and save project snapshots.
+- Use Mission control for local team activity, queues and context. Run Remote Agent on an SSH host and reconnect to check progress.
+
 - **Built-in Linux terminal**: The Terminal tab and the AI agent can now run commands in a bundled static bash 5.2 with Android system tools, or switch back to Termux from the Terminal tab or Settings > Workspace > Terminals. Built-in commands run in an app-private home folder; file tools, OpenCode, memory, workspace sync and image generation continue to use Termux.
 - **Fixed AI agent path errors**: File tools now normalize `/` and `~/`/`$HOME` shorthand to the absolute Termux home path (`/data/data/com.termux/files/home`), and relative paths resolve against the selected session directory.
 - **Valid shell working directory**: `run_shell` now always receives a non-empty absolute `workdir` (the selected session directory by default) instead of `/` or `~/`, and assistant prompts/tool descriptions instruct the model to use absolute Termux paths.

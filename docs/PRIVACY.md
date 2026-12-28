@@ -1,10 +1,10 @@
-# Privacy Policy — Termux File Manager
+# Privacy Policy — CodeSkiff
 
 **Effective date:** 17 December 2026
-**Applies to:** `dev.itszain.termuxfilemanager` (Termux File Manager), version 2.1.0
+**Applies to:** `dev.itszain.termuxfilemanager` (CodeSkiff), version 2.1.0
 (versionCode 12), and the corresponding open-source repository.
 
-Termux File Manager (TFM) is a local-first Android file manager and developer workspace for Termux.
+CodeSkiff, previously Termux File Manager, is an Android development workspace.
 The developer operates no backend service and does not receive your files, terminal output, prompts,
 API keys, or usage data.
 
@@ -19,7 +19,7 @@ API keys, or usage data.
 
 ## 2. Data processed on your device
 
-TFM accesses files and runs commands through Termux only after you grant the Android Termux command
+CodeSkiff can run Bash in its own private folder. It accesses Termux files and runs Termux commands only after you grant the Android Termux command
 permission and complete setup. The following data is processed and stored locally on the device or
 inside your Termux environment:
 
@@ -40,15 +40,15 @@ local diagnostics work completely offline.
   `localhost`, requests stay on the device's loopback interface. Cleartext HTTP is permitted only for
   those loopback hosts; all remote hosts must use HTTPS.
 - **Optional remote OpenCode server:** if you configure a remote OpenCode server URL (over HTTPS, or
-  plain HTTP only on loopback/an SSH tunnel), TFM sends your prompts, attached files and OpenCode web
+  plain HTTP only on loopback/an SSH tunnel), CodeSkiff sends your prompts, attached files and OpenCode web
   UI traffic directly to that server. The server address and optional password are stored on your
   device (the password encrypted via Android Keystore). The developer does not operate or receive
   traffic from that server.
-- **Optional GitHub update checks:** TFM periodically requests the public GitHub Releases API for
+- **Optional GitHub update checks:** CodeSkiff periodically requests the public GitHub Releases API for
   this repository to compare the latest release version with the installed app. A newer APK is
   downloaded from GitHub Releases only after you start the update; the download is verified against
   its SHA-256 checksum and signing certificate before Android installs it over the app.
-- **Optional cloud AI providers:** when you explicitly send a prompt, TFM transmits the prompt,
+- **Optional cloud AI providers:** when you explicitly send a prompt, CodeSkiff transmits the prompt,
   the necessary conversation history, and any images or tool results you explicitly attach to the
   HTTPS endpoint of the provider you configured. Providers may include Gemini, Anthropic, OpenAI,
   OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI, Together, or ChatGPT OAuth. Each provider
@@ -58,7 +58,7 @@ local diagnostics work completely offline.
   disables embeddings.
 - **Optional MCP and GitHub tools:** MCP sends tool names and arguments to the server you configure.
   GitHub operations use the `gh` account signed in through Termux and send requests to GitHub.
-  Integration access tokens entered in TFM are kept in Android Keystore-backed storage.
+  Integration access tokens entered in CodeSkiff are kept in Android Keystore-backed storage.
 - **Optional web research, skill imports, and OpenCode repository setup:** these contact external
   HTTPS services only when you explicitly start the action and, where applicable, review the exact
   command or URL first.
@@ -79,7 +79,7 @@ sell or share data.
 | `POST_NOTIFICATIONS` | Show foreground-task and screen-capture notifications on Android 13+. |
 | `REQUEST_INSTALL_PACKAGES` | Install a downloaded, checksum- and signature-verified GitHub update over this app when you start an update (Android 8+ "Install unknown apps" permission). |
 
-TFM does not request location, contacts, SMS, call logs, camera, microphone, or broad shared-storage
+CodeSkiff does not request location, contacts, SMS, call logs, camera, microphone, or broad shared-storage
 permissions. Shared storage is accessed through Termux after you run `termux-setup-storage`.
 
 ## 5. Data retention and deletion
@@ -87,7 +87,7 @@ permissions. Shared storage is accessed through Termux after you run `termux-set
 - Local files, settings, history, drafts, and keys remain on your device until you delete them.
 - In **Settings** you can clear chat history, clear terminal history, remove saved API keys, sign out
   of ChatGPT, disable background notifications, and change or remove provider configurations.
-- Uninstalling TFM removes its app-private data. Files you created in Termux or shared storage are
+- Uninstalling CodeSkiff removes its app-private data. Files you created in Termux or shared storage are
   yours and are not removed by uninstalling the app.
 - The developer has no server-side data to retain or delete.
 - Data already sent to a third-party AI provider is governed by that provider's retention and
@@ -106,18 +106,18 @@ permissions. Shared storage is accessed through Termux after you run `termux-set
 - Archive extraction validates member paths to block path traversal (Zip Slip) and malicious symlink
   entries.
 
-No method of storage or transmission is completely secure, but TFM minimizes what leaves the device
+No method of storage or transmission is completely secure, but CodeSkiff minimizes what leaves the device
 and encrypts the sensitive values it stores.
 
 ## 7. Analytics, advertising, and tracking
 
-TFM contains no Google Play Services, Firebase, Crashlytics, advertising SDKs, telemetry, or
+CodeSkiff contains no Google Play Services, Firebase, Crashlytics, advertising SDKs, telemetry, or
 third-party analytics. The release build disables Google's `DependencyInfoBlock` and Git `vcsInfo`
 metadata to keep the APK auditable.
 
 ## 8. Children
 
-TFM is a developer tool intended for technical users and is not directed to children under 13 (or the
+CodeSkiff is a developer tool intended for technical users and is not directed to children under 13 (or the
 minimum age required in your region). The developer does not knowingly collect personal data from
 children. Because the app has no accounts or developer-operated servers, no such data is received.
 

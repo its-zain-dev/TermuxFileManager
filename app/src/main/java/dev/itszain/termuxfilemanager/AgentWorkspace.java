@@ -107,7 +107,7 @@ public final class AgentWorkspace {
                 + "' | base64 -d > \"$HOME/.TFM-setting/instructions.md\" && printf '%s' '"
                 + encode(p.getString("custom_system_prompt", ""))
                 + "' | base64 -d > \"$HOME/.TFM-setting/system-propmet.md\"";
-        runQuietly(context, command, "TFM persist prompt files");
+        runQuietly(context, command, "CodeSkiff persist prompt files");
     }
 
     public static synchronized void persistChatOverride(Context context, String chatId, String provider, String terminalSessionId, Boolean autoExecute) {
