@@ -6,7 +6,7 @@
 
 **[Download signed Android APK releases from GitHub](https://github.com/its-zain-dev/TermuxFileManager/releases)**
 
-Every successful main-branch build publishes a **permanently signed Release APK**, a `.sha256` checksum and release notes with the version number. Debug APKs aren't published as downloadable releases. Without permanent signing secrets the release job fails safely; it never publishes a temporary-signed APK.
+Each successful Android release build on the main branch publishes a **permanently signed Release APK**, a `.sha256` checksum and release notes with the version number. Debug APKs aren't published as downloadable releases. Without permanent signing secrets the release job fails safely; it never publishes a temporary-signed APK.
 
 ### Permanent signing and Android app updates
 
@@ -25,6 +25,20 @@ Every successful main-branch build publishes a **permanently signed Release APK*
 5. Optionally configure an AI provider or supported ChatGPT sign-in from app Settings. The optional local OpenCode agent is installed from the **OpenCode** tab and requires Android 10+ on an arm64 device.
 
 To validate the checksum, place the APK and its `.sha256` file in one directory and run `sha256sum -c <the-apk-name>.sha256` in a terminal.
+
+## Verify the publisher
+
+Android may offer a [Play Protect scan](https://support.google.com/googleplay/answer/2812853) for an APK it has not seen before. Keep that protection on. A scan request is different from a harmful-app warning. If Android reports a threat or the signature does not match, stop the installation.
+
+The GitHub release includes the APK checksum and the SHA-256 fingerprint of the signing certificate. The checksum changes with the file. The certificate identifies the publisher across releases. To check that a new APK uses the same signing identity as a previously trusted GitHub build, run the Android SDK Build Tools command on each and compare the signer certificate digests.
+
+```sh
+apksigner verify --verbose --print-certs CodeSkiff-v3.0.0-Android-signed.apk
+```
+
+An F-Droid build may have a different signer. Never uninstall to work around a signature mismatch.
+
+Documentation and gallery edits alone leave the current APK in place. To publish a new app update, increase its version code in Gradle and keep the source tag and distribution metadata in sync.
 
 ## What is included
 

@@ -28,6 +28,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -74,12 +77,18 @@ private fun SettingsCategoryHome(onSelect: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         item {
-            Text(
-                stringResource(R.string.settings_categories_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(
+                    painterResource(R.drawable.ic_launcher_foreground), null,
+                    Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xff07182d))
+                )
+                Column {
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                    Text("v" + BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         items(categories) { (id, label, icon) ->
             Surface(
@@ -93,9 +102,22 @@ private fun SettingsCategoryHome(onSelect: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(label, style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(when (id) {
+                            "appearance" -> R.string.settings_hint_style
+                            "workspace" -> R.string.settings_hint_workspace
+                            "ai" -> R.string.settings_hint_ai
+                            "updates" -> R.string.settings_hint_updates
+                            else -> R.string.settings_hint_about
+                        }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(if (LocalLayoutDirection.current == LayoutDirection.Rtl) Icons.Outlined.ChevronLeft else Icons.Outlined.ChevronRight,
+                        null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -794,9 +816,23 @@ private fun SettingsCategoryContent(
                     TfmStatusBadge("GPL-3.0", LocalTfmColors.current.success)
                 }
                 Text(stringResource(R.string.about_foss_summary), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                val shareTitle = stringResource(R.string.about_share_app)
+                val shareText = stringResource(R.string.about_share_message)
+                FilledTonalButton(onClick = {
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "CodeSkiff")
+                        putExtra(Intent.EXTRA_TEXT, shareText + "\nhttps://github.com/" + dev.itszain.termuxfilemanager.data.UpdateManager.REPO)
+                    }
+                    context.startActivity(Intent.createChooser(share, shareTitle))
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.Share, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(shareTitle)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { privacyDialog = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.privacy_info)) }
-                    OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/its-zain-dev/TermuxFileManager"))) }, modifier = Modifier.weight(1f)) {
+                    OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + dev.itszain.termuxfilemanager.data.UpdateManager.REPO))) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.source_code))
                     }
                 }

@@ -18,6 +18,31 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class WorkbenchTest {
+    @Test fun projectChangesHandlePlainFoldersAndGitWorkTrees() {
+        val folder = java.nio.file.Files.createTempDirectory("CodeSkiff diff ").toFile()
+        fun command(vararg args: String): String {
+            val process = ProcessBuilder(*args).directory(folder).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().readText()
+            assertEquals(output, 0, process.waitFor())
+            return output
+        }
+        fun diff() = command("sh", "-c", AssistantDiff.projectDiffCommand).trim()
+        try {
+            assertEquals("TFM_OUTSIDE_WORK_TREE", diff())
+            command("git","init","-q")
+            assertEquals("", diff())
+            val file = java.io.File(folder, "project.txt")
+            file.writeText("first\n")
+            command("git","add","project.txt")
+            assertTrue(diff().contains("+first"))
+            command("git","-c","user.name=Fixture","-c","user.email=test@example.invalid","commit","-qm","Initial")
+            file.writeText("second\n")
+            assertTrue(diff().contains("+second"))
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
     @Test fun tabOrderPinsAndSplitsPersist() {
         val initial = DeskLayout(split="assistant",ratio=.4f).open("/work/a.kt").open("terminal").open("terminal")
         val layout = initial.copy(pinned=initial.pinned+"/work/a.kt").move("terminal",-1)

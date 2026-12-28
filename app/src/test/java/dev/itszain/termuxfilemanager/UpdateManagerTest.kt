@@ -109,6 +109,22 @@ class UpdateManagerTest {
         assertNull(UpdateManager.parseRelease(JSONObject().put("tag_name", "v1.1.0")))
     }
 
+    @Test fun acceptsOfficialRenameAndRejectsLookalikesOrMixedChecksumOrigins() {
+        val payload = release()
+        val assets = payload.getJSONArray("assets")
+        val url = "https://github.com/its-zain-dev/CodeSkiff/releases/download/v3.0.0/CodeSkiff.apk"
+        assets.getJSONObject(0).put("browser_download_url", url)
+        assertNull(UpdateManager.parseRelease(payload)!!.checksumUrl)
+        assets.getJSONObject(1).put("browser_download_url", "$url.sha256")
+        val update = UpdateManager.parseRelease(payload)!!
+        assertEquals(url, update.apkUrl)
+        assertEquals("$url.sha256", update.checksumUrl)
+        for (other in listOf(url.replace("CodeSkiff/", "CodeSkiff-copy/"), url.replace("its-zain-dev", "another-account"))) {
+            assets.getJSONObject(0).put("browser_download_url", other)
+            assertNull(UpdateManager.parseRelease(payload))
+        }
+    }
+
     @Test fun rejectsApkDownloadUrlsOutsideThisRepository() {
         val payload = release()
         payload.getJSONArray("assets").getJSONObject(0)

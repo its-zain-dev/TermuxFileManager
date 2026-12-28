@@ -12,7 +12,7 @@ stays connected to this GitHub repository:
   `api.github.com` if the snapshot can't be loaded, and hardcoded values cover
   offline/error cases.
 - **Screenshots and the app icon** are not duplicated here: the deploy step
-  copies `docs/screenshots/*.jpg` and the Fastlane icon/feature graphic into
+  copies `docs/screenshots/v3-*.jpg` and the Fastlane icon/feature graphic into
   `assets/` when assembling the site.
 - Every link (source, releases, issues, docs, Arabic guide) points back to
   this repository.
@@ -24,8 +24,7 @@ stays connected to this GitHub repository:
 - Short page: example task and optional app tour → scroll-driven showcase → feature grid → draggable
   screenshot gallery → install/verify → footer.
 - Motion: masked headline rise, drifting aurora background, floating phone
-  with a looping desktop video built from the real app screenshots (static
-  first frame / image slideshow on mobile and under `prefers-reduced-motion`)
+  with a slideshow of Android emulator captures (still images when reduced motion is enabled)
   and pointer-driven 3D tilt, scroll-velocity marquee strip, scroll-progress
   bar, auto-hiding header with animated nav underline, directional staggered
   reveal-on-scroll, animated counters, gallery cards that rise in sequence,
@@ -50,7 +49,7 @@ website/
     style.css           # responsive styling, animation, reduced-motion rules
     script.js           # data snapshot/API fallback + scroll interactions
     github-data.json    # last known GitHub snapshot (refreshed on deploy)
-    hero-loop.webm/.mp4 # looping hero phone reel from real screenshots
+  ar/                   # Arabic landing page
     favicon.svg
     fonts/inter-latin.woff2
   README.md             # this file
@@ -71,7 +70,7 @@ Pushing changes under `website/`, `docs/screenshots/`, the Fastlane images,
 Pages** workflow, which runs the same `scripts/build-website.sh` on the runner,
 refreshes `_site/assets/github-data.json` from the GitHub API with the
 workflow token, and publishes via `actions/upload-pages-artifact` +
-`actions/deploy-pages`. The workflow also runs every 6 hours, on release
+`actions/deploy-pages`. The workflow also runs after successful main release builds, every 6 hours, on release
 publishes/edits and on new stars (`watch`), so the snapshot stays current
 without any visitor-facing rate limits. (GitHub repo → Settings → Pages →
 Source: **GitHub Actions**.)
@@ -83,6 +82,10 @@ locally with the commands above, and push — the live site updates itself.
 Refresh screenshots by replacing files in `docs/screenshots/` and updating
 the matching `src`/`data-lightbox` paths in `index.html`.
 
+## Press kit
+
+The site build uses Python 3 to package the [English and Arabic copy](../docs/PRESS.md), license, artwork and emulator gallery into `CodeSkiff-press-kit.zip`. Both language pages link to this download.
+
 ## CodeSkiff artwork
 
 The launcher mark lives in `assets/favicon.svg`. Its sail doubles as a terminal prompt.
@@ -93,4 +96,4 @@ The [store banner source](../docs/assets/feature-graphic.html) uses the same
 mark and local Inter font. Capture the page at 1024 × 500 CSS pixels, scale 1,
 after fonts load. Append `?ar` for the Arabic edition with Noto Sans Arabic
 installed. The login example illustrates a workflow and uses fictional data.
-The gallery and app tour use earlier screenshots.
+See [the capture guide](../docs/SCREENSHOTS.md) to refresh the gallery and app tour.

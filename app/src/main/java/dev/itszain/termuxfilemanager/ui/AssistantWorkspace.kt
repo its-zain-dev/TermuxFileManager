@@ -1,6 +1,8 @@
 package dev.itszain.termuxfilemanager.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -30,12 +32,21 @@ internal fun AssistantWorkspaceBar(section: Int, select: (Int) -> Unit, chats: (
             val icons = listOf(Icons.Outlined.ChatBubbleOutline, Icons.Outlined.Groups, Icons.Outlined.Difference)
             labels.forEachIndexed { index, label ->
                 val title = stringResource(label)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconToggleButton(checked = section == index, onCheckedChange = { select(index) }, modifier = Modifier.size(32.dp)) {
-                        Icon(icons[index], title, modifier = Modifier.size(19.dp), tint = if (section == index)
-                            MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                val selected = section == index
+                Surface(
+                    modifier = Modifier.weight(1f).padding(horizontal = 3.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                ) {
+                    Column(
+                        Modifier.height(50.dp).selectable(selected, role = Role.Tab) { select(index) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(icons[index], null, modifier = Modifier.size(20.dp))
+                        Text(title, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
             }
             IconButton(onClick = chats) { Icon(Icons.Outlined.History, stringResource(R.string.assistant_conversations)) }
@@ -203,16 +214,18 @@ internal fun AssistantChangesPanel(model: WorkspaceModel, workdir: String, messa
     var error by remember { mutableStateOf("") }
     var workspace by remember(workdir) { mutableStateOf<WorkspaceChanges?>(null) }
     val restored = stringResource(R.string.revision_done)
+    val gitFailure = stringResource(R.string.assistant_git_diff_failed)
     LaunchedEffect(workdir, refresh, selection) {
         if (selection != 0) { if (error != restored) error = ""; return@LaunchedEffect }
         loading = true
         error = ""
+        workspace = null
         try {
             workspace = model.workspaceChanges(workdir)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            error = failure.message.orEmpty()
+            error = failure.message?.takeUnless { it.isBlank() || it == "git_diff_failed" } ?: gitFailure
         } finally {
             loading = false
         }
@@ -222,7 +235,7 @@ internal fun AssistantChangesPanel(model: WorkspaceModel, workdir: String, messa
             if (row.role != "tool_output") return@mapNotNull null
             val data = runCatching { JSONObject(row.text) }.getOrNull() ?: return@mapNotNull null
             data.optString("diff").takeIf(String::isNotBlank)?.let {
-                WorkspaceDiff(data.optString("path"), it, row.metadata.takeIf { m -> JSONObject(m).has("revision") }.orEmpty())
+                WorkspaceDiff(data.optString("path"), it, row.metadata.takeIf { m -> runCatching { JSONObject(m).has("revision") }.getOrDefault(false) }.orEmpty())
             }
         }
     }
@@ -258,7 +271,23 @@ internal fun AssistantChangesPanel(model: WorkspaceModel, workdir: String, messa
         if (loading && selection == 0) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (error == restored) Text(error) else if (error.isNotBlank()) ErrorNotice(error)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (diffs.isEmpty() && (!loading || selection == 1) && (error.isBlank() || selection == 1)) {
+            if (selection == 0 && workspace?.outsideWorkTree == true) {
+                item {
+                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Outlined.FolderOpen, null, tint = MaterialTheme.colorScheme.primary)
+                            Text(stringResource(R.string.changes_folder_title), style = MaterialTheme.typography.titleMedium)
+                            Text(AgentPaths.sessionWorkdir(workdir), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.changes_folder_hint))
+                            FilledTonalButton(onClick = { selection = 1 }) {
+                                Text(stringResource(R.string.changes_view_chat, toolDiffs.size))
+                            }
+                        }
+                    }
+                }
+            } else if (diffs.isEmpty() && (selection == 1 || workspace?.untracked.isNullOrEmpty()) &&
+                (!loading || selection == 1) && (error.isBlank() || selection == 1)) {
                 item { Text(stringResource(R.string.assistant_no_diff), Modifier.padding(vertical = 10.dp)) }
             }
             diffs.forEachIndexed { index, change ->

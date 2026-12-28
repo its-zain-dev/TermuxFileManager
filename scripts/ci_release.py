@@ -13,6 +13,8 @@ import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_URL = 'https://github.com/its-zain-dev/TermuxFileManager'
+if os.environ.get('GITHUB_REPOSITORY') == 'its-zain-dev/CodeSkiff':
+    REPO_URL = 'https://github.com/its-zain-dev/CodeSkiff'
 
 
 def app_version(build_file: Path) -> str:
@@ -41,14 +43,19 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
         raise ValueError('Publishing temporary-signed releases is forbidden')
     banner = ('**Signed with the configured persistent release key.** '
               'Android can update earlier APKs only when they use the same signing identity.')
+    cert = os.environ.get('CODESKIFF_CERT_SHA256', '')
+    if cert:
+        if not re.fullmatch('[a-fA-F0-9]{64}', cert):
+            raise ValueError('Invalid signing certificate digest')
+        banner += f'\n\nSigning certificate SHA-256 `{cert}`'
     return f'''# CodeSkiff v{version} — Android APK download
 
 **CodeSkiff** is an open-source Android coding workspace, previously called Termux File Manager. Edit code, run tests and coordinate AI agents on your phone or SSH server.
 
-**Download:** Expand **Assets** below and select `{apk_name}`. This is a **signed Release APK**, not a Debug build. Verify the APK using the matching `.sha256` file.
+Expand **Assets** below and download the signed APK `{apk_name}`. Verify it using the matching `.sha256` file.
 
 - **Version:** {version} · **VersionCode:** {version_code} · **Build:** #{run}
-- **Android compatibility:** Android 6.0+ (API 23+); a current Termux installation requires Android 7.0+ for its backend
+- CodeSkiff supports Android 6.0+ (API 23+). Current Termux releases require Android 7.0+.
 - **Installation:** Download the APK, allow installation from your chosen browser/file manager if Android asks, and open CodeSkiff
 - **Package:** `dev.itszain.termuxfilemanager`
 - **SHA-256:** `{sha}`
@@ -56,6 +63,8 @@ def make_notes(version: str, version_code: str, changes: str, mode: str, apk_nam
 ## Signing and Android updates
 
 {banner}
+
+Keep Play Protect enabled. Android may offer to scan a new APK from outside Google Play. Check the [installation guide]({REPO_URL}/blob/main/docs/RELEASES.md) before installing.
 
 ## What's new in v{version}
 
@@ -125,6 +134,7 @@ def main() -> None:
         with open(github_summary, 'a', encoding='utf-8') as f:
             f.write(f'### Android Release v{output["version"]}\n\nSigning: **{args.signing_mode}**. APK and checksum prepared.\n')
     print(f'Prepared {output["apk"]}, SHA-256, and release notes ({args.signing_mode} signing).')
+    print(Path(output["checksum"]).read_text().strip())
 
 
 if __name__ == '__main__':

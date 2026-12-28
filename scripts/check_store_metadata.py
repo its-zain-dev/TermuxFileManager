@@ -179,8 +179,14 @@ def main() -> int:
             check("frozen artifact manifest is valid JSON", False, str(error))
         else:
             check("manifest package matches app", manifest.get("package") == application_id, str(manifest.get("package")))
-            check("manifest versionName matches app", manifest.get("versionName") == version_name, str(manifest.get("versionName")))
-            check("manifest versionCode matches app", manifest.get("versionCode") == version_code, str(manifest.get("versionCode")))
+            # The store record is an immutable snapshot of the APK actually submitted.
+            # Verify its own release separately from the current Android/F-Droid build.
+            frozen_name = manifest.get("versionName")
+            frozen_code = manifest.get("versionCode")
+            check("archived version matches its tag", manifest.get("source_tag") == f"v{frozen_name}" and
+                  manifest.get("tag", "").startswith(f"v{frozen_name}-build."))
+            check("archived versionCode is valid", type(frozen_code) is int and 0 < frozen_code <= version_code)
+            check("same code implies same version", frozen_code != version_code or frozen_name == version_name)
             sha = manifest.get("sha256", "")
             check("manifest SHA-256 is 64 hex characters", bool(re.fullmatch(r"[0-9a-f]{64}", sha)))
             check("manifest size is positive", isinstance(manifest.get("size_bytes"), int) and manifest["size_bytes"] > 0)
@@ -192,6 +198,8 @@ def main() -> int:
     check("store submission document exists", submission_doc.is_file())
     if submission_doc.is_file() and manifest:
         document = submission_doc.read_text(encoding="utf-8")
+        check("archive identifies the exact version and code",
+              f"{manifest.get('versionName')} (versionCode {manifest.get('versionCode')})" in document)
         check("submission document references frozen SHA-256", manifest.get("sha256", "") in document)
         check("submission document references frozen tag", manifest.get("tag", "") in document)
     check("store submission template exists", (ROOT / "docs" / "STORE_SUBMISSION_TEMPLATE.md").is_file())
@@ -206,8 +214,8 @@ def main() -> int:
         check("F-Droid recipe versionCode matches app", bool(recipe_code) and int(recipe_code.group(1)) == version_code, recipe_code.group(1) if recipe_code else "missing")
         check("F-Droid recipe versionName matches app", bool(recipe_name) and recipe_name.group(1) == version_name, recipe_name.group(1) if recipe_name else "missing")
         check("F-Droid recipe has a commit/tag", bool(commit))
-        if commit and manifest.get("source_tag"):
-            check("F-Droid recipe commit matches source tag", commit.group(1) == manifest["source_tag"], commit.group(1))
+        if commit:
+            check("F-Droid recipe commit matches current source tag", commit.group(1) == f"v{version_name}", commit.group(1))
         check("F-Droid recipe declares a license", "License:" in recipe)
         check("F-Droid recipe declares source code", "SourceCode:" in recipe)
 

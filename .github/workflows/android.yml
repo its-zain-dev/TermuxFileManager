@@ -3,6 +3,11 @@ name: Android Release Build
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'website/**'
+      - 'fastlane/**'
+      - '**.md'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -108,7 +113,10 @@ jobs:
           python3 scripts/check_fdroid.py --apk "$APK"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/codeskiff-signing.txt"
+          fingerprint="$(awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' "$RUNNER_TEMP/codeskiff-signing.txt")"
+          [[ "$fingerprint" =~ ^[0-9a-fA-F]{64}$ ]]
+          echo "CODESKIFF_CERT_SHA256=$fingerprint" >> "$GITHUB_ENV"
 
       - name: Prepare searchable release notes and checksums
         id: assets
@@ -121,6 +129,15 @@ jobs:
             --out "$RUNNER_TEMP/tfm-release-assets" \
             --run-number "$GITHUB_RUN_NUMBER" \
             --commit "$GITHUB_SHA"
+
+      - name: Preserve the first verified source tag for F-Droid
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          tag="v${{ steps.assets.outputs.version }}"
+          if [[ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
+            git push origin "$GITHUB_SHA:refs/tags/$tag"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3

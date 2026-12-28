@@ -56,7 +56,7 @@ def main():
         assets = rel.get("assets") or []
         apks = [a for a in assets if str(a.get("name", "")).lower().endswith(".apk")]
         apk = apks[0] if apks else None
-        data["downloads"] = sum(int(a.get("download_count") or 0) for a in assets)
+        data["downloads"] = sum(int(a.get("download_count") or 0) for a in apks)
         match = re.search(r"(\d+\.\d+\.\d+)", str(rel.get("tag_name") or ""))
         if match:
             data["version"] = "v" + match.group(1)

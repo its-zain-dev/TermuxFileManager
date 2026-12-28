@@ -119,7 +119,11 @@ internal fun DeskStrip(glass: Boolean, layout: DeskLayout, current: String, chan
 @Composable
 internal fun DeskPanes(layout: DeskLayout, change: (DeskLayout) -> Unit, primary: @Composable () -> Unit, secondary: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val horizontal = maxWidth >= 680.dp || maxWidth > maxHeight
+        // IME insets change maxHeight. Replacing the Row/Column would dispose the
+        // editor and chat fields, dropping focus while the keyboard is opening.
+        val horizontal = maxWidth >= 680.dp ||
+            androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val split = layout.split.isNotBlank()
         val ratio by rememberUpdatedState(layout.ratio)
         val total = if (horizontal) constraints.maxWidth else constraints.maxHeight

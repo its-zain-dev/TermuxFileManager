@@ -1,0 +1,1 @@
+CodeSkiff 3.0 brings agent teams, SSH workspaces, project snapshots and split tabs to Android. Tablet keyboards keep focus when panes resize. Changes now explains ordinary folders and offers conversation edits without Git. One launcher icon serves installation and the home screen.

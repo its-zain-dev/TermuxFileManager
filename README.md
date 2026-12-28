@@ -13,6 +13,8 @@
   &nbsp; | &nbsp;
   <a href="https://its-zain-dev.github.io/TermuxFileManager/"><strong>Website</strong></a>
   &nbsp; | &nbsp;
+  <a href="https://its-zain-dev.github.io/TermuxFileManager/ar/">الموقع بالعربية</a>
+  &nbsp; | &nbsp;
   <a href="#install-on-android">Installation</a>
   &nbsp; | &nbsp;
   <a href="#screenshots">Screenshots</a>
@@ -39,7 +41,9 @@
 
 **CodeSkiff** is an open-source development workspace for Android. Edit code next to a terminal or live preview, run tests and review changes from your phone. Use it on your own, connect an AI model or direct a team of agents on your server.
 
-> Previously **Termux File Manager**. The Android package, signing identity, settings folders and GitHub repository stay the same. Install the signed APK over your existing GitHub installation. Keep the app installed to preserve your data.
+> Previously **Termux File Manager**. The Android package, signing identity and settings folders stay the same. Install the signed APK over your existing GitHub installation. Keep the app installed to preserve your data.
+
+<p dir="rtl" lang="ar">اكتب الكود وشغّل الاختبارات وراجع تغييرات فريقك على أندرويد. تقدر تشتغل على جهازك أو تربطه بخادمك عبر SSH. <a href="https://its-zain-dev.github.io/TermuxFileManager/ar/">تعرّف على CodeSkiff بالعربية</a>.</p>
 
 ## Try a task
 
@@ -58,67 +62,40 @@ The [built-in Bash terminal](docs/BUILTIN_TERMINAL.md) works in app-private stor
 
 ## Screenshots
 
-These **are real in-app captures from Termux File Manager v1.0.0**, taken on 11 December 2026. They show the code editor, file browser with disk-usage analysis, terminal, tools hub and the AI assistant with its review-before-run approval flow. An OpenCode capture can be added following [the screenshot guide](docs/SCREENSHOTS.md).
+CodeSkiff 3 on Android. Tap a screen for the full image. The assistant example uses fictional data on a clean emulator.
 
 <table>
   <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/editor-python-2026-12-11.jpg" alt="Termux File Manager v1.0.0 code editor showing Python syntax highlighting and the symbol toolbar" width="320" />
-      <br />
-      <strong>Code editor</strong><br />
-      <sub>Syntax highlighting, run, search and formatting tools</sub>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/screenshots/v3-assistant.jpg"><img src="docs/screenshots/v3-assistant.jpg" alt="CodeSkiff assistant showing a sample Kotlin fix for a guest login" width="268" /></a><br />
+      <strong>Assistant</strong>
     </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/files-disk-usage-2026-12-11.jpg" alt="Termux File Manager v1.0.0 file browser with the disk-usage analyzer open" width="320" />
-      <br />
-      <strong>Files and disk usage</strong><br />
-      <sub>Browse Termux storage and see what takes space</sub>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/screenshots/v3-studio.jpg"><img src="docs/screenshots/v3-studio.jpg" alt="Project tools for searching code, snapshots and Git" width="268" /></a><br />
+      <strong>Project studio</strong>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/screenshots/v3-mission.jpg"><img src="docs/screenshots/v3-mission.jpg" alt="Activity and tasks in Mission control" width="268" /></a><br />
+      <strong>Mission control</strong>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center" valign="top" colspan="2">
-      <img src="docs/screenshots/terminal-sessions-2026-12-11.jpg" alt="Termux File Manager v1.0.0 terminal with command snippets, an error card and a completed Python run" width="320" />
-      <br />
-      <strong>Terminal</strong><br />
-      <sub>Snippets, command history and review-before-run actions</sub>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/screenshots/v3-terminal.jpg"><img src="docs/screenshots/v3-terminal.jpg" alt="Android terminal with controls for commands and sessions" width="268" /></a><br />
+      <strong>Terminal</strong>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/screenshots/v3-tools.jpg"><img src="docs/screenshots/v3-tools.jpg" alt="Tools available in the workspace" width="268" /></a><br />
+      <strong>Tools</strong>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="docs/screenshots/v3-palette.jpg"><img src="docs/screenshots/v3-palette.jpg" alt="Command palette for opening files and splitting panes" width="268" /></a><br />
+      <strong>Command palette</strong>
     </td>
   </tr>
 </table>
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/tools-hub-2026-12-11.jpg" alt="Termux File Manager v1.0.0 Tools hub with workspace toolkit, search and assistant tool toggles" width="320" />
-      <br />
-      <strong>Tools hub</strong><br />
-      <sub>Workspace toolkit with 16 guarded assistant tools</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/assistant-agent-2026-12-11.jpg" alt="Termux File Manager v1.0.0 AI assistant inspecting the Termux environment with tool results" width="320" />
-      <br />
-      <strong>AI agent in Termux</strong><br />
-      <sub>Tool calls, results and an environment summary</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/assistant-chat-2026-12-11.jpg" alt="Termux File Manager v1.0.0 AI assistant conversation with Google Gemini and a Termux session" width="320" />
-      <br />
-      <strong>Assistant conversation</strong><br />
-      <sub>Google Gemini provider with a live Termux session</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/assistant-approval-2026-12-11.jpg" alt="Termux File Manager v1.0.0 review-before-run card for a termux-battery-status command" width="320" />
-      <br />
-      <strong>Review before run</strong><br />
-      <sub>Every Termux command waits for explicit approval</sub>
-    </td>
-  </tr>
-</table>
-
-The illustrations elsewhere on this page are diagrams, not screenshots.
-
----
+[Appearance settings](docs/screenshots/v3-appearance.jpg) · [How we capture these screens](docs/SCREENSHOTS.md)
 
 ## <img src="docs/assets/icon-download.svg" alt="" width="26" /> Download CodeSkiff
 
@@ -147,7 +124,7 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 <img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
 1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
-2. Download the file named like `CodeSkiff-v2.1.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
+2. Download the file named like `CodeSkiff-v3.0.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
 3. Open the downloaded APK with Android's package installer. If Android blocks installation, allow **Install unknown apps** for the browser or file manager you are using. Revoke this permission afterward if desired.
 4. Open CodeSkiff. If Termux is not installed, install it separately from an official source via [termux.dev](https://termux.dev/) and open Termux once.
 5. In CodeSkiff, choose **Connect to Termux** and grant the Android permission to **Run commands in Termux environment**. Copy and run the setup command shown by CodeSkiff inside Termux; it configures external app access and required tools.
@@ -161,14 +138,14 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 In a terminal with `sha256sum`, keep the APK and its matching checksum file in the same folder and run:
 
 ```sh
-sha256sum -c CodeSkiff-v2.1.0-Android-signed.apk.sha256
+sha256sum -c CodeSkiff-v3.0.0-Android-signed.apk.sha256
 ```
 
-Replace `v2.1.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
+Replace `v3.0.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
 
 ### Updating an existing installation
 
-If your installed version already reads 2.1.0 (12), install the latest signed APK manually. The in-app checker looks for a higher version name or code.
+Upgrading from version 2.1? Open **Settings → App update** to get CodeSkiff 3.0.0. Keep Play Protect on. See the [installation and verification guide](docs/RELEASES.md) for signing checks.
 
 **In-app updates:** Open **Settings → App update** and tap **Check now** (CodeSkiff also checks GitHub Releases automatically at most once every 12 hours when it starts). When a newer signed release is available, review its notes and choose **Download & install**. The APK is downloaded with progress, verified against the release SHA-256 and the installed app's signing certificate, then handed to Android's package installer so it installs over the previous version while keeping your files, chats, providers and settings. If Android asks, allow **Install unknown apps** for CodeSkiff and return to the update prompt. You can skip a specific version or open the GitHub release instead.
 
@@ -266,6 +243,12 @@ For test devices or emulators:
 ```
 
 The project uses the Gradle 8.9 wrapper, Room, DataStore, OkHttp, and a Termux JSON file bridge. The codebase is organized into `core`, `data`, `features`, `ui` and `assets/file_bridge.py`. Android test artifacts are for validation; downloadable releases contain **Release APKs only**.
+
+## Share CodeSkiff
+
+Use **Settings → About → Share CodeSkiff** to send a link to the project. The Android share sheet contains a short description and the public project URL. It leaves your files, account details and conversations on your device.
+
+For an article or demo, [download the press kit](https://its-zain-dev.github.io/TermuxFileManager/CodeSkiff-press-kit.zip) or read the [English and Arabic announcements](docs/PRESS.md). Use the [Android screenshots](docs/SCREENSHOTS.md), [English artwork](fastlane/metadata/android/en-US/images/featureGraphic.png) or [Arabic artwork](fastlane/metadata/android/ar/images/featureGraphic.png). Link to [the latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) so readers can check its signature and checksum.
 
 ## Documentation and project links
 

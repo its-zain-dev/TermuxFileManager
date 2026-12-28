@@ -525,7 +525,13 @@
     <string name="patch_ambiguous">تطابق النص المستهدف في عدة مواضع؛ قدّم سياقًا أوضح.</string>
     <string name="invalid_encrypted_key">صيغة المفتاح المشفّر غير صالحة؛ أعد حفظ المفتاح من الإعدادات.</string>
     <string name="web_search_no_results">لم يُرجع البحث نتائج قابلة للقراءة. جرّب صياغة أقصر أو مختلفة.</string>
-    <string name="settings_categories_subtitle">اختَر قسم الإعدادات. كل قسم يجمع الخيارات المرتبطة ببعضها.</string>
+    <string name="settings_hint_style">اللغة والألوان والخطوط وحجم العرض</string>
+    <string name="settings_hint_workspace">المحرر والملفات والطرفية</string>
+    <string name="settings_hint_ai">النماذج والمزوّدون والوكلاء وحدود الاستخدام</string>
+    <string name="settings_hint_updates">تحقق من الإصدارات الموقّعة على GitHub</string>
+    <string name="settings_hint_about">الخصوصية والكود المصدري والمشاركة</string>
+    <string name="about_share_app">مشاركة CodeSkiff</string>
+    <string name="about_share_message">CodeSkiff مساحة برمجة مفتوحة المصدر لأندرويد. اكتب الكود وشغّل الاختبارات وراجع التعديلات مع فريق من المساعدين.</string>
     <string name="back">رجوع</string>
     <string name="api_settings">واجهة API</string>
     <string name="retry_settings">إعادة المحاولة والنموذج الاحتياطي</string>
@@ -742,4 +748,7 @@
     <string name="semantic_error">مزوّد التضمين غير متاح. تحقّق من العنوان والنموذج.</string>
     <string name="side_diff">مقارنة جنباً إلى جنب</string>
     <string name="outline_search">طيّ المقاطع أو البحث عن مواضع النص</string>
+    <string name="changes_folder_title">مجلد عادي خارج Git</string>
+    <string name="changes_folder_hint">يمكنك مراجعة تعديلات المساعد هنا دون Git. لمقارنة المشروع اختر جلسة داخل مستودع Git من إعدادات المحادثة.</string>
+    <string name="changes_view_chat">تعديلات المحادثة (%1$d)</string>
 </resources>

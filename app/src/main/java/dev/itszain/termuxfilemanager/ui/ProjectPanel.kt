@@ -36,6 +36,8 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
     var error by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf<JSONObject?>(null) }
     var output by remember(section,path) { mutableStateOf("") }
+    var gitNotice by remember(section,path) { mutableIntStateOf(0) }
+    val gitFailure = stringResource(R.string.assistant_git_diff_failed)
     val labels = stringResource(R.string.studio_actions).split("|")
     val rows = result.optJSONArray("rows")?.let { arr -> List(arr.length()) { arr.getJSONObject(it) } }.orEmpty()
     fun run(block: suspend () -> Unit) {
@@ -61,10 +63,22 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
         result = obj
         if (op in setOf("history","snapshot")) snapshot = ""
     }
-    fun inspect(command: String) = run {
-        val response = graph.termux.execute(CommandSpec(command,path,"Studio","studio"))
+    fun inspect(command: String, git: Boolean = false) = run {
+        gitNotice = 0
+        output = ""
+        val script = if (git && command != AssistantDiff.projectDiffCommand) {
+            AssistantDiff.requireGitTree + "\n" + command
+        } else command
+        val response = graph.termux.execute(CommandSpec(script,path,"Studio","studio"))
         graph.termux.deleteCommand(response.id)
-        output = response.output.take(48000)
+        when {
+            !git -> output = response.output.take(48000)
+            response.exitCode != 0 -> error = response.stderr.lineSequence()
+                .firstOrNull { it.isNotBlank() }?.take(320) ?: gitFailure
+            response.stdout.trim() == AssistantDiff.OUTSIDE_TREE -> gitNotice = R.string.changes_folder_title
+            response.stdout.isBlank() && command == AssistantDiff.projectDiffCommand -> gitNotice = R.string.assistant_no_diff
+            else -> output = response.stdout.take(48000)
+        }
     }
     var launch by remember { mutableStateOf("") }
     val prefs = AiSecureStore.settings(graph.context)
@@ -149,12 +163,17 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
             2 -> {
                 item {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        TextButton({ inspect("git --no-pager log --graph --all --decorate --oneline -60") }) { Text(labels[5]) }
-                        TextButton({ inspect("git status --short --branch") }) { Text(labels[6]) }
-                        TextButton({ inspect("git --no-pager diff --no-ext-diff --no-textconv HEAD --") }) { Text("Diff") }
+                        TextButton({ inspect("git --no-pager log --graph --all --decorate --oneline -60", git = true) }) { Text(labels[5]) }
+                        TextButton({ inspect("git status --short --branch", git = true) }) { Text(labels[6]) }
+                        TextButton({ inspect(AssistantDiff.projectDiffCommand, git = true) }) { Text("Diff") }
                         TextButton({ launch = "git add -p" }) { Text("Stage ±") }
                         TextButton({ launch = "git mergetool" }) { Text(labels[7]) }
                         TextButton({ launch = "gh pr create" }) { Text("Pull request") }
+                    }
+                    if (gitNotice != 0) {
+                        ListItem(headlineContent = { Text(stringResource(gitNotice)) },
+                            supportingContent = { Text(path) },
+                            leadingContent = { Icon(Icons.Outlined.FolderOpen, null) })
                     }
                     if (output.startsWith("diff --git")) {
                         FilterChip(compare, { compare = !compare }, { Text(stringResource(R.string.side_diff)) })

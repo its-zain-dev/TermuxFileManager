@@ -1,31 +1,33 @@
-# Application screenshot guide
+# CodeSkiff 3 Android screenshots
 
-Seven current v1.0.0 captures (11 December 2026) are stored in both places:
+The README, website and English store listing share seven Android captures. They come from a clean API 33 emulator at 1080 × 2160. The conversation is a local fixture, with no user accounts or model requests.
 
-- `docs/screenshots/` — README gallery and documentation.
-- `fastlane/metadata/android/en-US/images/phoneScreenshots/` — store/F-Droid metadata (`1.jpg`–`7.jpg`).
+| Store file | Screen | Source |
+| --- | --- | --- |
+| 1.jpg | Assistant | [v3-assistant.jpg](screenshots/v3-assistant.jpg) |
+| 2.jpg | Terminal | [v3-terminal.jpg](screenshots/v3-terminal.jpg) |
+| 3.jpg | Tools | [v3-tools.jpg](screenshots/v3-tools.jpg) |
+| 4.jpg | Command palette | [v3-palette.jpg](screenshots/v3-palette.jpg) |
+| 5.jpg | Project studio | [v3-studio.jpg](screenshots/v3-studio.jpg) |
+| 6.jpg | Mission control | [v3-mission.jpg](screenshots/v3-mission.jpg) |
+| 7.jpg | Appearance | [v3-appearance.jpg](screenshots/v3-appearance.jpg) |
 
-| Store file | Docs file | Screen |
-|---|---|---|
-| `1.jpg` | `editor-python-2026-12-11.jpg` | Code editor with Python syntax highlighting |
-| `2.jpg` | `files-disk-usage-2026-12-11.jpg` | File browser with the disk-usage analyzer |
-| `3.jpg` | `terminal-sessions-2026-12-11.jpg` | Terminal with snippets, an error card and a completed run |
-| `4.jpg` | `tools-hub-2026-12-11.jpg` | Tools hub with the workspace toolkit |
-| `5.jpg` | `assistant-agent-2026-12-11.jpg` | AI assistant inspecting Termux with tool results |
-| `6.jpg` | `assistant-chat-2026-12-11.jpg` | Assistant conversation with Google Gemini |
-| `7.jpg` | `assistant-approval-2026-12-11.jpg` | Review-before-run Termux command approval |
+## Refresh the gallery
 
-Two older captures (`agent-workspace-legacy.jpg`, `agent-tool-review-legacy.jpg`) remain for historical reference only and are no longer linked from the README.
+1. Run **Actions → Android gallery → Run workflow** on a reviewed branch. The job builds the debug and instrumented test APKs, checks tablet input focus and navigates the app with Compose. It uploads only the seven JPEG files.
+2. Download the `android-gallery` artifact. Inspect every screen for unexpected dialogs, blank panels, clipped text or private information. Use the example data in `StoreScreenshots.kt` on a disposable emulator.
+3. Unpack into `gallery/` at the repository root. Each file uses the name in the table without the `v3-` prefix.
+4. Run the following commands from the repository root and include the resulting images in a pull request.
 
-## Adding more screenshots
+```bash
+n=0
+for name in assistant terminal tools palette studio mission appearance; do
+    n=$((n+1))
+    cp "gallery/$name.jpg" "docs/screenshots/v3-$name.jpg"
+    cp "gallery/$name.jpg" "fastlane/metadata/android/en-US/images/phoneScreenshots/$n.jpg"
+done
+python3 scripts/check_store_metadata.py
+bash scripts/build-website.sh _site
+```
 
-The only major screen still missing is the OpenCode tab with a safe demo session (no tokens, account
-names or private chats).
-
-Capture at 1080×1920 or similar, keep the phone aspect ratio, remove tokens, API keys, account names, personal chats, notifications and private paths, then:
-
-- Add the image to `docs/screenshots/` with a descriptive name.
-- Add it to `fastlane/metadata/android/en-US/images/phoneScreenshots/` as `8.jpg`.
-- Update the README screenshot table and this file.
-
-Do not use illustration SVGs as replacements for in-app screenshots without clearly labeling them as diagrams.
+The public site uses the same captures on desktop and mobile. Check both the English page and `ar/` before release.

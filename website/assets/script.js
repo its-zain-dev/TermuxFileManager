@@ -134,91 +134,24 @@
     }
   }
 
-  /* ---------- hero phone: desktop video loop + image slideshow fallback ---------- */
-  var heroImgs = $$("#hero-phone img");
+  /* App tour */
   var heroPhone = $("#hero-phone");
-  var heroVideo = $("#hero-video");
-  var heroSection = $(".hero");
-  var heroIdx = 0, heroTimer = null, heroInView = false, heroVideoOn = false, heroVideoReady = false;
-  var heroSourcesTotal = 0, heroSourcesFailed = 0;
-
+  var heroImgs = $$("#hero-phone img");
+  var heroIdx = 0, heroTimer = null, heroInView = false;
   function heroNext() {
-    if (!heroImgs.length) return;
     heroImgs[heroIdx].classList.remove("is-active");
+    heroImgs[heroIdx].setAttribute("aria-hidden", "true");
     heroIdx = (heroIdx + 1) % heroImgs.length;
     heroImgs[heroIdx].classList.add("is-active");
-  }
-  function startHero() {
-    if (heroPhone.hidden || heroVideoOn || reduced || heroTimer || !heroInView || document.hidden || heroImgs.length < 2) return;
-    heroTimer = window.setInterval(heroNext, 3400);
-  }
-  function stopHero() { if (heroTimer) { window.clearInterval(heroTimer); heroTimer = null; } }
-  function videoEligible() {
-    return !!heroVideo && !reduced && window.innerWidth > 980 &&
-      (!window.matchMedia || window.matchMedia("(prefers-reduced-motion: no-preference)").matches);
-  }
-  function fallbackHeroVideo() {
-    heroVideoOn = false; heroVideoReady = false;
-    heroSourcesTotal = 0; heroSourcesFailed = 0;
-    if (heroPhone) heroPhone.classList.remove("video-on");
-    if (heroVideo && heroVideo.parentNode) heroVideo.parentNode.removeChild(heroVideo);
-    heroVideo = null;
-    startHero();
-  }
-  function addHeroSource(src, type) {
-    var source = document.createElement("source");
-    source.src = src; source.type = type;
-    heroSourcesTotal += 1;
-    source.addEventListener("error", function () {
-      if (!heroVideo) return;
-      heroSourcesFailed += 1;
-      if (heroSourcesFailed >= heroSourcesTotal) fallbackHeroVideo();
-    });
-    heroVideo.appendChild(source);
-  }
-  function playHeroVideo() {
-    if (!videoEligible() || heroVideoOn || !heroInView || document.hidden) return;
-    if (heroVideoReady) {
-      if (heroVideo.paused) {
-        var again = heroVideo.play();
-        if (again && again.catch) again.catch(function () {});
-      }
-      return;
-    }
-    heroVideoReady = true;
-    heroSourcesTotal = 0; heroSourcesFailed = 0;
-    heroVideo.muted = true;
-    if (heroVideo.canPlayType('video/webm; codecs="vp9"')) addHeroSource("assets/hero-loop.webm", "video/webm");
-    addHeroSource("assets/hero-loop.mp4", "video/mp4");
-    heroVideo.hidden = false;
-    heroVideo.load();
-    var p = heroVideo.play();
-    if (p && p.catch) p.catch(function (err) {
-      if (err && err.name === "AbortError") return;
-      fallbackHeroVideo();
-    });
+    heroImgs[heroIdx].setAttribute("aria-hidden", "false");
   }
   function onHeroVisibility() {
-    if (!heroInView || document.hidden || heroPhone.hidden) {
-      stopHero();
-      if (heroVideo && !heroVideo.paused) heroVideo.pause();
-      return;
+    var play = heroPhone && !heroPhone.hidden && heroInView && !document.hidden && !reduced && heroImgs.length > 1;
+    if (play && !heroTimer) heroTimer = window.setInterval(heroNext, 4200);
+    if (!play && heroTimer) {
+      window.clearInterval(heroTimer);
+      heroTimer = null;
     }
-    if (videoEligible()) playHeroVideo();
-    if (!heroVideoOn) startHero();
-    else if (heroVideo && heroVideo.paused) {
-      var back = heroVideo.play();
-      if (back && back.catch) back.catch(function () {});
-    }
-  }
-  if (heroVideo) {
-    heroVideo.addEventListener("playing", function () {
-      if (!heroVideo) return;
-      heroVideoOn = true;
-      stopHero();
-      if (heroPhone) heroPhone.classList.add("video-on");
-    });
-    heroVideo.addEventListener("error", function () { fallbackHeroVideo(); });
   }
   var tourButtons = $$(".tour-controls button");
   tourButtons.forEach(function (button) {
@@ -231,18 +164,33 @@
       onHeroVisibility();
     });
   });
-  if (heroImgs.length > 1 || heroVideo) {
-    if ("IntersectionObserver" in window && heroSection) {
-      new IntersectionObserver(function (entries) {
-        heroInView = entries[0].isIntersecting;
-        onHeroVisibility();
-      }, { threshold: 0.08 }).observe(heroSection);
-    } else { heroInView = true; onHeroVisibility(); }
-    document.addEventListener("visibilitychange", onHeroVisibility);
-    window.addEventListener("resize", function () {
-      if ((heroVideoOn || heroVideoReady) && !videoEligible()) fallbackHeroVideo();
-      else onHeroVisibility();
-    }, { passive: true });
+  if (heroPhone && "IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      heroInView = entries[0].isIntersecting;
+      onHeroVisibility();
+    }).observe(heroPhone);
+  } else {
+    heroInView = true;
+    onHeroVisibility();
+  }
+  document.addEventListener("visibilitychange", onHeroVisibility);
+
+  /* Share only after a click. Leave the choice of destination to the visitor. */
+  var shareButton = $("[data-share]");
+  if (shareButton && (navigator.share || (navigator.clipboard && navigator.clipboard.writeText))) {
+    shareButton.hidden = false;
+    shareButton.addEventListener("click", function () {
+      var url = $('link[rel="canonical"]').href;
+      if (navigator.share) {
+        navigator.share({ title: "CodeSkiff", text: "Code, test and review diffs on Android", url: url })
+          .catch(function (e) { if (e.name !== "AbortError") window.prompt("Copy link", url); });
+      } else {
+        navigator.clipboard.writeText(url).then(function () {
+          shareButton.textContent = "Link copied";
+          window.setTimeout(function () { shareButton.textContent = "Share CodeSkiff"; }, 1800);
+        }, function () { window.prompt("Copy link", url); });
+      }
+    });
   }
 
   /* ---------- scroll-reactive marquee ---------- */
@@ -561,13 +509,16 @@
         window.setTimeout(function () { btn.textContent = old; }, 1600);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, done);
+        navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy command", text); });
       } else {
         var ta = document.createElement("textarea");
         ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
         document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); } catch (err) { /* ignore */ }
-        ta.remove(); done();
+        var copied = false;
+        try { copied = document.execCommand("copy"); } catch (err) { /* manual copy below */ }
+        ta.remove();
+        if (copied) done();
+        else window.prompt("Copy command", text);
       }
     });
   });
@@ -580,8 +531,13 @@
   function fmtMB(bytes) { return bytes ? (Number(bytes) / 1048576).toFixed(1) + " MB" : ""; }
   function applyRepoData(data) {
     if (!data) return;
-    if (data.stars != null) setAll('[data-gh="stars"]', String(data.stars));
-    if (data.downloads != null) setAll("[data-apk-downloads]", String(data.downloads));
+    function showMetric(selector, value) {
+      if (!Number.isInteger(value) || value < 0) return;
+      setAll(selector, String(value));
+      $$(selector).forEach(function (el) { el.closest("[data-metric]").hidden = false; });
+    }
+    showMetric('[data-gh="stars"]', data.stars);
+    showMetric("[data-apk-downloads]", data.downloads);
   }
   function applyReleaseData(data) {
     if (!data) return;
@@ -615,7 +571,7 @@
     fetchJSON(API + "/releases/latest", ghHeaders).then(function (rel) {
       var assets = rel.assets || [];
       var apk = assets.filter(function (a) { return /\.apk$/i.test(a.name); })[0];
-      var downloads = assets.reduce(function (sum, a) { return sum + (a.download_count || 0); }, 0);
+      var downloads = assets.reduce(function (sum, a) { return sum + (/\.apk$/i.test(a.name) ? a.download_count || 0 : 0); }, 0);
       var m = String(rel.tag_name || "").match(/(\d+\.\d+\.\d+)/);
       applyRepoData({ downloads: downloads });
       if (m) setAll("[data-version]", "v" + m[1]);
