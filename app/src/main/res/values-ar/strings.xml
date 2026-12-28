@@ -742,4 +742,7 @@
     <string name="semantic_error">مزوّد التضمين غير متاح. تحقّق من العنوان والنموذج.</string>
     <string name="side_diff">مقارنة جنباً إلى جنب</string>
     <string name="outline_search">طيّ المقاطع أو البحث عن مواضع النص</string>
+    <string name="changes_folder_title">مجلد عادي خارج Git</string>
+    <string name="changes_folder_hint">يمكنك مراجعة تعديلات المساعد هنا دون Git. لمقارنة المشروع اختر جلسة داخل مستودع Git من إعدادات المحادثة.</string>
+    <string name="changes_view_chat">تعديلات المحادثة (%1$d)</string>
 </resources>

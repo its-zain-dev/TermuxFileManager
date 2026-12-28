@@ -8,18 +8,35 @@ data class WorkspaceDiff(val name: String, val patch: String, val revision: Stri
 data class WorkspaceChanges(
     val diffs: List<WorkspaceDiff>,
     val untracked: List<String>,
-    val limited: Boolean
+    val limited: Boolean,
+    val outsideWorkTree: Boolean = false
 )
 
 internal object AssistantDiff {
     private const val LIMIT = 48_000
     private const val LIMIT_MARKER = "TFM_DIFF_OUTPUT_LIMIT"
 
+    private const val OUTSIDE_TREE = "TFM_OUTSIDE_WORK_TREE"
+
+    // Keep missing Git, unsafe ownership and disk errors distinct from ordinary folders.
+    internal val projectDiffCommand = """
+        if tree=${'$'}(LC_ALL=C git rev-parse --is-inside-work-tree 2>&1); then
+            if [ "${'$'}tree" != true ]; then echo "$OUTSIDE_TREE"; exit 0; fi
+        else
+            case "${'$'}tree" in
+                *"not a git repository"*) echo "$OUTSIDE_TREE"; exit 0 ;;
+                *) printf '%s\n' "${'$'}tree" >&2; exit 1 ;;
+            esac
+        fi
+        base=${'$'}(git rev-parse --verify HEAD 2>/dev/null || git hash-object -t tree /dev/null) || exit
+        git -c core.quotepath=false --no-pager diff --no-ext-diff --no-textconv --no-color "${'$'}base" --
+    """.trimIndent()
+
     suspend fun load(model: WorkspaceModel, workdir: String): WorkspaceChanges {
-        val diff = read(model, workdir, """
-            base=${'$'}(git rev-parse --verify HEAD 2>/dev/null || git hash-object -t tree /dev/null) || exit
-            git -c core.quotepath=false --no-pager diff --no-ext-diff --no-textconv --no-color "${'$'}base" --
-        """.trimIndent())
+        val diff = read(model, workdir, projectDiffCommand)
+        if (diff.trim() == OUTSIDE_TREE) {
+            return WorkspaceChanges(emptyList(), emptyList(), limited = false, outsideWorkTree = true)
+        }
         val files = read(model, workdir, "git -c core.quotepath=false ls-files --others --exclude-standard --full-name")
         return WorkspaceChanges(
             split(diff.removeSuffix("$LIMIT_MARKER\n").removeSuffix(LIMIT_MARKER)),
@@ -41,7 +58,7 @@ internal object AssistantDiff {
             bounded, AgentPaths.sessionWorkdir(path), "Assistant changes", "assistant-diff",
             terminal = TerminalChoice.TERMUX
         ))
-        check(result.exitCode == 0) { result.stderr.ifBlank { "git_diff_failed" } }
+        check(result.exitCode == 0) { result.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.take(320) ?: "git_diff_failed" }
         return result.stdout
     }
 

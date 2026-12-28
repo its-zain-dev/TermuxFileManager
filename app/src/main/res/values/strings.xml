@@ -742,4 +742,7 @@
     <string name="semantic_error">Embedding provider unavailable. Check endpoint and model.</string>
     <string name="side_diff">Compare side by side</string>
     <string name="outline_search">Fold blocks or find occurrences</string>
+    <string name="changes_folder_title">This folder is outside Git</string>
+    <string name="changes_folder_hint">Review assistant edits without Git. For a project diff, choose a session inside a Git repository in the conversation settings.</string>
+    <string name="changes_view_chat">View conversation changes (%1$d)</string>
 </resources>
