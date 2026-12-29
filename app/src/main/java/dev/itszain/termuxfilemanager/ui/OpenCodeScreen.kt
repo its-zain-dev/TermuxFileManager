@@ -41,7 +41,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.itszain.termuxfilemanager.AppGraph
 import dev.itszain.termuxfilemanager.R
-import dev.itszain.termuxfilemanager.data.OpenCodeManager
 import dev.itszain.termuxfilemanager.data.OpenCodeStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -353,7 +352,7 @@ fun OpenCodeScreen(graph: AppGraph, onExitFullscreen: () -> Unit = {}) {
             title = { Text(stringResource(if (action == "upgrade") R.string.opencode_update else R.string.opencode_install)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.opencode_review_body, OpenCodeManager.REPO_URL), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.opencode_review_body), style = MaterialTheme.typography.bodySmall)
                     TfmCodeBlock(script, language = "bash", copy = true)
                 }
             },

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.itszain.termuxfilemanager.R
+import dev.itszain.termuxfilemanager.data.CliTool
 import dev.itszain.termuxfilemanager.data.TerminalChoice
 import dev.itszain.termuxfilemanager.features.AgentAction
 import dev.itszain.termuxfilemanager.features.WorkspaceModel
@@ -75,13 +76,14 @@ fun TerminalScreen(
 
     fun requestRun(cmd: String, runInteractive: Boolean = interactive) {
         if (cmd.isBlank()) return
+        val foreground = runInteractive || (primary == TerminalChoice.TERMUX && CliTool.matches(cmd))
         val dangerous = AgentAction("run_shell", org.json.JSONObject().put("command", cmd).toString()).unsafe()
         if (prefs.terminalConfirmRun || dangerous) {
             command = cmd
-            interactive = runInteractive
+            interactive = foreground
             confirm = true
         } else {
-            model.runCommand(cmd, directory, interactive = runInteractive)
+            model.runCommand(cmd, directory, interactive = foreground)
             if (cmd == command) command = ""
         }
     }
@@ -187,6 +189,9 @@ fun TerminalScreen(
 
         // Quick command snippets strip
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            items(CliTool.entries, key = { "cli-${it.name}" }) { tool ->
+                Launcher(model, directory, tool)
+            }
             items(snippets, key = { it.id }) { snippet ->
                 AssistChip(
                     onClick = {
@@ -389,61 +394,165 @@ fun CommandConfirmation(command: String, path: String, broadcast: Boolean = fals
 }
 @Composable
 private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCommand: String,
-                        askAi: (String) -> Unit, consumed: () -> Unit) {
+                        askAi: (String) -> Unit, consumed: () -> Unit, tool: CliTool? = null) {
     val graph = model.graph
     val sessions by model.sessions.collectAsStateWithLifecycle()
     val id by model.sessionId.collectAsStateWithLifecycle()
     val current = sessions.firstOrNull { it.id == id } ?: return
-    val terminal = remember(id) { graph.terminals.getOrPut(id) {
-        dev.itszain.termuxfilemanager.data.RemoteTerminal(requireNotNull(graph.ssh),graph.scope,id)
-    } }
-    val screen by terminal.transcript.collectAsStateWithLifecycle()
+    val consoleId = if (tool == null) id else "$id:${tool.executable}"
+    val console = remember(graph, consoleId) { graph.terminals.getOrPut(consoleId) { SshConsole(graph, consoleId) } }
+    val terminal = console.terminal
     val online by terminal.connected.collectAsStateWithLifecycle()
     val failure by terminal.failure.collectAsStateWithLifecycle()
-    var command by rememberSaveable(id) { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
     var create by remember { mutableStateOf(false) }
-    val scroll = rememberScrollState()
-    LaunchedEffect(id,incomingPath,incomingCommand) {
-        terminal.start(incomingPath.ifBlank { current.workdir })
+    var delete by remember(id) { mutableStateOf(false) }
+    var command by rememberSaveable(id) { mutableStateOf("") }
+    var composer by rememberSaveable(id) { mutableStateOf(false) }
+
+    LaunchedEffect(console) {
+        if (tool == null) console.start(incomingPath.ifBlank { current.workdir }, model.takeLaunch(id))
+    }
+    LaunchedEffect(id, incomingPath, incomingCommand) {
         if (incomingCommand.isNotBlank() || incomingPath.isNotBlank()) {
             val cd = if (incomingPath.isNotBlank()) "cd " + dev.itszain.termuxfilemanager.features.shellPath(incomingPath) else ""
-            command = listOf(cd,incomingCommand).filter(String::isNotBlank).joinToString(" && ")
+            command = listOf(cd, incomingCommand).filter(String::isNotBlank).joinToString(" && ")
+            composer = true
             consumed()
         }
     }
-    LaunchedEffect(screen) { if (!scroll.isScrollInProgress) scroll.scrollTo(scroll.maxValue) }
-    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ChoiceMenu(current.name,sessions,{it.name},{model.selectSession(it.id)},Modifier.weight(1f))
-            IconButton({ create=true }) { Icon(Icons.Outlined.Add,tr("Session","جلسة")) }
-            IconButton({ if (online) terminal.close() else terminal.start(current.workdir) }) {
-                Icon(if (online) Icons.Outlined.LinkOff else Icons.Outlined.Refresh,tr("Connection","الاتصال"))
+    Column(Modifier.fillMaxSize().padding(horizontal = 6.dp)) {
+        if (tool != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tool.title, Modifier.weight(1f))
+            if (online) TextButton({ terminal.close() }) { Text(stringResource(R.string.stop)) }
+            else Launcher(model, current.workdir, tool, tab = true) { command ->
+                scope.launch { console.start(current.workdir, command, keepShell = false) }
             }
-            IconButton({ askAi(screen.takeLast(2500)) },enabled=screen.isNotBlank()) {
-                Icon(Icons.Outlined.AutoAwesome,stringResource(R.string.assistant))
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            ChoiceMenu(current.name, sessions, { it.name }, { model.selectSession(it.id) }, Modifier.weight(1f))
+            IconButton({ create = true }) { Icon(Icons.Outlined.Add, tr("Session", "جلسة")) }
+            IconButton({
+                if (online) terminal.close() else {
+                    graph.ssh?.paused = false
+                    scope.launch { console.start(current.workdir) }
+                }
+            }) {
+                Icon(if (online) Icons.Outlined.LinkOff else Icons.Outlined.Refresh, tr("Connection", "الاتصال"))
+            }
+            IconButton({ console.snapshot(askAi) }, enabled = online) {
+                Icon(Icons.Outlined.AutoAwesome, stringResource(R.string.assistant))
+            }
+            if (sessions.size > 1) IconButton({ delete = true }) {
+                Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.delete))
             }
         }
         if (failure.isNotEmpty()) ErrorNotice(failure)
-        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
-            CodeText(screen,ansi=true)
+        if (!composer && tool == null) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (tool in CliTool.entries) Launcher(model, current.workdir, tool)
         }
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            for ((key, value) in listOf("Ctrl C" to "\u0003", "Ctrl D" to "\u0004", "Tab" to "\t",
-                "Esc" to "\u001b","↑" to "\u001b[A","↓" to "\u001b[B")) {
-                TextButton({ terminal.send(value) },enabled=online) { Text(key) }
+        if (tool != null && !online) {
+            Text(current.workdir, fontFamily = FontFamily.Monospace)
+            Text(tr("Choose Run or install to start a session on this server.",
+                "اختر تشغيل أو تثبيت لبدء جلسة على هذا السيرفر."))
+        }
+        console.Display(Modifier.weight(1f).fillMaxWidth())
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            IconButton({ console.keyboard() }, enabled = online) {
+                Icon(Icons.Outlined.Keyboard, tr("Keyboard", "لوحة المفاتيح"))
+            }
+            IconButton({ composer = !composer }) { Icon(Icons.Outlined.Edit, stringResource(R.string.command)) }
+            IconButton({ clipboard.getText()?.let { console.paste(it.text) } }, enabled = online) {
+                Icon(Icons.Outlined.ContentPaste, tr("Paste", "لصق"))
+            }
+            for ((label, key) in listOf("Esc" to "Escape", "Tab" to "Tab", "←" to "ArrowLeft",
+                "↑" to "ArrowUp", "↓" to "ArrowDown", "→" to "ArrowRight", "↵" to "Enter", "⌫" to "Backspace")) {
+                TextButton({ console.keyPress(key) }, enabled = online, modifier = Modifier.width(48.dp)) { Text(label) }
+            }
+            for ((label, value) in listOf("Ctrl C" to "\u0003", "Ctrl D" to "\u0004", "Ctrl Z" to "\u001a")) {
+                TextButton({ terminal.send(value) }, enabled = online) { Text(label) }
             }
         }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            OutlinedTextField(command,{command=it},Modifier.weight(1f),maxLines=4,
-                textStyle=MaterialTheme.typography.bodyMedium.copy(fontFamily=FontFamily.Monospace,
-                    textDirection=androidx.compose.ui.text.style.TextDirection.Ltr),placeholder={ Text("SSH") })
-            FilledIconButton({ terminal.send(command+"\r");command="" },enabled=online) {
-                Icon(Icons.Outlined.KeyboardReturn,stringResource(R.string.run))
+        if (composer) Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(command, { command = it }, Modifier.weight(1f), maxLines = 4,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace,
+                    textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), placeholder = { Text("SSH") })
+            FilledIconButton({
+                terminal.send(command + "\r")
+                command = ""
+                composer = false
+                console.keyboard()
+            }, enabled = online) {
+                Icon(Icons.Outlined.KeyboardReturn, stringResource(R.string.run))
             }
         }
     }
-    if (create) TextEntryDialog(tr("Session","جلسة"),dismiss={create=false}) {
+    if (create) TextEntryDialog(tr("Session","جلسة"), dismiss = { create = false }) {
         model.newSession(it, graph.workspace.directory)
-        create=false
+        create = false
     }
+    if (delete) ConfirmDialog(stringResource(R.string.delete), stringResource(R.string.delete_session_confirm),
+        { delete = false }, destructive = true) {
+        delete = false
+        model.deleteSession(id)
+    }
+}
+
+@Composable
+internal fun ToolTab(model: WorkspaceModel, tab: String) {
+    val tool = CliTool.entries.single { it.name.equals(tab, ignoreCase = true) }
+    val graph = model.graph
+    val sessions by model.sessions.collectAsStateWithLifecycle()
+    val id by model.sessionId.collectAsStateWithLifecycle()
+    val directory = sessions.firstOrNull { it.id == id }?.workdir ?: graph.workspace.directory
+    if (graph.remote) {
+        SshTerminal(model, "", "", { model.suggestedPrompt.value = it }, {}, tool)
+    } else {
+        Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+            Text(tool.title, style = MaterialTheme.typography.headlineSmall)
+            Text("Termux · $directory")
+            Launcher(model, directory, tool, tab = true)
+        }
+    }
+}
+
+@Composable
+private fun Launcher(model: WorkspaceModel, directory: String, tool: CliTool,
+                     tab: Boolean = false, start: ((String) -> Unit)? = null) {
+    var review by remember { mutableStateOf(false) }
+    var install by remember { mutableStateOf(false) }
+    val ssh = model.graph.ssh
+    AssistChip(onClick = { install = false; review = true }, label = { Text(if (tab) tr("Run or install", "تشغيل أو تثبيت") else tool.title) },
+        leadingIcon = { Icon(Icons.Outlined.Terminal, null, Modifier.size(16.dp)) })
+    if (!review) return
+    val command = tool.launch(termux = ssh == null, installFirst = install)
+    AlertDialog(
+        onDismissRequest = { review = false },
+        title = { Text(tool.title + " · " + (ssh?.profile?.address ?: "Termux")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (ssh == null) tr("Opens an interactive session in Termux.", "يفتح جلسة تفاعلية في Termux.")
+                    else tr("Opens a new SSH terminal on the server.", "يفتح جلسة SSH جديدة على السيرفر."))
+                Text(directory, fontFamily = FontFamily.Monospace)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(install, { install = it })
+                    Text(tr("Install before running", "تثبيت قبل التشغيل"))
+                }
+                if (install) Text(tr("Review the installer before running. It downloads software on this target.",
+                    "راجع أمر التثبيت قبل التشغيل. سيتم تنزيل البرنامج على الجهاز المحدد."))
+                TfmCodeBlock(command, language = "bash", copy = true)
+            }
+        },
+        confirmButton = {
+            Button({
+                review = false
+                if (ssh != null) {
+                    ssh.paused = false
+                    if (start != null) start(command) else model.newSession(tool.title, directory, command)
+                } else model.runCommand(command, directory, interactive = true, label = tool.title, terminal = TerminalChoice.TERMUX)
+            }) { Text(if (install) tr("Install and run", "تثبيت وتشغيل") else stringResource(R.string.run)) }
+        },
+        dismissButton = { TextButton({ review = false }) { Text(stringResource(R.string.cancel)) } }
+    )
 }

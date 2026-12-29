@@ -1,0 +1,1 @@
+Add or close Codex, OpenCode and Antigravity tabs. Install tools on your server or in Termux. SSH supports interactive apps, touch and resizing. Restore a missing background agent from the assistant.

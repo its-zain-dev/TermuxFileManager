@@ -128,6 +128,9 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
     var approval by remember(selected) { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var missing by remember(client) { mutableStateOf(false) }
+    var install by remember(client) { mutableStateOf(false) }
+    var configure by remember(client) { mutableStateOf(false) }
     var effort by controls.options
     var revision by remember { mutableIntStateOf(0) }
     var initialEvent by rememberSaveable { mutableStateOf<String?>(null) }
@@ -169,9 +172,15 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
                     prefs.edit().putString("project_root",root).apply()
                     if (result.optBoolean("more")) continue
                 }
+                missing = false
                 error = ""
                 if (selected.isNotBlank() && members.none { it.optString("status") in setOf("running","waiting") }) break
             } catch (e: CancellationException) { throw e }
+            catch (e: MissingRemoteAgent) {
+                missing = true
+                error = ""
+                break
+            }
             catch (e: Exception) { error=Secrets.mask(e.message.orEmpty()) }
             delay(if (error.isNotBlank()) 8000 else if (selected.isBlank()) 6000 else 1200)
         }
@@ -219,6 +228,7 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
                 error=""
                 revision++
             } catch (e: CancellationException) { throw e }
+            catch (e: MissingRemoteAgent) { missing = true; error = "" }
             catch (e: Exception) { error=Secrets.mask(e.message.orEmpty()) }
             finally { busy=false }
         }
@@ -237,6 +247,36 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
             browsing = false
             select("")
             revision++
+        }
+    }
+    if (install) AlertDialog(
+        onDismissRequest = { install = false },
+        title = { Text(tr("Install background agent?", "تثبيت وكيل الخلفية؟")) },
+        text = { Text(address + "\n" + tr(
+            "Upload the bundled Python agent to ~/.tfm-agent/remote_agent.py. Existing settings and history are preserved.",
+            "سيتم رفع وكيل Python المرفق إلى ‎~/.tfm-agent/remote_agent.py مع الاحتفاظ بالإعدادات والسجل."
+        )) },
+        confirmButton = { TextButton({
+            install = false
+            busy = true
+            scope.launch {
+                try {
+                    val health = client.request(JSONObject().put("op", "install"))
+                    check(health.optInt("version") == 2)
+                    missing = false
+                    error = ""
+                    configure = !health.optBoolean("ready") && graph.remote
+                    revision++
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { error = Secrets.mask(e.message.orEmpty()) }
+                finally { busy = false }
+            }
+        }) { Text(tr("Install", "تثبيت")) } },
+        dismissButton = { TextButton({ install = false }) { Text(stringResource(R.string.cancel)) } }
+    )
+    if (configure) ModalBottomSheet(onDismissRequest = { configure = false; revision++ }) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            ServerSettings(graph, configureAgent = true)
         }
     }
     if (browsing) { ServerFiles(client) { browsing=false }; return }
@@ -258,6 +298,13 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
     }
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
         if (toolbar == null && !focus) PaneChatToolbar(controls)
+        if (missing) {
+            Text(tr("The background agent is missing on this server.", "وكيل الخلفية غير مثبّت على هذا السيرفر."))
+            Row {
+                Button({ install = true }, enabled = !busy) { Text(tr("Install agent", "تثبيت الوكيل")) }
+                TextButton({ revision++ }, enabled = !busy) { Text(stringResource(R.string.retry)) }
+            }
+        }
         if (error.isNotBlank()) RemoteConnectionNotice(error) {
             // A cold start with auto-connect off requires an explicit user action.
             // Retry only the read-only sync, never the preceding tool command.
@@ -315,12 +362,12 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
             OutlinedTextField(draft,{ draft=it },Modifier.weight(1f),maxLines=5,enabled=!busy,
                 placeholder={ Text(stringResource(if (running) R.string.agent_steer_prompt else R.string.prompt)) })
             if (selected.isNotBlank() && members.firstOrNull()?.optString("id")==selected) {
-                IconButton({ perform("spawn") },enabled=!busy && draft.isNotBlank()) {
+                IconButton({ perform("spawn") },enabled=!busy && !missing && draft.isNotBlank()) {
                     Icon(Icons.Outlined.PersonAdd,stringResource(R.string.agent_team_start))
                 }
             }
             if (running) IconButton({ perform("stop") },enabled=!busy) { Icon(Icons.Outlined.Stop,stringResource(R.string.stop)) }
-            FilledIconButton({ perform(if (selected.isBlank()) "start" else "send") },enabled=!busy && draft.isNotBlank()) {
+            FilledIconButton({ perform(if (selected.isBlank()) "start" else "send") },enabled=!busy && !missing && draft.isNotBlank()) {
                 Icon(Icons.AutoMirrored.Outlined.Send,stringResource(R.string.send))
             }
         }

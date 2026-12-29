@@ -43,6 +43,14 @@ class WorkbenchTest {
         }
     }
 
+    @Test fun toolTabsCanBeClosedAndReopenedIndependently() {
+        val all = DeskLayout().open("codex").open("opencode").open("antigravity")
+        val saved = DeskLayout.read(all.close("opencode").close("antigravity").json())
+        assertEquals(listOf("files", "codex"), saved.tabs)
+        assertEquals(listOf("opencode", "antigravity"), saved.closed)
+        assertEquals(all, saved.open("opencode").open("antigravity"))
+    }
+
     @Test fun tabOrderPinsAndSplitsPersist() {
         val initial = DeskLayout(split="assistant",ratio=.4f).open("/work/a.kt").open("terminal").open("terminal")
         val layout = initial.copy(pinned=initial.pinned+"/work/a.kt").move("terminal",-1)

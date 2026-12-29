@@ -44,7 +44,6 @@ data class OpenCodeConnection(val url: String, val password: String, val remote:
 class OpenCodeManager(private val context: Context, private val gateway: TermuxGateway) {
     companion object {
         const val TERMUX_HOME = "/data/data/com.termux/files/home"
-        const val REPO_URL = "https://bd-loser.github.io/opencode-bionic"
         private const val SECRET_KEY_ID = "opencode_conn_pw"
         private const val REMOTE_SECRET_KEY_ID = "opencode_remote_pw"
         private const val REMOTE_ENABLED = "opencode_remote_enabled"
@@ -151,15 +150,9 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
         "[ -n \"\$V\" ]"
     ).joinToString("\n")
 
-    fun installCommandPreview(): String = repoSetup() + "\n" + listOf(
-        "pkg update -y",
-        "BIN=\"\$(command -v opencode || true)\"",
-        "if [ -n \"\$BIN\" ] && ! dpkg -S \"\$BIN\" >/dev/null 2>&1; then rm -f \"\$BIN\"; fi",
-        "pkg install -y opencode",
-        "opencode --version"
-    ).joinToString("\n")
+    fun installCommandPreview() = CliTool.OPENCODE.install(termux = true)
 
-    fun upgradeCommandPreview(): String = repoSetup() + "\npkg update -y && pkg upgrade -y opencode"
+    fun upgradeCommandPreview() = installCommandPreview()
 
     suspend fun refresh(force: Boolean = false): OpenCodeStatus {
         if (installing) return status.value
@@ -528,15 +521,6 @@ class OpenCodeManager(private val context: Context, private val gateway: TermuxG
             BackgroundWorkCoordinator.finishTask(context, "opencode-upgrade")
         }
     }
-
-    private fun repoSetup(): String = listOf(
-        "set -e",
-        "export DEBIAN_FRONTEND=noninteractive",
-        "mkdir -p \"\$PREFIX/etc/apt/sources.list.d\" \"\$PREFIX/etc/apt/trusted.gpg.d\"",
-        "curl -fsSL $REPO_URL/opencode-bionic.gpg -o \"\$PREFIX/etc/apt/trusted.gpg.d/opencode-bionic.gpg\"",
-        "chmod 644 \"\$PREFIX/etc/apt/trusted.gpg.d/opencode-bionic.gpg\"",
-        "echo 'deb [arch=aarch64] $REPO_URL stable main' > \"\$PREFIX/etc/apt/sources.list.d/opencode-bionic.list\""
-    ).joinToString("\n")
 
     suspend fun restart(): OpenCodeStatus = installMutex.withLock {
         val current = status.value

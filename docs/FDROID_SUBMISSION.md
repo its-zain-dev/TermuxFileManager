@@ -18,7 +18,7 @@
   - All API keys, OAuth tokens, and local/remote OpenCode service passwords are encrypted using Android Keystore AES-GCM (`AiSecureStore`).
   - Remote OpenCode URLs must use HTTPS; cleartext HTTP is only permitted for loopback/SSH tunnel hosts. Remote WebView authentication uses HTTP Basic auth on the configured host.
   - The optional GitHub updater downloads releases only from the project's GitHub Releases, verifies the SHA-256 checksum, package name, higher version code and installed signing certificate before invoking Android's `PackageInstaller`; `REQUEST_INSTALL_PACKAGES` is declared for this user-initiated self-update flow.
-  - Optional third-party OpenCode Termux repository setup (`bd-loser/opencode-bionic`) is never executed silently — users must review the exact shell command and repository URL first, and can copy/run it manually or skip it entirely.
+  - OpenCode and Codex use Termux packages locally. Optional CLI installation commands are shown for approval and run on the chosen SSH or Termux target.
 - **AntiFeatures Disclosure:**
   - `NonFreeNet`: Optional cloud AI providers (Gemini, Claude, OpenAI, ChatGPT OAuth, etc.). Core file manager, editor, terminal, tools, and local loopback Ollama/llama.cpp work 100% locally.
 

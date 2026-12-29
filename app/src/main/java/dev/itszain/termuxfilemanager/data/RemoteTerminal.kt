@@ -1,68 +1,99 @@
 package dev.itszain.termuxfilemanager.data
 
-import com.jcraft.jsch.ChannelShell
+import com.jcraft.jsch.ChannelExec
 import dev.itszain.termuxfilemanager.core.shellQuote
+import dev.itszain.termuxfilemanager.features.shellPath
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
-class RemoteTerminal(private val ssh: SshConnection, private val scope: CoroutineScope, private val id: String) {
-    private var channel: ChannelShell? = null
+/** One ordered, byte-transparent SSH PTY per session. Each connection owns its input queue. */
+class RemoteTerminal(
+    private val ssh: SshConnection,
+    private val scope: CoroutineScope,
+    private val id: String,
+    private val render: suspend (ByteArray) -> Unit
+) {
+    private data class Size(val cols: Int, val rows: Int)
+    private val size = MutableStateFlow(Size(80, 24))
     private var reader: Job? = null
-    private val writes = Mutex()
-    val transcript = MutableStateFlow("")
+    @Volatile private var input: Channel<ByteArray>? = null
     val connected = MutableStateFlow(false)
     val failure = MutableStateFlow("")
 
-    @Synchronized
-    fun start(directory: String) {
-        if (reader?.isActive == true) return
-        reader = scope.launch(Dispatchers.IO) {
-            failure.value = ""
-            try {
-                val shell = ssh.open().openChannel("shell") as ChannelShell
-                channel = shell
-                shell.setPtyType("xterm", 80, 32, 640, 512)
-                val input = shell.inputStream.bufferedReader()
-                val writer = shell.outputStream
-                try {
-                    shell.connect(12000)
-                    val path = if (directory.startsWith("~/")) "\"\$HOME\"/" + shellQuote(directory.drop(2)) else shellQuote(directory)
-                    val name = shellQuote("codeskiff-" + id.filter(Char::isLetterOrDigit))
-                    val attach = "cd $path && if command -v tmux >/dev/null; then exec tmux new-session -A -s $name; fi\n"
-                    writer.write(attach.toByteArray())
-                    writer.flush()
-                    connected.value = true
-                    val buffer = CharArray(8192)
-                    while (isActive) {
-                        val size = runInterruptible { input.read(buffer) }
-                        if (size < 0) break
-                        val data = String(buffer,0,size).replace("\r\n","\n").replace('\r','\n')
-                        transcript.update { (it + data).takeLast(64000) }
-                    }
-                } finally { shell.disconnect() }
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { failure.value = e.message.orEmpty() }
-            finally { connected.value = false }
-        }
+    fun resize(cols: Int, rows: Int) {
+        if (cols > 1 && rows > 0) size.value = Size(cols, rows)
     }
 
-    fun send(text: String) {
-        val shell = channel ?: return
-        scope.launch(Dispatchers.IO) {
-            writes.withLock {
+    @Synchronized
+    fun start(directory: String, launchCommand: String? = null, keepShell: Boolean = true) {
+        if (reader?.isActive == true) return
+        val previous = reader
+        reader = scope.launch(Dispatchers.IO) {
+            previous?.join()
+            failure.value = ""
+            try {
+                val shell = ssh.open().openChannel("exec") as ChannelExec
+                val queue = Channel<ByteArray>(1024)
                 try {
-                    check(shell.isConnected)
-                    shell.outputStream.apply { write(text.toByteArray()); flush() }
-                } catch (e: Exception) { failure.value = e.message.orEmpty() }
+                    val name = shellQuote("codeskiff-" + id.filter(Char::isLetterOrDigit))
+                    val login = "exec \"\${SHELL:-/bin/sh}\" -l"
+                    // Never inject a launcher into a running editor, password prompt or tmux session.
+                    val command = launchCommand?.let { if (keepShell) "($it)\n$login" else it }
+                        ?: "if command -v tmux >/dev/null; then exec tmux new-session -A -s $name; fi; $login"
+                    shell.setCommand("cd ${shellPath(directory)} || exit 1\n$command")
+                    shell.setPty(true)
+                    val initial = size.value
+                    shell.setPtyType("xterm-256color", initial.cols, initial.rows, initial.cols * 8, initial.rows * 16)
+                    val output = shell.inputStream
+                    val writer = shell.outputStream
+                    shell.connect(12000)
+                    coroutineScope {
+                        val writes = launch {
+                            for (bytes in queue) {
+                                writer.write(bytes)
+                                writer.flush()
+                            }
+                        }
+                        val resizes = launch {
+                            size.collect { shell.setPtySize(it.cols, it.rows, it.cols * 8, it.rows * 16) }
+                        }
+                        try {
+                            input = queue
+                            connected.value = true
+                            val buffer = ByteArray(16384)
+                            while (isActive) {
+                                val count = runInterruptible { output.read(buffer) }
+                                if (count < 0) break
+                                render(buffer.copyOf(count))
+                            }
+                        } finally {
+                            input = null
+                            connected.value = false
+                            writes.cancel()
+                            resizes.cancel()
+                            shell.disconnect()
+                        }
+                    }
+                } finally {
+                    queue.cancel()
+                    shell.disconnect()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isActive) failure.value = e.message ?: "SSH disconnected"
             }
         }
     }
 
+    fun send(text: String) = send(text.toByteArray())
+    fun send(bytes: ByteArray) {
+        if (input?.trySend(bytes)?.isFailure == true) failure.value = "SSH input queue full"
+    }
+
+    @Synchronized
     fun close() {
-        channel?.disconnect()
         reader?.cancel()
     }
 }

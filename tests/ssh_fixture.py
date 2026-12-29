@@ -36,7 +36,27 @@ class Server(paramiko.ServerInterface):
     def get_allowed_auths(self,user): return "publickey,password"
     def check_channel_request(self,kind,chanid):
         return paramiko.OPEN_SUCCEEDED if kind=="session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
+    def check_channel_pty_request(self,ch,term,width,height,*unused):
+        ch.terminal = term
+        ch.size = (width, height)
+        return True
+    def check_channel_window_change_request(self,ch,width,height,*unused):
+        ch.size = (width, height)
+        return True
     def check_channel_exec_request(self,ch,cmd):
+        if hasattr(ch, 'terminal'):
+            def echo():
+                try:
+                    ch.sendall(ch.terminal + b" %dx%d\r\n" % ch.size)
+                    while data := ch.recv(16384):
+                        if data == b"\x05":
+                            ch.sendall(b"%dx%d" % ch.size)
+                        else:
+                            ch.sendall(data)
+                finally:
+                    ch.close()
+            threading.Thread(target=echo,daemon=True).start()
+            return True
         def work():
             buf=b""
             while True:

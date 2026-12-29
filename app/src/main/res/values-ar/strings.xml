@@ -320,7 +320,7 @@
     <string name="opencode_install_short">OpenCode غير مثبّت بعد</string>
     <string name="opencode_install_desc">يوفّر OpenCode وكيل الطرفية الكامل والجلسات والأدوات وواجهة الويب داخل التطبيق. ثبّت حزمة Termux/Bionic الموقّعة ليعمل أصلًا دون proot أو طبقة glibc.</string>
     <string name="opencode_install_requirement">يتطلب Android 10 أو أحدث على جهاز arm64 (aarch64) مع حزم Termux.</string>
-    <string name="opencode_install_note">يتحقق التطبيق أولًا مما إذا كان OpenCode مثبتًا. يضيف التثبيت مستودع bd-loser OpenCode Bionic الموقّع وقد يستغرق عدة دقائق.</string>
+    <string name="opencode_install_note">يتحقق التطبيق من وجود OpenCode أولًا. قد يستغرق تثبيت حزمة Termux عدة دقائق.</string>
     <string name="opencode_installing">جارٍ تثبيت OpenCode أو تحديثه. أبقِ Termux متاحًا ومتصلًا…</string>
     <string name="opencode_installed">OpenCode مثبّت</string>
     <string name="opencode_not_installed">OpenCode غير مثبّت</string>
@@ -516,7 +516,7 @@
     <string name="copy_storage_setup">نسخ أمر إعداد التخزين</string>
     <string name="ollama_hint">يتصل بخادم محلي متوافق مع OpenAI على 127.0.0.1 (مثل Ollama أو llama.cpp داخل Termux). لا يحتاج مفتاح API أو حسابًا سحابيًا.</string>
     <string name="api_key_optional">مفتاح API (اختياري للخادم المحلي)</string>
-    <string name="opencode_review_body">راجع أمر الطرفية الدقيق أدناه قبل تشغيله داخل Termux. يضيف الأمر مستودع apt خارجي اختياري (%1$s) ويثبّت أو يحدّث حزمة opencode.</string>
+    <string name="opencode_review_body">راجع الأمر أدناه. سيحدّث قوائم حزم Termux ويثبّت OpenCode أو يحدّثه.</string>
     <string name="file_unsafe_archive">تم حظر فك الأرشيف لأن أحد العناصر يحاول الخروج من المجلد المستهدف.</string>
     <string name="file_unsupported_archive">صيغة هذا الأرشيف غير مدعومة.</string>
     <string name="file_unsupported_media">تعذرت معاينة صيغة هذه الوسائط داخل التطبيق.</string>
@@ -758,4 +758,6 @@
     <string name="tests_finished">اكتملت الاختبارات</string>
     <string name="team_finished">انتهى جميع أعضاء الفريق</string>
     <string name="runtime_step">الخطوة %1$d</string>
+    <string name="codex">Codex</string>
+    <string name="antigravity">Antigravity</string>
 </resources>

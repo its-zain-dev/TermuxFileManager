@@ -109,7 +109,7 @@ internal fun ApprovalEditor(graph: AppGraph, project: String) {
 }
 
 @Composable
-internal fun ServerSettings(graph: AppGraph) {
+internal fun ServerSettings(graph: AppGraph, configureAgent: Boolean = false) {
     val store = remember { ServerStore(graph.context) }
     val app = graph.context.applicationContext as? TfmApplication ?: return
     var servers by remember { mutableStateOf(store.all()) }
@@ -156,7 +156,7 @@ internal fun ServerSettings(graph: AppGraph) {
         graph.ssh?.let { ssh ->
             val state by ssh.state.collectAsStateWithLifecycle()
             Text(if (state.online) tr("Connected","متصل") + " · ${state.latency} ms" else state.error.ifBlank { tr("Disconnected","غير متصل") })
-            var expanded by remember { mutableStateOf(false) }
+            var expanded by remember { mutableStateOf(configureAgent) }
             TextButton({ expanded = !expanded }) { Text(tr("Server & background agent","السيرفر والوكيل في الخلفية")) }
             if (expanded) {
                 Text(tr("Install or update Python code in ~/.tfm-agent. Jobs use user systemd or detached processes. Set workspace, model, endpoint and optional API key on the server in config.json (0600).",
@@ -164,7 +164,7 @@ internal fun ServerSettings(graph: AppGraph) {
                 val client = remember { RemoteAgent(graph, ssh.profile.address) }
                 var confirm by remember { mutableStateOf("") }
                 var root by remember { mutableStateOf("") }
-                var configure by remember { mutableStateOf(false) }
+                var configure by remember { mutableStateOf(configureAgent) }
                 var model by remember { mutableStateOf("") }
                 var endpoint by remember { mutableStateOf("") }
                 var folder by remember { mutableStateOf(ssh.profile.directory) }

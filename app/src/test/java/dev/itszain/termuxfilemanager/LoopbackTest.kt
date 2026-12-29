@@ -80,6 +80,35 @@ class LoopbackTest {
         }
     }
 
+    @Test fun interactivePtyPreservesBytesAndSize() = runBlocking {
+        val fixture = System.getenv("TFM_LOOPBACK_DIR")
+        Assume.assumeNotNull(fixture)
+        val config = JSONObject(File(requireNotNull(fixture), "config").readText())
+        val profile = ServerProfile(host="127.0.0.1", user="tfm", port=config.getInt("port"), fingerprint=config.getString("pin"))
+        val ssh = SshConnection(profile) { config }
+        val bytes = java.io.ByteArrayOutputStream()
+        val terminal = RemoteTerminal(ssh, this, "test") { bytes.write(it) }
+        fun text() = bytes.toString("UTF-8")
+        try {
+            terminal.resize(52, 30)
+            terminal.start("~/")
+            withTimeout(10000) {
+                while (!text().contains("xterm-256color 52x30")) delay(20)
+                val input = "سلام\r\u001b[?1049h\u001b[A"
+                input.forEach { terminal.send(it.toString()) }
+                while (!text().contains(input)) delay(20)
+                terminal.resize(72, 18)
+                while (!text().contains("72x18")) {
+                    terminal.send("\u0005")
+                    delay(100)
+                }
+            }
+        } finally {
+            terminal.close()
+            ssh.close()
+        }
+    }
+
     @Test fun testSsh() = runBlocking {
         val fixture=System.getenv("TFM_LOOPBACK_DIR")
         Assume.assumeNotNull(fixture)
@@ -114,7 +143,12 @@ class LoopbackTest {
             val info=graph.commands.execute(CommandSpec("pwd",terminal="builtin"))
             assertEquals(dir.absolutePath,info.stdout.trim())
             assertTrue(runCatching { graph.termux.submit(CommandSpec("pwd")) }.isFailure)
-            assertTrue(RemoteAgent(graph,"").request(JSONObject().put("op","install")).getInt("version")==2)
+            val client = RemoteAgent(graph, "")
+            dir.resolve(".tfm-agent/remote_agent.py").delete()
+            val missing = runCatching { client.request(JSONObject().put("op","tasks")) }.exceptionOrNull()
+            assertTrue(missing is MissingRemoteAgent)
+            assertEquals(2, client.request(JSONObject().put("op","install")).getInt("version"))
+            assertTrue(client.request(JSONObject().put("op","tasks")).has("tasks"))
             ssh.close()
             assertEquals(dir.absolutePath,graph.commands.execute(CommandSpec("pwd",terminal="termux")).stdout.trim())
             assertEquals(0,graph.commands.execute(CommandSpec("printf ok")).exitCode)

@@ -39,8 +39,33 @@ ID. It is therefore not included.
 
 ## Termux
 
-Unchanged. Termux runs commands through `com.termux.RUN_COMMAND`. File tools,
+Termux runs commands through `com.termux.RUN_COMMAND`. File tools,
 OpenCode, memory and workspace sync always use Termux.
+
+## Interactive SSH and coding tools
+
+Tap the SSH terminal to type directly. The keyboard button also opens the Android keyboard.
+Use the key strip for arrows, Tab, Esc and control keys. The pencil opens the optional
+line editor. The embedded xterm.js renderer handles full-screen applications, cursor
+movement, colors, mouse reports when requested by the application and PTY resizing.
+The regular shell reattaches to tmux when installed. A tool shortcut starts a separate
+PTY in the session directory, so it cannot type into an existing program. A shortcut
+does not restart the tool or its installer after a disconnect.
+
+Select Codex, OpenCode or Antigravity in Terminal. Choose **Install before running**
+only when needed. Review the destination and command. Sign in using the tool's own
+instructions. These CLIs work independently of the Python background agent.
+
+| Tool | Linux server | Local Termux |
+| --- | --- | --- |
+| Codex | chatgpt.com/codex/install.sh | pkg install codex |
+| OpenCode | opencode.ai/install | pkg install opencode |
+| Antigravity (agy) | antigravity.google/cli/install.sh | Google installer for arm64 Android |
+
+Server installers require curl and the indicated shell. They detect the server CPU
+and supported operating system. Termux uses packages available for its own architecture.
+Local shortcuts require Termux RUN_COMMAND permission and open a foreground session
+even when the built-in shell is the default. They do not change the default shell.
 
 ## Building bash from source
 
