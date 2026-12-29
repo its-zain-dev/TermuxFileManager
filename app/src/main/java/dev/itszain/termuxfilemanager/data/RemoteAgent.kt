@@ -21,7 +21,9 @@ internal class RemoteAgent(private val graph: AppGraph, private val address: Str
     }
 
     suspend fun request(data: JSONObject): JSONObject = withContext(Dispatchers.IO) {
-        val install = data.getString("op") in setOf("list", "start")
+        val operation = data.getString("op")
+        val install = operation == "install"
+        if (install) data.put("op", "health")
         val runner = if (install) {
             data.put("source", graph.context.assets.open("remote_agent.py").bufferedReader().use { it.readText() })
             val bootstrap = """
@@ -36,7 +38,17 @@ internal class RemoteAgent(private val graph: AppGraph, private val address: Str
                 sys.exit(subprocess.run([sys.executable,"-I",str(d/"remote_agent.py")],input=json.dumps(req).encode()).returncode)
             """.trimIndent()
             "python3 -I -c " + shellQuote(bootstrap)
+        } else if (operation == "uninstall") {
+            """set -e
+                python3 -I ~/.tfm-agent/remote_agent.py >/dev/null
+                rm -f -- ~/.tfm-agent/remote_agent.py
+                echo '{"removed":true}'""".trimIndent().also { data.put("op", "disable") }
         } else "python3 -I ~/.tfm-agent/remote_agent.py"
+        graph.ssh?.let { ssh ->
+            val result = ssh.exec(runner, data.toString())
+            check(result.exitCode == 0) { result.stderr.take(300).ifBlank { "SSH error" } }
+            return@withContext JSONObject(result.stdout).also { check(!it.has("error")) { it.optString("error") } }
+        }
         val args = listOf("-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oConnectTimeout=10",
             "-oForwardAgent=no", "-oClearAllForwardings=yes") + destination(address) + runner
         val result = graph.termux.execute(CommandSpec(

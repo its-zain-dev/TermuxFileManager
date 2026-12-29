@@ -56,7 +56,7 @@ internal fun EditorAssist(model: EditorModel, doc: TextFieldValue, language: Str
     var error by remember(doc) { mutableStateOf("") }
     val local = remember(doc) { if (doc.selection.collapsed && doc.text.length < 120000) completions(doc.text,doc.selection.end) else emptyList() }
     val prefix = doc.text.take(doc.selection.min).takeLastWhile { it.isLetterOrDigit() || it == '_' }
-    if (!prefs.getBoolean("agent_remote",false) && provider != "opencode") {
+    if (!graph.remote && !prefs.getBoolean("agent_remote",false) && provider != "opencode") {
         IconButton({ confirm = true },enabled = !pending) {
             if (pending) CircularProgressIndicator(Modifier.size(18.dp))
             else Icon(Icons.Outlined.AutoAwesome,stringResource(R.string.complete_code))

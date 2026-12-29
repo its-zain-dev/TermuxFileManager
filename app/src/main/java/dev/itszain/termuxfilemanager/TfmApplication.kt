@@ -8,21 +8,67 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.json.JSONObject
 
-class TfmApplication : Application() {
-    val graph by lazy { AppGraph(this) }
+class TfmApplication : Application(), coil.ImageLoaderFactory {
+    override fun newImageLoader() = coil.ImageLoader.Builder(this).components {
+        add(coil.decode.SvgDecoder.Factory())
+        if (android.os.Build.VERSION.SDK_INT >= 28) add(coil.decode.ImageDecoderDecoder.Factory())
+        else add(coil.decode.GifDecoder.Factory())
+    }.build()
+    private val servers by lazy { ServerStore(this) }
+    val local by lazy { AppGraph(this) }
+    private fun create(id: String): AppGraph {
+        if (id.isEmpty()) return local
+        val server = servers.all().first { it.id == id }
+        return AppGraph(this, SshConnection(server) { servers.credentials(id) })
+    }
+    val selected by lazy { MutableStateFlow(create(servers.activeId).also { graph ->
+        graph.ssh?.let { it.paused = !it.profile.autoConnect }
+    }) }
+    val graph get() = selected.value
+    @Synchronized fun switch(id: String) {
+        val old = graph
+        check(!old.agent.hasRuns()) { getString(R.string.remote_busy) }
+        val next = create(id)
+        if (next === old) return
+        servers.select(id)
+        if (id.isEmpty()) local.prefs.edit().putBoolean("agent_remote",false).apply()
+        selected.value = next
+        if (!next.ready.value) next.initialize() else next.queue.wake()
+        old.ssh?.let { transport ->
+            local.scope.launch {
+                old.terminals.values.forEach { it.close() }
+                transport.close()
+                old.scope.coroutineContext.job.cancelAndJoin()
+                old.database.close()
+            }
+        }
+    }
     override fun onCreate() { super.onCreate(); graph.initialize() }
 }
-class AppGraph(val context: Context) {
+class AppGraph(val context: Context, val ssh: SshConnection? = null) {
+    val instanceId = java.util.UUID.randomUUID().toString()
+    val terminals = java.util.concurrent.ConcurrentHashMap<String, RemoteTerminal>()
+    val workspaceId = ssh?.profile?.id.orEmpty()
+    val prefs = if (ssh == null) AiSecureStore.settings(context) else context.getSharedPreferences("desk_$workspaceId", 0)
+    val requestedTask = MutableStateFlow("")
+    val selectedRemote = MutableStateFlow(prefs.getString("remote_chat", "").orEmpty())
+    val remote get() = ssh != null
+    fun isCurrent() = (context.applicationContext as? TfmApplication)?.let {
+        it.graph.workspaceId == workspaceId
+    } ?: true
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val database = AppDatabase.create(context)
+    val database = AppDatabase.create(context, workspaceId)
     val dao = database.dao()
     val settings = SettingsRepository(context)
-    val termux = TermuxGateway(context, dao)
+    val termux = TermuxGateway(context, dao) { !remote && isCurrent() }
     val builtin = BuiltinShellGateway(context, dao, scope)
-    val commands = TerminalRoutingGateway(termux, builtin) {
+    private val routing = TerminalRoutingGateway(termux, builtin) {
         TerminalChoice.normalizePrimary(AiSecureStore.settings(context).getString(TerminalChoice.KEY_PRIMARY, TerminalChoice.BUILTIN))
     }
-    val files = TermuxFileRepository(context, termux)
+    val workspace: WorkspaceProvider = if (ssh == null) LocalWorkspaceProvider(context, termux, routing)
+        else RemoteWorkspaceProvider(context, ssh, dao, scope)
+    val commands: WorkspaceProvider get() = workspace
+    val files get() = workspace.files
     val chatGpt = ChatGptAuth(context, scope) { agent.stopAll() }
     val openCode = OpenCodeManager(context, termux)
     val openCodeAuth = OpenCodeConsoleAuth(context, scope)
@@ -43,15 +89,17 @@ class AppGraph(val context: Context) {
         scope.launch {
             try {
                 settings.initialize()
-                AgentWorkspace.initializeLocal(context)
+                if (!remote) AgentWorkspace.initializeLocal(context)
                 chatGpt.load()
                 openCodeAuth.load()
-                LegacyMigration(context, database).run()
+                if (!remote) LegacyMigration(context, database).run()
                 dao.interruptStreams()
                 dao.pruneFileResults()
-                if (dao.allSessions().isEmpty()) dao.saveSession(SessionRecord("default", "Termux", "~/"))
-                agent.restoreInterruptedRuns()
-                queue.start()
+                if (dao.allSessions().isEmpty()) dao.saveSession(SessionRecord("default", ssh?.profile?.host ?: "Termux", workspace.directory))
+                if (!remote) {
+                    agent.restoreInterruptedRuns()
+                    queue.start()
+                } else if (ssh?.profile?.autoConnect == true) launch { runCatching { ssh.probe() } }
                 ready.value = true
                 BackgroundWorkCoordinator.refresh(context)
                 updates.autoCheck()

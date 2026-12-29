@@ -15,7 +15,7 @@ class CommandResultService : Service() {
         inFlight++
         latestStart = startId
         scope.launch {
-            try { graph().commands.accept(intent) }
+            try { (applicationContext as TfmApplication).local.termux.accept(intent) }
             finally {
                 withContext(Dispatchers.Main) {
                     inFlight--

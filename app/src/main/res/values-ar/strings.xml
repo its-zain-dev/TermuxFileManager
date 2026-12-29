@@ -704,7 +704,7 @@
     <string name="mission">مركز الفريق</string>
     <string name="palette">الأوامر والملفات</string>
     <string name="split_view">تقسيم مساحة العمل</string>
-    <string name="dock_hint">اضغط الرقم لإخفاء اختصار، ثم أضفه مجدداً لنقله إلى نهاية الشريط.</string>
+    <string name="dock_hint">تظهر الاختصارات المرقّمة أول قائمة التنقل. اضغط الرقم لإلغاء التثبيت أو + للتثبيت.</string>
     <string name="pin_tab">تثبيت أو إلغاء التثبيت</string>
     <string name="theme_catppuccin">كاتبوتشين</string>
     <string name="theme_dracula">دراكولا</string>
@@ -751,4 +751,11 @@
     <string name="changes_folder_title">مجلد عادي خارج Git</string>
     <string name="changes_folder_hint">يمكنك مراجعة تعديلات المساعد هنا دون Git. لمقارنة المشروع اختر جلسة داخل مستودع Git من إعدادات المحادثة.</string>
     <string name="changes_view_chat">تعديلات المحادثة (%1$d)</string>
+    <string name="task_completed">اكتملت المهمة</string>
+    <string name="task_failed">تعذّر إكمال المهمة</string>
+    <string name="task_disconnected">اتصال السيرفر يحتاج إلى تدخلك</string>
+    <string name="build_finished">اكتمل البناء</string>
+    <string name="tests_finished">اكتملت الاختبارات</string>
+    <string name="team_finished">انتهى جميع أعضاء الفريق</string>
+    <string name="runtime_step">الخطوة %1$d</string>
 </resources>

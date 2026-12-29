@@ -31,11 +31,18 @@ public final class AiApiClient {
 
     public static JSONObject payload(Context context, AiProvider provider, String model,
             JSONArray history, String imagePath, int maxTokens, Set<String> nativeTools) throws Exception {
-        String image = readImageBase64(imagePath);
-        if ("gemini".equals(provider.type)) return geminiBody(context, model, history, image, maxTokens, nativeTools);
-        if ("anthropic".equals(provider.type)) return anthropicBody(context, model, history, image, maxTokens).put("stream", true);
-        if ("cohere".equals(provider.type)) return cohereBody(context, model, history, image, maxTokens).put("stream", true);
-        return openAiBody(context, provider, model, history, image, maxTokens, nativeTools).put("stream", true);
+        java.util.List<String> images = new java.util.ArrayList<>();
+        if (imagePath != null && !imagePath.trim().isEmpty()) {
+            for (String path : imagePath.split("\n")) {
+                String data = readImageBase64(path);
+                if (data.isEmpty() || images.size() >= 6) throw new IllegalArgumentException("image_unavailable");
+                images.add(data);
+            }
+        }
+        if ("gemini".equals(provider.type)) return geminiBody(context, model, history, images, maxTokens, nativeTools);
+        if ("anthropic".equals(provider.type)) return anthropicBody(context, model, history, images, maxTokens).put("stream", true);
+        if ("cohere".equals(provider.type)) return cohereBody(context, model, history, images, maxTokens).put("stream", true);
+        return openAiBody(context, provider, model, history, images, maxTokens, nativeTools).put("stream", true);
     }
 
     public static void decode(String type, JSONObject root, StreamListener listener, StringBuilder output) {
@@ -71,10 +78,17 @@ public final class AiApiClient {
         if ("anthropic".equals(providerType)) {
             JSONObject delta = root.optJSONObject("delta");
             String type = delta == null ? root.optString("type", "") : delta.optString("type", "");
-            if ("thinking_delta".equals(type)) emitThinking(delta.optString("thinking", ""), listener);
+            if ("input_json_delta".equals(type)) {
+                listener.onToolCallDelta(root.optInt("index"), "", "", delta.optString("partial_json"));
+            } else if ("thinking_delta".equals(type)) emitThinking(delta.optString("thinking", ""), listener);
             else if ("text_delta".equals(type)) emitText(delta.optString("text", ""), listener, output);
             else if ("content_block_start".equals(root.optString("type", ""))) {
                 JSONObject block = root.optJSONObject("content_block");
+                if (block != null && "tool_use".equals(block.optString("type"))) {
+                    JSONObject initial = block.optJSONObject("input");
+                    listener.onToolCallDelta(root.optInt("index"), block.optString("id"), block.optString("name"),
+                            initial != null && initial.length() > 0 ? initial.toString() : "");
+                }
                 if (block != null && "text".equals(block.optString("type"))) emitText(block.optString("text", ""), listener, output);
                 if (block != null && "thinking".equals(block.optString("type"))) emitThinking(block.optString("thinking", ""), listener);
             } else if ("message".equals(root.optString("type", ""))) {
@@ -83,6 +97,9 @@ public final class AiApiClient {
                     for (int i = 0; i < blocks.length(); i++) {
                         JSONObject block = blocks.optJSONObject(i);
                         if (block == null) continue;
+                        if ("tool_use".equals(block.optString("type"))) {
+                            listener.onToolCallDelta(i, block.optString("id"), block.optString("name"), block.optString("input","{}"));
+                        }
                         if ("thinking".equals(block.optString("type"))) emitThinking(block.optString("thinking", ""), listener);
                         else if ("text".equals(block.optString("type"))) emitText(block.optString("text", ""), listener, output);
                     }
@@ -147,7 +164,7 @@ public final class AiApiClient {
                 JSONArray parts = (JSONArray) content;
                 for (int j = 0; j < parts.length(); j++) {
                     JSONObject p = parts.optJSONObject(j);
-                    if (p != null) emitText(p.optString("text", ""), listener, output);
+                    if (p != null && ("text".equals(p.optString("type", "text")) || "output_text".equals(p.optString("type")))) emitText(p.optString("text", ""), listener, output);
                 }
             }
             if ("tool_calls".equals(choice.optString("finish_reason"))) listener.onToolCallsComplete();
@@ -167,7 +184,7 @@ public final class AiApiClient {
         try { listener.onThinking(text); } catch (Exception ignored) { }
     }
 
-    private static JSONObject openAiBody(Context context, AiProvider provider, String model, JSONArray history, String image, int maxTokens, Set<String> nativeTools) throws Exception {
+    private static JSONObject openAiBody(Context context, AiProvider provider, String model, JSONArray history, java.util.List<String> images, int maxTokens, Set<String> nativeTools) throws Exception {
         JSONObject body = new JSONObject().put("model", model);
         String effort = reasoningEffort(context, model);
         if ("openai".equals(provider.id) && !effort.isEmpty()) {
@@ -194,10 +211,10 @@ public final class AiApiClient {
             String role = m.optString("role", "user");
             String text = m.optString("text", "");
             JSONObject out = new JSONObject().put("role", role);
-            if (!image.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
+            if (!images.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
                 JSONArray content = new JSONArray();
                 content.put(new JSONObject().put("type", "text").put("text", text));
-                content.put(new JSONObject().put("type", "image_url")
+                for (String image : images) content.put(new JSONObject().put("type", "image_url")
                         .put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + image).put("detail", "high")));
                 out.put("content", content);
             } else {
@@ -217,7 +234,7 @@ public final class AiApiClient {
         return body;
     }
 
-    private static JSONObject anthropicBody(Context context, String model, JSONArray history, String image, int maxTokens) throws Exception {
+    private static JSONObject anthropicBody(Context context, String model, JSONArray history, java.util.List<String> images, int maxTokens) throws Exception {
         int thinkingBudget = AiSecureStore.settings(context).getInt("thinking_budget_tokens", 0);
         // Anthropic requires one total limit that includes both thinking and visible output.
         long textTokens = maxTokens > 0 ? maxTokens : 8192;
@@ -244,10 +261,10 @@ public final class AiApiClient {
             String role = m.optString("role", "user");
             String text = m.optString("text", "");
             JSONObject out = new JSONObject().put("role", "assistant".equals(role) ? "assistant" : "user");
-            if (!image.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
+            if (!images.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
                 JSONArray c = new JSONArray();
                 c.put(new JSONObject().put("type", "text").put("text", text));
-                c.put(new JSONObject().put("type", "image")
+                for (String image : images) c.put(new JSONObject().put("type", "image")
                         .put("source", new JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", image)));
                 out.put("content", c);
             } else {
@@ -258,7 +275,7 @@ public final class AiApiClient {
         return body.put("messages", messages);
     }
 
-    private static JSONObject cohereBody(Context context, String model, JSONArray history, String image, int maxTokens) throws Exception {
+    private static JSONObject cohereBody(Context context, String model, JSONArray history, java.util.List<String> images, int maxTokens) throws Exception {
         JSONObject body = new JSONObject().put("model", model);
         if (maxTokens > 0) body.put("max_tokens", maxTokens);
         JSONArray messages = new JSONArray();
@@ -269,10 +286,10 @@ public final class AiApiClient {
             String role = m.optString("role", "user");
             JSONObject out = new JSONObject().put("role", "assistant".equals(role) ? "assistant" : "user");
             String text = m.optString("text", "");
-            if (!image.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
+            if (!images.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
                 JSONArray c = new JSONArray();
                 c.put(new JSONObject().put("type", "text").put("text", text));
-                c.put(new JSONObject().put("type", "image_url")
+                for (String image : images) c.put(new JSONObject().put("type", "image_url")
                         .put("image_url", new JSONObject().put("url", "data:image/jpeg;base64," + image)));
                 out.put("content", c);
             } else {
@@ -283,7 +300,7 @@ public final class AiApiClient {
         return body.put("messages", messages);
     }
 
-    private static JSONObject geminiBody(Context context, String model, JSONArray history, String image, int maxTokens, Set<String> nativeTools) throws Exception {
+    private static JSONObject geminiBody(Context context, String model, JSONArray history, java.util.List<String> images, int maxTokens, Set<String> nativeTools) throws Exception {
         JSONObject body = new JSONObject()
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", systemPrompt(context, nativeTools != null && !nativeTools.isEmpty())))));
         JSONArray contents = new JSONArray();
@@ -292,8 +309,8 @@ public final class AiApiClient {
             if (m == null) continue;
             String role = "assistant".equals(m.optString("role")) ? "model" : "user";
             JSONArray parts = new JSONArray().put(new JSONObject().put("text", m.optString("text", "")));
-            if (!image.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
-                parts.put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", image)));
+            if (!images.isEmpty() && i == history.length() - 1 && "user".equals(role)) {
+                for (String image : images) parts.put(new JSONObject().put("inline_data", new JSONObject().put("mime_type", "image/jpeg").put("data", image)));
             }
             contents.put(new JSONObject().put("role", role).put("parts", parts));
         }
@@ -369,7 +386,7 @@ public final class AiApiClient {
         } else if (!includeSkills) {
             prompt.append("\n[INFERENCE-ONLY MODE] OpenCode is used only for inference and session handling. ")
                     .append("Do not use its tools, MCP servers, plugins, skills, or subagents. ")
-                    .append("Use only the TFM tfm_action protocol for app and Termux actions.");
+                    .append(nativeTools ? "Use only native functions for actions." : "Use the TFM tfm_action protocol for actions.");
         }
         // User instructions go last and only once (the workspace copies repeat the app settings).
         String[] keys = {"agent_workspace_memory", "custom_system_prompt", "agent_workspace_system_prompt", "agent_instructions", "agent_workspace_instructions"};

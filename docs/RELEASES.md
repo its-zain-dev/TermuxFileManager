@@ -33,7 +33,7 @@ Android may offer a [Play Protect scan](https://support.google.com/googleplay/an
 The GitHub release includes the APK checksum and the SHA-256 fingerprint of the signing certificate. The checksum changes with the file. The certificate identifies the publisher across releases. To check that a new APK uses the same signing identity as a previously trusted GitHub build, run the Android SDK Build Tools command on each and compare the signer certificate digests.
 
 ```sh
-apksigner verify --verbose --print-certs CodeSkiff-v3.0.0-Android-signed.apk
+apksigner verify --verbose --print-certs CodeSkiff-v3.1.0-Android-signed.apk
 ```
 
 An F-Droid build may have a different signer. Never uninstall to work around a signature mismatch.

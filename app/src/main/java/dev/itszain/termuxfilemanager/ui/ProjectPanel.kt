@@ -27,7 +27,7 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
                           terminal: (String,String) -> Unit, ask: (String) -> Unit) {
     val graph = model.graph
     val scope = rememberCoroutineScope()
-    val path = AgentPaths.sessionWorkdir(directory)
+    val path = if (graph.remote) directory else AgentPaths.sessionWorkdir(directory)
     var section by remember { mutableIntStateOf(0) }
     var query by remember(section) { mutableStateOf("") }
     var result by remember(section,path) { mutableStateOf(JSONObject()) }
@@ -54,9 +54,9 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
         val data = JSONObject().put("root",path).put("op",op).put("query",query).put("id",snapshot)
             .put("name",row?.optString("name")).put("expected",row?.optString("expected"))
         val script = withContext(Dispatchers.IO) { graph.context.assets.open("studio.py").bufferedReader().use { it.readText() } }
-        val answer = graph.termux.execute(CommandSpec("Studio · $op", ownerId="studio", label=op, kind="files",
+        val answer = graph.workspace.execute(CommandSpec("Studio · $op", ownerId="studio", label=op, kind="files",
             executable="\$PREFIX/bin/python", arguments=listOf("-c",script), stdin=data.toString()),120000)
-        graph.termux.deleteCommand(answer.id)
+        graph.dao.deleteCommand(answer.id)
         check(answer.exitCode == 0) { answer.stderr }
         val obj = JSONObject(answer.stdout)
         check(!obj.has("error")) { obj.optString("error") }
@@ -69,8 +69,8 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
         val script = if (git && command != AssistantDiff.projectDiffCommand) {
             AssistantDiff.requireGitTree + "\n" + command
         } else command
-        val response = graph.termux.execute(CommandSpec(script,path,"Studio","studio"))
-        graph.termux.deleteCommand(response.id)
+        val response = graph.workspace.execute(CommandSpec(script,path,"Studio","studio"))
+        graph.dao.deleteCommand(response.id)
         when {
             !git -> output = response.output.take(48000)
             response.exitCode != 0 -> error = response.stderr.lineSequence()
@@ -127,7 +127,7 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
                         TextButton({ ask("Use these project symbols as a starting point. Inspect references and explain dependencies.\n" +
                             rows.take(40).joinToString("\n") { it.toString() }) }, enabled = rows.isNotEmpty()) { Text(stringResource(R.string.assistant)) }
                     }
-                    if (rows.isNotEmpty() && graph.embeddings.enabled() && !prefs.getBoolean("agent_remote", false)) {
+                    if (rows.isNotEmpty() && !graph.remote && graph.embeddings.enabled() && !prefs.getBoolean("agent_remote", false)) {
                         TextButton({ semantic = true }, enabled = !loading && query.isNotBlank()) {
                             Text(stringResource(R.string.semantic_order))
                         }
@@ -266,7 +266,7 @@ internal fun ProjectPanel(model: WorkspaceModel, directory: String, open: (Strin
         confirmButton={ Button({
             val command = launch
             launch=""
-            run { graph.termux.submit(CommandSpec(command, path, "Studio", model.sessionId.value, background = false)) }
+            run { graph.workspace.submit(CommandSpec(command, path, "Studio", model.sessionId.value, background = false)) }
         }) { Text(stringResource(R.string.run)) } },
         dismissButton={ TextButton({launch=""}) { Text(stringResource(R.string.cancel)) } })
     selected?.let { file ->

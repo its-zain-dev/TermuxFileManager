@@ -37,6 +37,23 @@ class ProviderGatewayTest {
         AiSecureStore.settings(context).edit().putString("model_$provider", "test-model").putString("endpoint_$provider", server.url(path).toString()).commit()
         return ProviderGateway(context, client, { "test-key" }, { true })
     }
+    @Test fun duplicateEventIdsAndParallelArgumentsAreDecodedOnce() = runBlocking {
+        val start = """{"choices":[{"delta":{"content":"مرحبا ","tool_calls":[{"index":0,"id":"a","function":{"name":"read_file","arguments":"{\"path\":"}},{"index":1,"id":"b","function":{"name":"app_info","arguments":"{"}}]}}]}"""
+        val end = """{"choices":[{"delta":{"tool_calls":[{"index":1,"function":{"arguments":"}"}},{"index":0,"function":{"arguments":"\"/work/a\"}"}}]},"finish_reason":"tool_calls"}]}"""
+        // Force HTTP/1.1 so MockWebServer applies real HTTP chunk framing.
+        client = client.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).build()
+        val first = "id: 1\ndata: $start\n\n"
+        val sse=first+first+"id: 2\ndata: $end\n\ndata: [DONE]\n\n"
+        server.enqueue(MockResponse().setHeader("Content-Type","text/event-stream").setChunkedBody(sse,3))
+        val events=gateway("openai").stream(AiRequest("openai",listOf("user" to "inspect"),
+            nativeTools=setOf("app_info","read_file"))).toList()
+        assertEquals("مرحبا ",events.filterIsInstance<AiEvent.Text>().joinToString("") { it.value })
+        val tools=events.filterIsInstance<AiEvent.ToolCall>().associateBy { it.id }
+        assertEquals(setOf("a","b"),tools.keys)
+        assertEquals("/work/a",JSONObject(tools.getValue("a").arguments).getString("path"))
+        assertEquals("{}",tools.getValue("b").arguments)
+    }
+
     @Test fun anOutputLengthFinishPreservesTextAndRequestsContinuation() = runBlocking {
         server.enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(
             """data: {"choices":[{"delta":{"content":"Partial answer"},"finish_reason":"length"}]}""" + "\n\ndata: [DONE]\n\n"

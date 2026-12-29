@@ -16,8 +16,9 @@ VERSION = 1
 EDITOR_LIMIT = 256 * 1024
 GREP_FILE_LIMIT = 512 * 1024
 IMAGE_LIMIT = 4 * 1024 * 1024
-HOME = '/data/data/com.termux/files/home'
-PREFIX = '/data/data/com.termux/files/usr'
+REMOTE = os.environ.get('TFM_REMOTE') == '1'
+HOME = os.path.expanduser('~') if REMOTE else '/data/data/com.termux/files/home'
+PREFIX = '/usr' if REMOTE else '/data/data/com.termux/files/usr'
 
 CODE_EXTS = {
     'kt', 'kts', 'java', 'py', 'pyw', 'js', 'jsx', 'mjs', 'cjs', 'ts', 'tsx',

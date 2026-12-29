@@ -15,14 +15,20 @@ class WorkspaceUiTest {
         runBlocking { compose.activity.graph().settings.set("language", "en") }
         compose.waitForIdle()
     }
+    private fun navigate(label:String, menu:String="Navigation") {
+        compose.onNodeWithContentDescription(menu).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText(label)[0].performScrollTo().performClick()
+        compose.waitForIdle()
+    }
     @Test fun allMainDestinationsAndSettingsAreReachable() {
-        compose.onAllNodesWithText("Terminal")[0].performClick()
+        navigate("Terminal")
         compose.onNodeWithText("Shell command").assertExists()
-        compose.onAllNodesWithText("Assistant")[0].performClick()
+        navigate("Assistant")
         compose.onNodeWithText("What are you working on?").assertExists()
-        compose.onAllNodesWithText("Tools")[0].performClick()
+        navigate("Tools")
         compose.onNodeWithText("Working directory").assertExists()
-        compose.onNodeWithContentDescription("Settings").performClick()
+        navigate("Settings")
         compose.onNodeWithText("Appearance").assertExists()
     }
     @Test fun languageAndThemeSurviveActivityRecreation() {
@@ -30,12 +36,12 @@ class WorkspaceUiTest {
         compose.waitForIdle()
         compose.activityRule.scenario.recreate()
         compose.waitUntil(60000) { compose.onAllNodesWithText("الملفات").fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodesWithText("الطرفية")[0].performClick()
+        navigate("الطرفية","التنقل")
         compose.onNodeWithText("أمر Shell").assertExists()
         runBlocking { compose.activity.graph().settings.set("language", "en"); compose.activity.graph().settings.set("theme", "system") }
     }
     @Test fun toolHubPreparesAnEditableRequestWithoutSendingIt() {
-        compose.onAllNodesWithText("Tools")[0].performClick()
+        navigate("Tools")
         compose.onNodeWithTag("tools-list").performScrollToNode(hasText("Active model and session"))
         compose.onNodeWithText("Active model and session").performClick()
         compose.onNodeWithText("Prepare assistant request").performClick()

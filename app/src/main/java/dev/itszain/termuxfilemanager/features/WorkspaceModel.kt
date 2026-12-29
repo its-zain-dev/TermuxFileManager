@@ -16,8 +16,8 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
     val chats = graph.dao.chats().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val settings = graph.settings.appearance.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
     val snippets = graph.settings.snippets.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.defaultSnippets())
-    val sessionId = MutableStateFlow(AiSecureStore.settings(graph.context).getString("active_terminal_session", "default").orEmpty())
-    val chatId = MutableStateFlow(AiSecureStore.settings(graph.context).getString("active_ai_chat", "").orEmpty())
+    val sessionId = MutableStateFlow(graph.prefs.getString("active_terminal_session", "default").orEmpty())
+    val chatId = MutableStateFlow(graph.prefs.getString("active_ai_chat", "").orEmpty())
     val suggestedPrompt = MutableStateFlow<String?>(null)
     val error = MutableStateFlow<String?>(null)
     val commands = sessionId.flatMapLatest { graph.dao.commands(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -39,12 +39,12 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
 
     fun selectSession(id: String) {
         sessionId.value = id
-        viewModelScope.launch { graph.settings.set("active_terminal_session", id) }
+        graph.prefs.edit().putString("active_terminal_session", id).apply()
     }
 
     fun selectChat(id: String) {
         chatId.value = id
-        viewModelScope.launch { graph.settings.set("active_ai_chat", id) }
+        graph.prefs.edit().putString("active_ai_chat", id).apply()
     }
 
     fun newSession(name: String, path: String) {
@@ -134,7 +134,7 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
         val current = chats.value.firstOrNull { it.id == chatId.value }
         return buildString {
             append("# ").append(current?.name ?: "CodeSkiff Conversation").append("\n\n")
-            messages.value.forEach { msg ->
+            Transcript().project(messages.value).map { it.row }.forEach { msg ->
                 if (msg.role in setOf("user", "assistant")) {
                     append("## ").append(if (msg.role == "user") "User" else "Assistant").append("\n\n")
                     append(msg.text.trim()).append("\n\n")

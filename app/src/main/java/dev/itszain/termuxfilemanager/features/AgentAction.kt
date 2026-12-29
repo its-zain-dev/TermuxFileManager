@@ -29,7 +29,10 @@ data class AgentAction(val tool: String, val json: String, val reviewedTool: Cus
             require(call.namespace in setOf("", "termux")) { "unknown_tool_namespace" }
             val name = AgentTools.canonical(call.name)
             val spec = AgentTools.catalog(context).firstOrNull { it.name == name } ?: error("unknown_action")
-            val args = runCatching { JSONObject(call.arguments) }.getOrElse {
+            val args = runCatching {
+                val parser = org.json.JSONTokener(call.arguments)
+                (parser.nextValue() as JSONObject).also { require(parser.nextClean() == '\u0000') }
+            }.getOrElse {
                 error("Tool arguments were cut off or are not valid JSON (output token limit). Write large files in parts: create_file with the first part, then edit_file to add the rest.")
             }
             spec.fields.forEach { require(args.opt(it) is String) { "Missing string argument: $it" } }

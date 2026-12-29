@@ -204,7 +204,7 @@ class OpenCodeGateway(private val context: Context, private val manager: OpenCod
                 }
                 val prompt = buildPrompt(request, fresh)
                 val body = JSONObject().put("text", prompt)
-                attachment(request.imagePath)?.let { body.put("files", JSONArray().put(it)) }
+                request.imagePath.lines().mapNotNull { attachment(it) }.takeIf { it.isNotEmpty() }?.let { body.put("files", JSONArray(it)) }
                 val promptResponse = api.newCall(auth(connection, "/api/session/${encode(sessionId)}/prompt")
                     .post(body.toString().toRequestBody(json)).build()).await()
                 promptResponse.use { reply ->

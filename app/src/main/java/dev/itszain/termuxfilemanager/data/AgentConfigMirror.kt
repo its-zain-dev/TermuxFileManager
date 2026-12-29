@@ -82,7 +82,7 @@ class AgentConfigMirror(private val graph: AppGraph) {
     companion object {
         @JvmStatic
         fun enqueue(context: Context) {
-            if (TermuxCommandRunner.hasPermission(context)) {
+            if (TermuxCommandRunner.hasPermission(context) && (context.applicationContext as? TfmApplication)?.graph?.remote != true) {
                 (context.applicationContext as? TfmApplication)?.graph?.configMirror?.updates?.trySend(Unit)
             }
         }

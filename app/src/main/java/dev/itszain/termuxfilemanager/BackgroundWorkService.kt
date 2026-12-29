@@ -127,7 +127,7 @@ object BackgroundWorkCoordinator {
     }
 
     fun notifyApprovalNeeded(context: Context, requestId: String, chatId: String, title: String, detail: String, quickApprove: Boolean = true) {
-        if (!canNotify(context)) return
+        if (!canNotify(context) || !AiSecureStore.settings(context).getBoolean("notify_waiting", true)) return
         ensureChannels(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val notifId = approvalNotificationId(requestId)
@@ -163,6 +163,7 @@ object BackgroundWorkCoordinator {
         )
         val notification = builder
             .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentTitle(title)
             .setContentText(detail.take(160))
             .setStyle(Notification.BigTextStyle().bigText(detail.take(500)))
@@ -325,8 +326,10 @@ class BackgroundWorkService : Service() {
             @Suppress("DEPRECATION") Notification.Builder(this)
         }
         builder.setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentTitle(title)
             .setContentText(detail.take(140))
+            .setUsesChronometer(true)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openPending)

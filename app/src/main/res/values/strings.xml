@@ -704,7 +704,7 @@
     <string name="mission">Mission control</string>
     <string name="palette">Commands and files</string>
     <string name="split_view">Split workspace</string>
-    <string name="dock_hint">Tap the number to hide a dock item. Add it again to move it to the end.</string>
+    <string name="dock_hint">Numbered destinations appear first in the navigation menu. Tap a number to unpin, or + to pin.</string>
     <string name="pin_tab">Pin or unpin</string>
     <string name="theme_catppuccin">Catppuccin</string>
     <string name="theme_dracula">Dracula</string>
@@ -751,4 +751,11 @@
     <string name="changes_folder_title">This folder is outside Git</string>
     <string name="changes_folder_hint">Review assistant edits without Git. For a project diff, choose a session inside a Git repository in the conversation settings.</string>
     <string name="changes_view_chat">View conversation changes (%1$d)</string>
+    <string name="task_completed">Task completed</string>
+    <string name="task_failed">Task failed</string>
+    <string name="task_disconnected">SSH connection needs attention</string>
+    <string name="build_finished">Build completed</string>
+    <string name="tests_finished">Tests completed</string>
+    <string name="team_finished">All teammates finished</string>
+    <string name="runtime_step">Step %1$d</string>
 </resources>

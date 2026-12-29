@@ -13,23 +13,29 @@ import java.io.File
 
 object ResponsesCodec {
     fun payload(model: String, request: AiRequest, instructions: String, context: Context? = null): JSONObject {
+        fun JSONArray.images(): JSONArray = apply {
+            for (path in request.imagePath.lines().filter { it.isNotBlank() }.take(6)) {
+                val file = File(path)
+                require(file.length() <= 8 * 1024 * 1024) { "image_too_large" }
+                put(JSONObject().put("type", "input_image").put("image_url",
+                    "data:image/jpeg;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)))
+            }
+        }
         val input = JSONArray()
         request.history.forEachIndexed { index, (role, text) ->
             val content = JSONArray().put(JSONObject().put("type", if(role == "assistant") "output_text" else "input_text").put("text", text))
             if(index == request.history.lastIndex && role == "user" && request.imagePath.isNotBlank()) {
-                val file = File(request.imagePath); require(file.length() <= 8 * 1024 * 1024) { "image_too_large" }
-                content.put(JSONObject().put("type", "input_image").put("image_url", "data:image/jpeg;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)))
+                if (request.responseItems == null) content.images()
             }
             input.put(JSONObject().put("role", role).put("content", content))
         }
         val actualInput = request.responseItems?.let { items -> JSONArray().apply { items.forEach { put(JSONObject(it)) } } } ?: input
         if(request.responseItems != null && request.imagePath.isNotBlank()) {
-            val file = File(request.imagePath); require(file.length() <= 8 * 1024 * 1024) { "image_too_large" }
             for(i in actualInput.length()-1 downTo 0) {
                 val item = actualInput.getJSONObject(i)
                 if(item.optString("role") == "user") {
                     item.put("content", JSONArray().put(JSONObject().put("type", "input_text").put("text", item.optString("content")))
-                        .put(JSONObject().put("type", "input_image").put("image_url", "data:image/jpeg;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP))))
+                        .images())
                     break
                 }
             }
