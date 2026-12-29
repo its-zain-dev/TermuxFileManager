@@ -45,10 +45,10 @@ internal fun ChatImage(source: String, label: String, trusted: Boolean = false) 
     val context = LocalContext.current
     val url = source.toHttpUrlOrNull()
     val scope = rememberCoroutineScope()
-    var allow by remember(source) { mutableStateOf(trusted) }
+    var allow by remember(source, trusted) { mutableStateOf(trusted) }
     var preview by remember(source) { mutableStateOf<Bitmap?>(null) }
     var full by remember { mutableStateOf(false) }
-    var error by remember(source) { mutableStateOf(false) }
+    var error by remember(source, trusted) { mutableStateOf(false) }
     if (!allow) {
         if (url == null && !source.startsWith('/') && !source.startsWith("~/")) return
         OutlinedButton({ allow = true }) {
@@ -57,8 +57,9 @@ internal fun ChatImage(source: String, label: String, trusted: Boolean = false) 
         }
         return
     }
-    val data by produceState<Any?>(null, source) {
-        value = withContext(Dispatchers.IO) {
+    var data by remember(source, trusted) { mutableStateOf<Any?>(null) }
+    LaunchedEffect(source, trusted) {
+        data = withContext(Dispatchers.IO) {
             try {
                 when {
                     trusted -> File(source).canonicalFile.also {
@@ -76,8 +77,9 @@ internal fun ChatImage(source: String, label: String, trusted: Boolean = false) 
                     else -> android.util.Base64.decode(context.graph().files.readBase64(source).base64,android.util.Base64.DEFAULT)
                 }
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { error = true; null }
+            catch (_: Exception) { null }
         }
+        error = data == null
     }
     if (error) Text(tr("Image unavailable","تعذّر تحميل الصورة"),color=MaterialTheme.colorScheme.error)
     else if (data == null) CircularProgressIndicator(Modifier.size(24.dp))
