@@ -27,6 +27,10 @@ class WorkspaceUpgradeTest {
             stream.append(control.drop(split))
             assertEquals("مرحبا سأفحص الملف",stream.text(true))
         }
+        for ((key, value) in listOf("role" to "tool", "type" to "tool_result", "type" to "reasoning")) {
+            val frame = """{"$key":"$value","status":"completed","content":"hidden"}"""
+            assertEquals("", AssistantStream.historical(frame))
+        }
         val broken=AssistantStream()
         broken.append("""{"tool_calls":[{"id":"abc","arg""")
         assertTrue(broken.incomplete())

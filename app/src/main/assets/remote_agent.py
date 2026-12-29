@@ -292,7 +292,11 @@ class PublicText:
                             value = json.loads(raw)
                             if self.control(value):
                                 self.invalid = True
-                                if isinstance(value, dict) and isinstance(value.get("content"), str):
+                                if (isinstance(value, dict) and isinstance(value.get("content"), str)
+                                        and value.get("status") in ("continue", "final", "done", "completed")
+                                        and value.get("role") not in ("tool", "function")
+                                        and value.get("type") not in ("reasoning", "tool_use", "tool_result")
+                                        and "tfm_action" not in value):
                                     inner = PublicText()
                                     inner.feed(value["content"])
                                     self.parts.append(inner.text())
@@ -325,8 +329,15 @@ class PublicText:
             return any(map(cls.control, obj))
         if not isinstance(obj, dict):
             return False
-        return (bool(obj.keys() & {"tfm_action", "tool_calls", "call_id", "tool_call_id", "function_call"})
-                or "arguments" in obj and ("name" in obj or "tool" in obj)
+        kind = obj.get("type")
+        choices = obj.get("choices")
+        return (bool(obj.keys() & {"tfm_action", "tool_calls", "call_id", "tool_call_id", "function_call",
+                                   "reasoning_content", "tool_use_id"})
+                or obj.get("role") in ("tool", "function")
+                or isinstance(kind, str) and (kind.startswith("response.") or
+                        kind in ("reasoning", "tool_use", "tool_result", "function_call"))
+                or isinstance(choices, list) and len(choices) > 0 and isinstance(choices[0], dict) and "delta" in choices[0]
+                or "arguments" in obj and ("name" in obj or "tool" in obj or "command" in obj)
                 or "command" in obj and "workdir" in obj
                 or isinstance(obj.get("tool"), str) and obj.get("tool") in FIELDS
                 or obj.get("status") in ("continue", "final", "done", "completed") and "content" in obj

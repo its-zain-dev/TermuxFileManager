@@ -10,6 +10,8 @@ import dev.itszain.termuxfilemanager.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.UUID
 
 data class FileTab(val id: String = UUID.randomUUID().toString(), val path: String = "~/") {
@@ -50,9 +52,25 @@ data class BatchProgress(
 data class Collision(val entry: FileEntry, val answer: CompletableDeferred<String?>)
 
 class FilesModel(val graph: AppGraph) : ViewModel() {
-    val state = MutableStateFlow(FilesState(path = graph.workspace.directory))
-    val tabs = MutableStateFlow(listOf(FileTab(path = graph.workspace.directory)))
-    val activeTabIndex = MutableStateFlow(0)
+    private val restored = runCatching { JSONObject(graph.prefs.getString("folder_tabs", "{}").orEmpty()) }
+        .getOrDefault(JSONObject())
+    val tabs = MutableStateFlow(restored.optJSONArray("items")?.let { items ->
+        List(minOf(6, items.length())) { items.optJSONObject(it) }.mapNotNull { item ->
+            val id = item?.optString("id") ?: return@mapNotNull null
+            val path = item.optString("path")
+            if (id.isBlank() || path.isBlank()) null else FileTab(id, path)
+        }.distinctBy { it.id }
+    }.orEmpty().ifEmpty { listOf(FileTab(path = graph.workspace.directory)) })
+    val activeTabIndex = MutableStateFlow(restored.optInt("active").coerceIn(tabs.value.indices))
+    val state = MutableStateFlow(FilesState(path = tabs.value[activeTabIndex.value].path))
+
+    private fun saveTabs() {
+        val items = JSONArray()
+        for (tab in tabs.value) items.put(JSONObject().put("id",tab.id).put("path",tab.path))
+        val json = JSONObject().put("active",activeTabIndex.value).put("items",items)
+        graph.prefs.edit().putString("folder_tabs", json.toString()).apply()
+    }
+
     val clipboard = MutableStateFlow<FileClipboard?>(null)
     val grepResult = MutableStateFlow<GrepResult?>(null)
     val grepLoading = MutableStateFlow(false)
@@ -74,6 +92,7 @@ class FilesModel(val graph: AppGraph) : ViewModel() {
 
     private var generation = 0
     private var listing: Job? = null
+    private var searchJob: Job? = null
     @Volatile private var cancelBatch = false
 
     fun load(
@@ -84,7 +103,7 @@ class FilesModel(val graph: AppGraph) : ViewModel() {
     ) {
         val request = ++generation
         listing?.cancel()
-        grepResult.value = null
+        clearGrep()
         val old = state.value
         state.value = if (append) {
             old.copy(loading = true, error = null)
@@ -143,29 +162,37 @@ class FilesModel(val graph: AppGraph) : ViewModel() {
     }
 
     fun searchContent(query: String, caseSensitive: Boolean = false, regex: Boolean = false) {
-        if (query.isBlank()) { grepResult.value = null; return }
-        viewModelScope.launch {
+        clearGrep()
+        if (query.isBlank()) return
+        searchJob = viewModelScope.launch {
             grepLoading.value = true
             state.update { it.copy(error = null) }
             try {
-                grepResult.value = graph.files.grep(state.value.path, query, settings.value.hidden, caseSensitive, regex)
+                val result = graph.files.grep(state.value.path, query, settings.value.hidden, caseSensitive, regex)
+                ensureActive()
+                grepResult.value = result
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 state.update { it.copy(error = error.message ?: "io") }
             } finally {
-                grepLoading.value = false
+                if (isActive) grepLoading.value = false
             }
         }
     }
 
-    fun clearGrep() { grepResult.value = null }
+    fun clearGrep() {
+        searchJob?.cancel()
+        grepLoading.value = false
+        grepResult.value = null
+    }
 
     fun addTab(path: String = state.value.path) {
         if (tabs.value.size >= 6) return
         val next = tabs.value + FileTab(path = path)
         tabs.value = next
         activeTabIndex.value = next.lastIndex
+        saveTabs()
         load(path)
     }
 
@@ -173,6 +200,7 @@ class FilesModel(val graph: AppGraph) : ViewModel() {
         val list = tabs.value
         if (index !in list.indices) return
         activeTabIndex.value = index
+        saveTabs()
         load(list[index].path)
     }
 
@@ -181,9 +209,11 @@ class FilesModel(val graph: AppGraph) : ViewModel() {
         if (list.size <= 1 || index !in list.indices) return
         val updated = list.filterIndexed { i, _ -> i != index }
         tabs.value = updated
-        val nextIndex = activeTabIndex.value.coerceAtMost(updated.lastIndex)
+        val previous = activeTabIndex.value
+        val nextIndex = if (index < previous) previous - 1 else previous.coerceAtMost(updated.lastIndex)
         activeTabIndex.value = nextIndex
-        load(updated[nextIndex].path)
+        saveTabs()
+        if (index == previous) load(updated[nextIndex].path)
     }
 
     private fun syncActiveTabPath(resolvedPath: String) {
@@ -191,6 +221,7 @@ class FilesModel(val graph: AppGraph) : ViewModel() {
         val list = tabs.value
         if (idx in list.indices && list[idx].path != resolvedPath) {
             tabs.value = list.mapIndexed { i, t -> if (i == idx) t.copy(path = resolvedPath) else t }
+            saveTabs()
         }
     }
 

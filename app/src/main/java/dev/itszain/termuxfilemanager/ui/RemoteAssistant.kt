@@ -105,9 +105,12 @@ private fun JSONObject.rows(name: String): List<JSONObject> {
     return List(arr.length()) { arr.getJSONObject(it) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((String) -> Unit)? = null,
-                             focus: Boolean = false, suggestion: kotlinx.coroutines.flow.MutableStateFlow<String?>? = null) {
+                             focus: Boolean = false, suggestion: kotlinx.coroutines.flow.MutableStateFlow<String?>? = null,
+                             toolbar: ChatControls? = null) {
+    val controls = toolbar ?: rememberChatControls()
     val prefs = graph.prefs
     val address = graph.ssh?.profile?.address ?: prefs.getString("agent_ssh", "").orEmpty()
     val client = remember(address) { RemoteAgent(graph,address) }
@@ -125,7 +128,7 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
     var approval by remember(selected) { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var effort by remember { mutableStateOf(false) }
+    var effort by controls.options
     var revision by remember { mutableIntStateOf(0) }
     var initialEvent by rememberSaveable { mutableStateOf<String?>(null) }
     var root by remember { mutableStateOf(prefs.getString("project_root","").orEmpty()) }
@@ -140,7 +143,7 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
             graph.requestedTask.value = ""
         }
     }
-    var browsing by remember { mutableStateOf(false) }
+    var browsing by controls.files
     val running = members.any { it.optString("id")==selected && it.optString("status") in setOf("running","waiting") }
     fun select(id: String) {
         graph.selectedRemote.value = id
@@ -220,17 +223,26 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
             finally { busy=false }
         }
     }
-    if (browsing) { ServerFiles(client) { browsing=false }; return }
-    Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-        if (!focus) Row(verticalAlignment=Alignment.CenterVertically) {
-            Text(tr("Background tasks","مهام الخلفية"),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-            IconButton({ select(""); revision++ },enabled=!busy) { Icon(Icons.Outlined.History,stringResource(R.string.assistant_conversations)) }
-            IconButton({ effort=!effort }) { Icon(Icons.Outlined.Tune,stringResource(R.string.agent_effort)) }
-            if (!graph.remote) IconButton({ browsing=true }) { Icon(Icons.Outlined.FolderOpen,stringResource(R.string.files)) }
-            IconButton(settings) { Icon(Icons.Outlined.Settings,stringResource(R.string.settings)) }
+    val title = tr("Background tasks","مهام الخلفية")
+    SideEffect {
+        controls.remote = true
+        controls.legacyFiles = !graph.remote
+        controls.title = title
+        controls.model = ""
+        controls.section.intValue = 0
+    }
+    LaunchedEffect(controls.history.value) {
+        if (controls.history.value) {
+            controls.history.value = false
+            browsing = false
+            select("")
+            revision++
         }
-        if (effort) {
-            Column(Modifier.heightIn(max=240.dp).verticalScroll(rememberScrollState())) {
+    }
+    if (browsing) { ServerFiles(client) { browsing=false }; return }
+    if (effort) {
+        ModalBottomSheet(onDismissRequest = { effort = false }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 EffortPicker(graph)
                 if (graph.remote) {
                     ApprovalEditor(graph,root.ifBlank { "*" })
@@ -240,9 +252,18 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
                         Text(stringResource(R.string.remote_browser))
                     }
                 }
+                TextButton({ effort = false; settings() }) { Text(stringResource(R.string.settings)) }
             }
         }
-        if (error.isNotBlank()) ErrorNotice(error) { revision++ }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        if (toolbar == null && !focus) PaneChatToolbar(controls)
+        if (error.isNotBlank()) RemoteConnectionNotice(error) {
+            // A cold start with auto-connect off requires an explicit user action.
+            // Retry only the read-only sync, never the preceding tool command.
+            graph.ssh?.paused = false
+            revision++
+        }
         if (selected.isBlank()) {
             LazyColumn(Modifier.weight(1f)) {
                 items(tasks,key={it.getString("id")}) { t ->
@@ -304,4 +325,24 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
             }
         }
     }
+}
+
+@Composable
+private fun RemoteConnectionNotice(message: String, retry: () -> Unit) {
+    var details by remember(message) { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val label = errorText(message)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(18.dp), tint = colors.error)
+        Text(label, Modifier.weight(1f).clickable { details = true }.padding(8.dp),
+            color = colors.onSurface, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        TextButton(retry) { Text(stringResource(R.string.retry)) }
+    }
+    if (details) AlertDialog(
+        onDismissRequest = { details = false },
+        text = { SelectionContainer { Text(label, Modifier.verticalScroll(rememberScrollState())) } },
+        confirmButton = { TextButton({ details = false; retry() }) { Text(stringResource(R.string.retry)) } },
+        dismissButton = { TextButton({ details = false }) { Text(stringResource(R.string.close)) } }
+    )
 }

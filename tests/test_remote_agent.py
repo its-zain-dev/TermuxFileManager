@@ -174,6 +174,21 @@ class RemoteTests(unittest.TestCase):
             self.assertEqual("ok next", reader.text())
         self.assertNotIn("private", str(agent.redacted(dict(api_key="private", detail="password=private"), "")))
 
+    def test_tool_content_is_never_a_public_status(self):
+        for value in (dict(role="tool", content="hidden", status="done"),
+                      dict(type="tool_result", content="hidden"),
+                      dict(type="reasoning", content="hidden", status="final"),
+                      dict(reasoning_content="hidden"),
+                      dict(choices=[dict(delta=dict(content="hidden"))]),
+                      dict(type="response.output_item.added", item="hidden")):
+            reader = agent.PublicText()
+            for ch in json.dumps(value):
+                reader.feed(ch)
+                self.assertEqual("", reader.text())
+        reader = agent.PublicText()
+        reader.feed('{"status":"ok","content":"an example"}')
+        self.assertEqual('{"status":"ok","content":"an example"}', reader.text())
+
     def test_config_and_scoped_grants(self):
         conn = agent.db()
         self.addCleanup(conn.close)

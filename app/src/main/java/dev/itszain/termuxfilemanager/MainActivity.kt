@@ -223,12 +223,13 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                     }
                     if (palette) CommandPalette(layout, directory.entries, { layout = it }, ::selectTab) { palette = false }
 
+                    val chatControls = rememberChatControls()
                     @Composable
-                    fun panel(key: String) {
+                    fun panel(key: String, primary: Boolean = true) {
                         when (key) {
                             "files" -> FilesScreen(files, ::openEditor, ::openTerminal, ::askAi) { nav.navigate("setup") }
                             "terminal" -> TerminalScreen(workspace, incomingPath, incomingCommand, ::askAi) { incomingPath = ""; incomingCommand = "" }
-                            "assistant" -> AssistantScreen(workspace, { nav.navigate("settings") }, { nav.navigate("setup") }, ::openTerminal, { go("opencode") }, files, focused) { openEditor(it) }
+                            "assistant" -> AssistantScreen(workspace, { nav.navigate("settings") }, { nav.navigate("setup") }, ::openTerminal, { go("opencode") }, files, focused, if (primary) chatControls else null) { openEditor(it) }
                             "preview" -> ArtifactPanel(editor, workspace, files, ::openEditor)
                             "mission" -> if (graph.remote) RemoteAssistant(graph,{showServers=true},{openEditor(it)}) else MissionPanel(workspace) { go("assistant") }
                             "project" -> ProjectPanel(workspace, directory.path, ::openEditor, ::openTerminal, ::askAi)
@@ -304,7 +305,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                             contentWindowInsets = if (route=="opencode") WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
                             topBar = {
                                 if (!fullscreen) Surface(Modifier.statusBarsPadding()) {
-                                    if (root) Column {
+                                    if (root) {
                                         DeskStrip(appearance.glass,layout,current,{ layout=it },::selectTab,{ tab ->
                                             if (tab==current && route.startsWith("editor")) editorExit=true
                                             else {
@@ -312,11 +313,9 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                                                 if (current==tab) go("files")
                                             }
                                         }, {scope.launch { drawer.open() }}, {focus=true}, unsaved,
-                                            activeAgents.isNotEmpty()) { palette=true }
-                                        if (graph.remote) TextButton({showServers=true},Modifier.height(32.dp),
-                                            contentPadding=PaddingValues(horizontal=12.dp)) {
-                                            Text(environment,style=MaterialTheme.typography.labelMedium)
-                                        }
+                                            activeAgents.isNotEmpty(), chatControls.takeIf { route=="assistant" },
+                                            graph.ssh?.profile?.host, connection?.online == true, { showServers=true }
+                                        ) { palette=true }
                                     }
                                     else Row(verticalAlignment = Alignment.CenterVertically) {
                                         IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.close)) }
@@ -370,7 +369,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                                     }
                                 }
                                 }
-                                }, secondary = { panel(panes.split) })
+                                }, secondary = { panel(panes.split, primary = false) })
                                 if (focused) FilledTonalIconButton({focus=false},Modifier.align(Alignment.TopEnd).padding(4.dp)) {
                                     Icon(Icons.Outlined.FullscreenExit,tr("Exit focus","الخروج من التركيز"))
                                 }

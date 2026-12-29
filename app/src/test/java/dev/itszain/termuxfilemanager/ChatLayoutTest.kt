@@ -87,6 +87,94 @@ class ChatLayoutTest {
         ui.onNodeWithText("  1  ls").assertIsDisplayed()
     }
 
+    @Test @Config(qualifiers="ar-rEG-ldrtl-w360dp-h800dp-port-mdpi")
+    fun remoteHeaderAndExplicitReconnect() {
+        val dir = System.getenv("TFM_LOOPBACK_DIR")
+        Assume.assumeNotNull(dir)
+        val config = org.json.JSONObject(java.io.File(requireNotNull(dir), "config").readText())
+        val profile = ServerProfile(host = "127.0.0.1", user = "tfm", port = config.getInt("port"),
+            fingerprint = config.getString("pin"))
+        val ssh = SshConnection(profile) { config }
+        val graph = AppGraph(ApplicationProvider.getApplicationContext<Application>(), ssh)
+        runBlocking(Dispatchers.IO) {
+            val remote = RemoteAgent(graph, "")
+            remote.request(org.json.JSONObject().put("op","install"))
+            java.io.File(dir, "project").mkdirs()
+            remote.request(org.json.JSONObject().put("op","configure").put("workspace","~/project")
+                .put("model","fixture").put("endpoint","http://127.0.0.1:8000/chat"))
+            ssh.close()
+            ssh.paused = true
+        }
+        graph.ready.value = true
+        val intent = Intent().putExtra("route", "assistant")
+        ui.setContent { TfmApp(graph, intent) }
+        ui.waitUntil(15000) { ui.onAllNodesWithText("إعادة المحاولة").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("desk-header").assertHeightIsEqualTo(48.dp)
+        ui.onNodeWithText(profile.host).assertIsDisplayed().assertHasClickAction()
+        ui.onNodeWithContentDescription("قائمة المحادثة").assertIsDisplayed()
+        Assert.assertFalse(ssh.state.value.online)
+        ui.onNodeWithText("إعادة المحاولة").performClick()
+        ui.waitUntil(20000) {
+            ui.onAllNodesWithText("إعادة المحاولة").fetchSemanticsNodes().isEmpty() && ssh.state.value.online
+        }
+        ui.onNodeWithContentDescription("متصل").assertIsDisplayed()
+        runBlocking { ssh.close() }
+        graph.scope.cancel()
+    }
+
+    @Test @Config(qualifiers="en-rUS-ldltr-w360dp-h800dp-port-mdpi")
+    fun foldersUseOneToolbarAndKeepTabs() {
+        val dir = System.getenv("TFM_LOOPBACK_DIR")
+        Assume.assumeNotNull(dir)
+        val base = java.io.File(requireNotNull(dir))
+        val config = org.json.JSONObject(base.resolve("config").readText())
+        val folder = base.resolve("sample-project")
+        folder.mkdirs()
+        folder.resolve("app").mkdirs()
+        folder.resolve("docs").mkdirs()
+        folder.resolve("settings.gradle").writeText("rootProject.name = \"Desk\"")
+        folder.resolve("README.md").writeText("# Desk")
+        val profile = ServerProfile(host="127.0.0.1", user="tfm", port=config.getInt("port"),
+            fingerprint=config.getString("pin"), directory="~/sample-project")
+        val ssh = SshConnection(profile) { config }
+        val graph = AppGraph(ApplicationProvider.getApplicationContext<Application>(), ssh)
+        graph.ready.value = true
+        lateinit var screen: android.view.View
+        ui.setContent { screen=androidx.compose.ui.platform.LocalView.current; TfmApp(graph, null) }
+        ui.waitUntil(20000) { ui.onAllNodesWithText("settings.gradle").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithTag("folder-bar").assertHeightIsEqualTo(48.dp)
+        ui.onNodeWithText("README.md").assertIsDisplayed()
+        ui.waitForIdle()
+        val capture = ui.runOnIdle { screen.drawToBitmap() }
+        System.getProperty("tfm.screenshots")?.let { dir ->
+            java.io.File(dir,"chat-files.png").outputStream().use { capture.compress(Bitmap.CompressFormat.PNG,100,it) }
+        }
+        ui.onNodeWithContentDescription("Folder tabs").performClick()
+        ui.onNodeWithText("New folder tab").performClick()
+        ui.waitUntil(15000) { ui.onAllNodesWithText("settings.gradle").fetchSemanticsNodes().isNotEmpty() }
+        val restored = dev.itszain.termuxfilemanager.features.FilesModel(graph)
+        Assert.assertEquals(2, restored.tabs.value.size)
+        Assert.assertEquals(1, restored.activeTabIndex.value)
+        val id = restored.tabs.value[1].id
+        restored.closeTab(0)
+        Assert.assertEquals(0, restored.activeTabIndex.value)
+        Assert.assertEquals(id, restored.tabs.value[0].id)
+        ui.onNodeWithContentDescription("Search this folder and its children").performClick()
+        val query = ui.onNode(hasSetTextAction())
+        query.performTextInput("README")
+        query.performImeAction()
+        ui.waitUntil(15000) {
+            ui.onAllNodesWithText("settings.gradle").fetchSemanticsNodes().isEmpty() &&
+                ui.onAllNodesWithText("README.md").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onAllNodesWithContentDescription("Close").onFirst().performClick()
+        ui.waitUntil(15000) { ui.onAllNodesWithText("settings.gradle").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithContentDescription("Folder options").performClick()
+        ui.onNodeWithText("Code").assertIsDisplayed()
+        runBlocking { ssh.close() }
+        graph.scope.cancel()
+    }
+
     private fun render(width: Int) {
         val app=ApplicationProvider.getApplicationContext<Application>()
         val graph=AppGraph(app)
@@ -127,6 +215,21 @@ class ChatLayoutTest {
         System.getProperty("tfm.screenshots")?.let { dir ->
             java.io.File(dir,"chat-$width.png").outputStream().use { capture.compress(Bitmap.CompressFormat.PNG,100,it) }
         }
+        val header = ui.onNodeWithTag("desk-header")
+        header.assertHeightIsEqualTo(48.dp)
+        val top = header.getUnclippedBoundsInRoot().bottom
+        val first = ui.onNodeWithText("كيف أختبر تطبيق Android؟").getUnclippedBoundsInRoot()
+        Assert.assertTrue("No secondary row between tabs and chat", first.top - top < 36.dp)
+        val menu = if (width == 840) "Chat menu" else "قائمة المحادثة"
+        val history = if (width == 840) "Conversations" else "المحادثات"
+        ui.onNodeWithContentDescription(history).assertIsDisplayed()
+        ui.onNodeWithContentDescription(menu).performClick()
+        ui.onNodeWithText("Workspace").assertIsDisplayed()
+        ui.onNodeWithText(if (width == 840) "Agents" else "الوكلاء").performClick()
+        ui.onNodeWithContentDescription(if (width == 840) "Back to chat" else "العودة للمحادثة")
+            .assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription(history).performClick()
+        ui.onNodeWithText("Workspace").assertIsDisplayed().performClick()
         val field=ui.onAllNodes(hasSetTextAction()).onFirst()
         field.performClick()
         field.performTextInput("توجيه Kotlin")

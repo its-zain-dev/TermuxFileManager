@@ -42,7 +42,7 @@ import java.util.UUID
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun AssistantScreen(
+internal fun AssistantScreen(
     model: WorkspaceModel,
     settings: () -> Unit,
     setup: () -> Unit,
@@ -50,10 +50,11 @@ fun AssistantScreen(
     openOpenCode: () -> Unit,
     files: dev.itszain.termuxfilemanager.features.FilesModel? = null,
     focus: Boolean = false,
+    toolbar: ChatControls? = null,
     openFile: ((String) -> Unit)? = null
 ) {
     if (model.graph.remote || AiSecureStore.settings(model.graph.context).getBoolean("agent_remote", false)) {
-        RemoteAssistant(model.graph, settings, openFile, focus, model.suggestedPrompt)
+        RemoteAssistant(model.graph, settings, openFile, focus, model.suggestedPrompt, toolbar)
         return
     }
     val chats by model.chats.collectAsStateWithLifecycle()
@@ -75,14 +76,16 @@ fun AssistantScreen(
     LaunchedEffect(chatId,prompt,image) {
         drafts.edit().putString("draft:$chatId",prompt).putString("attachments:$chatId",image).apply()
     }
-    var newChat by remember { mutableStateOf(false) }
+    val controls = toolbar ?: rememberChatControls()
+    var newChat by controls.create
     var rename by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
     var clearConfirm by remember { mutableStateOf(false) }
     var planning by remember(chatId) { mutableStateOf(false) }
-    var showOptions by remember { mutableStateOf(false) }
-    var showChats by remember { mutableStateOf(false) }
-    var section by rememberSaveable { mutableIntStateOf(0) }
+    var showOptions by controls.options
+    var showChats by controls.history
+    var section by controls.section
+    androidx.activity.compose.BackHandler(section != 0) { section = 0 }
     val sessionId by model.sessionId.collectAsStateWithLifecycle()
     val workspace = sessions.firstOrNull { it.id == chat?.sessionId } ?: sessions.firstOrNull { it.id == sessionId }
     val workdir = workspace?.workdir.orEmpty()
@@ -165,23 +168,14 @@ fun AssistantScreen(
         } else emptyList()
     }
 
+    val title = chat?.name ?: stringResource(R.string.assistant)
+    SideEffect {
+        controls.remote = false
+        controls.title = title
+        controls.model = chosenModel.ifBlank { AiProvider.byId(providerId).name }
+    }
     Column(Modifier.widthIn(max=820.dp).fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!focus) Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ showChats = true }) { Icon(Icons.Outlined.History,stringResource(R.string.assistant_conversations)) }
-            Column(Modifier.weight(1f).clickable { showOptions = true }) {
-                Text(chat?.name ?: stringResource(R.string.assistant), style=MaterialTheme.typography.titleSmall, maxLines=1,
-                    overflow=TextOverflow.Ellipsis)
-                Text(chosenModel.ifBlank { AiProvider.byId(providerId).name },style=MaterialTheme.typography.labelSmall,
-                    maxLines=1,overflow=TextOverflow.Ellipsis,color=cs.onSurfaceVariant)
-            }
-            IconButton({ section = if (section == 1) 0 else 1 }) {
-                Icon(if (section==1) Icons.Outlined.ChatBubbleOutline else Icons.Outlined.Groups,stringResource(R.string.assistant_agents))
-            }
-            IconButton({ section = if (section == 2) 0 else 2 }) {
-                Icon(if (section==2) Icons.Outlined.ChatBubbleOutline else Icons.Outlined.Difference,stringResource(R.string.assistant_changes))
-            }
-            IconButton({ showOptions = true }) { Icon(Icons.Outlined.Tune,stringResource(R.string.assistant_options)) }
-        }
+        if (toolbar == null && !focus) PaneChatToolbar(controls)
         if (section == 1) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AssistantAgentsPanel(model, chat, team, leader, active, pending.keys) {

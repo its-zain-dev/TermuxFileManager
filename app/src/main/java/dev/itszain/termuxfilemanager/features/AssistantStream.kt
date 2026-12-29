@@ -74,7 +74,9 @@ class AssistantStream(private val example: Boolean = false) {
         count++
         legacy = if (count == 1 && !frameInCode && value is JSONObject && value.length() == 1 &&
             value.optJSONObject("tfm_action") != null) raw else null
-        if (value is JSONObject && !value.has("tfm_action") && value.optString("status") in
+        if (value is JSONObject && !value.has("tfm_action") &&
+            value.optString("role") !in setOf("tool","function") &&
+            value.optString("type") !in setOf("reasoning","tool_use","tool_result") && value.optString("status") in
             setOf("final", "done", "completed", "continue") && value.opt("content") is String) {
             visible.append(AssistantStream().apply { append(value.getString("content")) }.text())
         }

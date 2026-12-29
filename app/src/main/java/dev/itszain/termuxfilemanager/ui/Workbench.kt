@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -79,7 +81,8 @@ internal fun tabIcon(tab: String) = when (tab) {
 @Composable
 internal fun DeskStrip(glass: Boolean, layout: DeskLayout, current: String, change: (DeskLayout) -> Unit,
                        select: (String) -> Unit, close: (String) -> Unit, menu: () -> Unit, focus: () -> Unit,
-                       dirty: Set<String>, running: Boolean, palette: () -> Unit) {
+                       dirty: Set<String>, running: Boolean, chat: ChatControls?, host: String?, online: Boolean,
+                       servers: () -> Unit, palette: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     var sheet by remember { mutableStateOf(false) }
     var actions by remember { mutableStateOf("") }
@@ -88,18 +91,40 @@ internal fun DeskStrip(glass: Boolean, layout: DeskLayout, current: String, chan
         val mark = if (tab in dirty || tab=="assistant" && running) " ●" else ""
         Text(name+mark, modifier, style=MaterialTheme.typography.labelLarge, maxLines=1, overflow=TextOverflow.Ellipsis)
     }
-    Box(Modifier.fillMaxWidth().background(if (glass) cs.primary.copy(alpha=.06f) else cs.surface)) {
-        Row(Modifier.fillMaxWidth().height(48.dp),verticalAlignment=Alignment.CenterVertically) {
-            IconButton(menu) { Icon(Icons.Outlined.Menu,tr("Navigation","التنقل")) }
-            Row(Modifier.weight(1f).fillMaxHeight().combinedClickable(onClick={sheet=true},
+    BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp).testTag("desk-header")
+        .background(if (glass) cs.primary.copy(alpha=.06f) else cs.surface)) {
+        val compactServer = host != null && maxWidth < 480.dp
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(menu) { Icon(Icons.Outlined.Menu,tr("Navigation","التنقل"), Modifier.size(22.dp)) }
+            val tabSize = if (compactServer) Modifier.width(52.dp) else Modifier.weight(1f)
+            Row(tabSize.fillMaxHeight().combinedClickable(onClick={sheet=true},
                 onLongClick={actions=current;sheet=true}), verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                Icon(tabIcon(current),null,Modifier.size(20.dp),tint=cs.primary)
-                label(current,Modifier.weight(1f,fill=false))
-                Icon(Icons.Outlined.ExpandMore,tr("Open tabs","التبويبات المفتوحة"))
+                horizontalArrangement=Arrangement.spacedBy(if (compactServer) 2.dp else 6.dp)) {
+                Icon(tabIcon(current), if (compactServer) destinationsMap[current]?.let { stringResource(it) }
+                    ?: current.substringAfterLast('/') else null, Modifier.size(20.dp), tint=cs.primary)
+                if (!compactServer) {
+                    val panel = chat?.section?.intValue ?: 0
+                    if (panel == 0) label(current,Modifier.weight(1f,fill=false))
+                    else Text(stringResource(if (panel==1) R.string.assistant_agents else R.string.assistant_changes),
+                        Modifier.weight(1f,fill=false), style=MaterialTheme.typography.labelLarge, maxLines=1,
+                        overflow=TextOverflow.Ellipsis)
+                }
+                Icon(Icons.Outlined.ExpandMore,tr("Open tabs","التبويبات المفتوحة"),Modifier.size(18.dp))
             }
-            if (current=="assistant") IconButton(focus) { Icon(Icons.Outlined.Fullscreen,tr("Focus","تركيز")) }
-            IconButton(palette) { Icon(Icons.Outlined.Search,stringResource(R.string.palette)) }
+            if (host != null) {
+                val size = if (compactServer) Modifier.weight(1f) else Modifier.widthIn(max = 196.dp)
+                Row(size.fillMaxHeight().clickable(onClick=servers).padding(horizontal=6.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(if (online) Icons.Filled.Circle else Icons.Outlined.RadioButtonUnchecked,
+                        if (online) tr("Connected","متصل") else tr("Offline","غير متصل"),
+                        Modifier.size(10.dp), tint = if (online) LocalTfmColors.current.success else cs.error)
+                    Text(host, style=MaterialTheme.typography.labelMedium.copy(
+                        textDirection=androidx.compose.ui.text.style.TextDirection.Ltr),
+                        color=cs.onSurfaceVariant, maxLines=1, overflow=TextOverflow.Ellipsis)
+                }
+            }
+            if (chat != null) ChatActions(chat, focus, palette)
+            else IconButton(palette) { Icon(Icons.Outlined.Search,stringResource(R.string.palette),Modifier.size(22.dp)) }
         }
     }
     if (sheet) ModalBottomSheet(onDismissRequest={sheet=false;actions=""}) {
