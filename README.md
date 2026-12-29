@@ -124,7 +124,7 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 <img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
 1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
-2. Download the file named like `CodeSkiff-v3.1.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
+2. Download the file named like `CodeSkiff-v3.11.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
 3. Open the downloaded APK with Android's package installer. If Android blocks installation, allow **Install unknown apps** for the browser or file manager you are using. Revoke this permission afterward if desired.
 4. Open CodeSkiff. If Termux is not installed, install it separately from an official source via [termux.dev](https://termux.dev/) and open Termux once.
 5. In CodeSkiff, choose **Connect to Termux** and grant the Android permission to **Run commands in Termux environment**. Copy and run the setup command shown by CodeSkiff inside Termux; it configures external app access and required tools.
@@ -138,14 +138,14 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 In a terminal with `sha256sum`, keep the APK and its matching checksum file in the same folder and run:
 
 ```sh
-sha256sum -c CodeSkiff-v3.1.0-Android-signed.apk.sha256
+sha256sum -c CodeSkiff-v3.11.0-Android-signed.apk.sha256
 ```
 
-Replace `v3.1.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
+Replace `v3.11.0` with your downloaded version. A valid match prints `OK`. A checksum detects a damaged or modified download; installation trust also depends on downloading from the official repository and verifying the Android signing identity.
 
 ### Updating an existing installation
 
-Upgrading from an earlier version? Open **Settings → App update** to get CodeSkiff 3.1.0. Keep Play Protect on. See the [installation and verification guide](docs/RELEASES.md) for signing checks.
+Upgrading from an earlier version? Open **Settings → App update** to get CodeSkiff 3.11.0. Keep Play Protect on. See the [installation and verification guide](docs/RELEASES.md) for signing checks.
 
 **In-app updates:** Open **Settings → App update** and tap **Check now** (CodeSkiff also checks GitHub Releases automatically at most once every 12 hours when it starts). When a newer signed release is available, review its notes and choose **Download & install**. The APK is downloaded with progress, verified against the release SHA-256 and the installed app's signing certificate, then handed to Android's package installer so it installs over the previous version while keeping your files, chats, providers and settings. If Android asks, allow **Install unknown apps** for CodeSkiff and return to the update prompt. You can skip a specific version or open the GitHub release instead.
 

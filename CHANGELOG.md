@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.11.0
+
+- Fix SSH connections to servers offering only Ed25519 host keys on Android.
+- Preserve existing RSA and ECDSA key preferences and reject changed host fingerprints.
+
 ## 3.1.0
 
 - Follow agent progress and inspect tool activity in chat.
