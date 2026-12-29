@@ -47,10 +47,14 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
         graph.prefs.edit().putString("active_ai_chat", id).apply()
     }
 
-    fun newSession(name: String, path: String) {
+    private val pendingLaunches = mutableMapOf<String, String>()
+    fun takeLaunch(id: String) = pendingLaunches.remove(id)
+
+    fun newSession(name: String, path: String, launchCommand: String? = null) {
         viewModelScope.launch {
             val id = UUID.randomUUID().toString()
             graph.dao.saveSession(SessionRecord(id, name.ifBlank { "Termux" }, path.ifBlank { "~/" }))
+            if (launchCommand != null) pendingLaunches[id] = launchCommand
             selectSession(id)
         }
     }
@@ -69,6 +73,7 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
     fun deleteSession(id: String) {
         viewModelScope.launch {
             if (sessions.value.size > 1) graph.database.withTransaction {
+                graph.terminals.remove(id)?.close()
                 graph.dao.deleteCommands(id)
                 graph.dao.deleteSession(id)
                 graph.dao.allChats().filter { it.sessionId == id }.forEach { graph.dao.saveChat(it.copy(sessionId = "")) }
@@ -157,10 +162,10 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
         }
     }
 
-    fun runCommand(command: String, path: String, owner: String = sessionId.value, interactive: Boolean = false, label: String = "Terminal") {
+    fun runCommand(command: String, path: String, owner: String = sessionId.value, interactive: Boolean = false, label: String = "Terminal", terminal: String = TerminalChoice.AUTO) {
         graph.scope.launch {
             try {
-                graph.commands.submit(CommandSpec(command, path, label, owner, !interactive))
+                graph.commands.submit(CommandSpec(command, path, label, owner, !interactive, terminal = terminal))
             } catch (failure: Exception) {
                 error.value = failure.message ?: "io"
             }

@@ -193,7 +193,9 @@ Provider requests transmit the conversation and any explicitly attached files/im
 <details>
 <summary><strong>Local OpenCode integration</strong></summary>
 
-CodeSkiff can use **OpenCode** in Termux as both an AI provider in the assistant and a dedicated full-UI tab. OpenCode requires the signed **bd-loser/opencode-bionic** apt package because the upstream glibc builds do not run natively in Termux; the in-app setup checks for a dpkg-owned installation before installing or replacing anything, and it requires **Android 10 or newer on an arm64 device**.
+For **Codex**, **OpenCode** or **Antigravity** (`agy`), open **Terminal**, select the tool and review the destination. Check **Install before running** on first use. The local shortcuts open Termux. SSH shortcuts open a new interactive session on the selected server. See [terminal setup](docs/BUILTIN_TERMINAL.md).
+
+CodeSkiff can use **OpenCode** in Termux as both an AI provider in the assistant and a dedicated full-UI tab. The local setup uses the native Termux package through `pkg install opencode` and checks for a dpkg-owned installation. The embedded web UI requires **Android 10 or newer on an arm64 device**.
 
 The assistant talks to the local OpenCode HTTP/SSE API, so OpenCode keeps its own sessions, streaming, tools, permissions and model selection. The **OpenCode** tab embeds the official web UI and pairs with `opencode service` through a one-time sign-in link. Cleartext traffic is permitted only for loopback (`127.0.0.1` and `localhost`). With automatic execution enabled, tool permission prompts are approved once; otherwise they are rejected in the assistant and can be approved in the full OpenCode tab.
 

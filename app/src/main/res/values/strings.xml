@@ -320,7 +320,7 @@
     <string name="opencode_install_short">OpenCode is not installed yet</string>
     <string name="opencode_install_desc">OpenCode brings its full terminal agent, sessions, tools and web UI to this app. Install the signed Termux/Bionic package so it runs natively without proot or a glibc shim.</string>
     <string name="opencode_install_requirement">Requires Android 10 or newer on an arm64 (aarch64) device with Termux packages.</string>
-    <string name="opencode_install_note">The app checks whether OpenCode is already installed first. Installation adds the signed bd-loser OpenCode Bionic apt repository and can take several minutes.</string>
+    <string name="opencode_install_note">The app checks for an existing installation. Installing the native Termux package can take several minutes.</string>
     <string name="opencode_installing">Installing or updating OpenCode. Keep Termux available and connected…</string>
     <string name="opencode_installed">OpenCode is installed</string>
     <string name="opencode_not_installed">OpenCode is not installed</string>
@@ -516,7 +516,7 @@
     <string name="copy_storage_setup">Copy storage setup command</string>
     <string name="ollama_hint">Connects to a local OpenAI-compatible server on 127.0.0.1 (e.g. Ollama or llama.cpp in Termux). No API key or cloud account is required.</string>
     <string name="api_key_optional">API key (optional for local loopback)</string>
-    <string name="opencode_review_body">Review the exact shell command below before running it in Termux. It adds the optional third-party apt repository (%1$s) and installs or updates the opencode package.</string>
+    <string name="opencode_review_body">Review the command below. It refreshes Termux package lists and installs or updates OpenCode.</string>
     <string name="file_unsafe_archive">Archive extraction was blocked because an entry attempts to escape the destination folder.</string>
     <string name="file_unsupported_archive">This archive format is not supported.</string>
     <string name="file_unsupported_media">This media format cannot be previewed in-app.</string>

@@ -42,7 +42,6 @@ import dev.itszain.termuxfilemanager.*
 import dev.itszain.termuxfilemanager.R
 import dev.itszain.termuxfilemanager.core.*
 import dev.itszain.termuxfilemanager.data.AppSettings
-import dev.itszain.termuxfilemanager.data.OpenCodeManager
 import dev.itszain.termuxfilemanager.data.TerminalChoice
 import kotlinx.coroutines.*
 
@@ -1066,7 +1065,7 @@ private fun OpenCodeSettingsCard(graph: AppGraph, openOpenCode: () -> Unit) {
             title = { Text(stringResource(if (action == "upgrade") R.string.opencode_update else R.string.opencode_install)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.opencode_review_body, OpenCodeManager.REPO_URL), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.opencode_review_body), style = MaterialTheme.typography.bodySmall)
                     TfmCodeBlock(script, language = "bash", copy = true)
                 }
             },

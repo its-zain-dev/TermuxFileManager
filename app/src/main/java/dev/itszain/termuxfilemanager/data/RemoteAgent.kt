@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+internal class MissingRemoteAgent : IllegalStateException("Missing ~/.tfm-agent/remote_agent.py")
+
 internal class RemoteAgent(private val graph: AppGraph, private val address: String) {
     companion object {
         // Use an existing Termux ssh_config alias or user@host. No shell fragments or inline passwords.
@@ -18,6 +20,11 @@ internal class RemoteAgent(private val graph: AppGraph, private val address: Str
             require(port == null || port in 1..65535)
             return (if (port == null) emptyList() else listOf("-p", port.toString())) + value.substringBefore(':')
         }
+    }
+
+    private fun response(stdout: String) = JSONObject(stdout).also {
+        if (it.optBoolean("agent_missing")) throw MissingRemoteAgent()
+        check(!it.has("error")) { it.optString("error") }
     }
 
     suspend fun request(data: JSONObject): JSONObject = withContext(Dispatchers.IO) {
@@ -43,11 +50,17 @@ internal class RemoteAgent(private val graph: AppGraph, private val address: Str
                 python3 -I ~/.tfm-agent/remote_agent.py >/dev/null
                 rm -f -- ~/.tfm-agent/remote_agent.py
                 echo '{"removed":true}'""".trimIndent().also { data.put("op", "disable") }
-        } else "python3 -I ~/.tfm-agent/remote_agent.py"
+        } else """
+            if [ -f "${'$'}HOME/.tfm-agent/remote_agent.py" ]; then
+                exec python3 -I "${'$'}HOME/.tfm-agent/remote_agent.py"
+            else
+                echo '{"agent_missing":true}'
+            fi
+        """.trimIndent()
         graph.ssh?.let { ssh ->
             val result = ssh.exec(runner, data.toString())
             check(result.exitCode == 0) { result.stderr.take(300).ifBlank { "SSH error" } }
-            return@withContext JSONObject(result.stdout).also { check(!it.has("error")) { it.optString("error") } }
+            return@withContext response(result.stdout)
         }
         val args = listOf("-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oConnectTimeout=10",
             "-oForwardAgent=no", "-oClearAllForwardings=yes") + destination(address) + runner
@@ -57,6 +70,6 @@ internal class RemoteAgent(private val graph: AppGraph, private val address: Str
         ), timeoutMs = 35000)
         graph.termux.deleteCommand(result.id)
         check(result.exitCode == 0) { result.stderr.ifBlank { "SSH connection failed" } }
-        JSONObject(result.stdout).also { check(!it.has("error")) { it.optString("error") } }
+        response(result.stdout)
     }
 }
