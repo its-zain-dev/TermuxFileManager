@@ -23,6 +23,14 @@ import org.robolectric.annotation.*
 @Config(sdk=[34], application=Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChatLayoutTest {
+    init {
+        // Only debug bundles ui-test-manifest. Register the Compose host in Robolectric
+        // before the rule launches it, without shipping a test activity in release.
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val host = android.content.ComponentName(app, androidx.activity.ComponentActivity::class.java)
+        org.robolectric.Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(host)
+    }
+
     @get:Rule val ui = createComposeRule()
 
     @Test @Config(qualifiers="ar-rEG-ldrtl-w360dp-h800dp-port-mdpi") fun smallPhone() = render(360)
