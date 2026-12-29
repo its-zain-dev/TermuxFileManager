@@ -427,6 +427,11 @@ private fun SettingsCategoryContent(
                     }
                 }
                 loginError?.let { ErrorNotice(it) }
+                // Some policy blocks stay in the browser without an OAuth callback.
+                if (signingIn || loginError != null) {
+                    Text(stringResource(R.string.chatgpt_policy_help), style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant)
+                }
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://chatgpt.com/settings/usage"))) }) {
                     Text(stringResource(R.string.chatgpt_usage))
                 }

@@ -74,7 +74,8 @@ class ChatGptAuth(private val context: Context, private val scope: CoroutineScop
                         } } catch(_: SocketTimeoutException) { }
                     }
                     val result = callback ?: kotlin.error("chatgpt_login_timeout")
-                    check(result.getQueryParameter("error") == null) { "chatgpt_login_declined" }
+                    authorizationError(result.getQueryParameter("error"), result.getQueryParameter("error_code"))
+                        ?.let { kotlin.error(it) }
                     val issued = result.getQueryParameter("client_id") ?: existing ?: kotlin.error("chatgpt_registration_incomplete")
                     require(issued != "dynamic_agent_client" && (existing == null || issued == existing)) { "chatgpt_invalid_identity" }
                     val code = result.getQueryParameter("code") ?: kotlin.error("chatgpt_registration_incomplete")
@@ -133,12 +134,31 @@ class ChatGptAuth(private val context: Context, private val scope: CoroutineScop
     private fun token(values: Map<String,String>): JSONObject {
         val body = FormBody.Builder().apply { values.forEach { (k,v) -> add(k,v) } }.build()
         return http.newCall(Request.Builder().url("https://auth.openai.com/api/accounts/oauth/token").post(body).build()).execute().use {
-            if(!it.isSuccessful) throw IllegalStateException("chatgpt_reauthorize")
+            if (!it.isSuccessful) {
+                val response = it
+                val json = runCatching { JSONObject(response.peekBody(16384).string()) }.getOrNull()
+                kotlin.error(tokenError(json))
+            }
             JSONObject(it.body!!.string())
         }
     }
     private fun get(url: String) = http.newCall(Request.Builder().url(url).build()).execute().use { check(it.isSuccessful) { "chatgpt_login_failed" }; JSONObject(it.body!!.string()) }
     companion object {
+        private const val POLICY = "3p_delegated_access_policy_denied"
+
+        internal fun authorizationError(error: String?, code: String?): String? = when {
+            error == POLICY || code == POLICY -> "chatgpt_policy_denied"
+            error != null || code != null -> "chatgpt_login_declined"
+            else -> null
+        }
+
+        internal fun tokenError(json: JSONObject?): String {
+            val nested = json?.optJSONObject("error")
+            val codes = listOf(json?.optString("error"), json?.optString("error_code"),
+                json?.optString("code"), nested?.optString("code"), nested?.optString("error_code"))
+            return if (POLICY in codes) "chatgpt_policy_denied" else "chatgpt_reauthorize"
+        }
+
         const val RESOURCE = "https://api.openai.com/v1"
         const val SCOPES = "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct"
         fun encode(bytes: ByteArray): String = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
