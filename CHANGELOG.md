@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.0
+
+- Follow agent progress and inspect tool activity in chat.
+- Manage remote tasks and approvals over SSH.
+- Use a compact header, consistent phone and tablet tabs, and content-sized code blocks.
+
 ## 3.0.0
 
 - Direct a team of AI agents, work on a remote server over SSH, split tabs and preview changes from Android.

@@ -1,6 +1,6 @@
 # F-Droid Submission & Patch Compliance Guide — CodeSkiff
 
-## Source and build checks (v3.0.0 / versionCode 13)
+## Source and build checks (v3.1.0 / versionCode 14)
 
 - **Source Repository:** https://github.com/its-zain-dev/TermuxFileManager
 - **Application ID:** `dev.itszain.termuxfilemanager`
@@ -44,7 +44,7 @@ python3 scripts/check_fdroid.py --apk app/build/outputs/apk/release/app-release-
 
 ## Remaining Manual Step Before Opening the `fdroiddata` MR
 
-1. Keep the tag `v3.0.0` on the original release commit used by the recipe.
+1. Keep the tag `v3.1.0` on the original release commit used by the recipe.
 2. Check the seven CodeSkiff 3 captures in `fastlane/metadata/android/en-US/images/phoneScreenshots/` against [the gallery](SCREENSHOTS.md).
 3. Submit `fdroid/dev.itszain.termuxfilemanager.yml` as a merge request to `https://gitlab.com/fdroid/fdroiddata` (or file an RFP at `https://gitlab.com/fdroid/rfp/-/issues/new` using `docs/FDROID_RFP.md`).
 

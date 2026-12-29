@@ -183,7 +183,7 @@ def launch_worker(c, agent):
     if shutil.which("systemd-run") and Path("/run/user", str(os.getuid()), "bus").exists():
         unit = "tfm-" + uuid.uuid4().hex
         ok = subprocess.run(["systemd-run", "--quiet", "--user", "--collect", "--unit", unit,
-                             "--property=UMask=0077", "--"] + command, capture_output=True, timeout=10)
+                             "--property=UMask=0077", f"--setenv=HOME={Path.home()}", "--"] + command, capture_output=True, timeout=10)
         if ok.returncode == 0:
             return
     try:

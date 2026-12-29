@@ -1,0 +1,1 @@
+Follow assistant progress, inspect tool activity and manage background tasks over SSH. The new compact header saves space, tablet tabs stay in the same position as on phones, and short code blocks fit their content.
