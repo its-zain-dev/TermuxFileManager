@@ -6,8 +6,13 @@
 <link rel="stylesheet" href="xterm.css">
 <style>
 html, body, #screen { background: #101215; height: 100%; margin: 0; overflow: hidden; }
+#copy { position: fixed; inset: 0; z-index: 100; margin: 0; padding: 8px; overflow: auto;
+  background: #101215; color: #e5e7eb; white-space: pre-wrap; overflow-wrap: anywhere;
+  -webkit-user-select: text; user-select: text; font: 14px/1.45 monospace; }
+#copy a { color: #81d6ff; }
 </style>
 <div id="screen"></div>
+<pre id="copy" hidden></pre>
 <script src="xterm.js"></script>
 <script src="terminal.js"></script>
 </html>

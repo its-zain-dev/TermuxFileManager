@@ -189,6 +189,52 @@ class RemoteTests(unittest.TestCase):
         reader.feed('{"status":"ok","content":"an example"}')
         self.assertEqual('{"status":"ok","content":"an example"}', reader.text())
 
+    def test_setup_creates_project_and_enables_agent(self):
+        c = agent.db()
+        self.addCleanup(c.close)
+        self.cfg.unlink()
+        self.project.rmdir()
+        (agent.BASE / "disabled").touch()
+        request = dict(op="setup", workspace="~/", endpoint="https://example.invalid/v1/",
+                       model="kilo/kilo-auto/free", api_key="private")
+        result = agent.dispatch(c, request)
+        self.assertTrue(result["ready"])
+        self.assertTrue(self.project.is_dir())
+        self.assertEqual(result["workspace"], str(self.project))
+        self.assertEqual(self.cfg.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("private", str(agent.dispatch(c, {"op":"health"})))
+        request.pop("api_key")
+        request["endpoint"] = "https://example.invalid/v1/chat/completions"
+        self.assertTrue(agent.dispatch(c, request)["ready"])
+        saved = json.loads(self.cfg.read_text())
+        self.assertEqual(saved["endpoint"], request["endpoint"])
+        self.assertEqual(saved["api_key"], "private")
+        with self.assertRaises(ValueError):
+            agent.dispatch(c, dict(request, endpoint="https://other.invalid/v1"))
+        self.assertEqual(json.loads(self.cfg.read_text()), saved)
+
+    def test_model_discovery_does_not_guess_or_replace_settings(self):
+        class Provider(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200 if self.path == "/v1/models" else 404)
+                self.end_headers()
+                self.wfile.write(json.dumps({"data": self.server.models}).encode())
+        with HTTPServer(("127.0.0.1", 0), Provider) as server:
+            server.models = [{"id":"alpha"}, {"id":"beta"}]
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                c = agent.db()
+                self.addCleanup(c.close)
+                request = dict(op="setup", endpoint=f"http://127.0.0.1:{server.server_port}/v1",
+                               workspace="~/", model="")
+                original = self.cfg.read_text()
+                self.assertEqual(agent.dispatch(c, request)["models"], ["alpha","beta"])
+                self.assertEqual(original, self.cfg.read_text())
+                server.models.pop()
+                self.assertEqual(agent.dispatch(c, request)["model"], "alpha")
+            finally:
+                server.shutdown()
+
     def test_config_and_scoped_grants(self):
         conn = agent.db()
         self.addCleanup(conn.close)

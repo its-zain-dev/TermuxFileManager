@@ -43,3 +43,63 @@ function visibleText() {
   }
   return lines.join('\n').trimEnd().slice(-2500);
 }
+
+// Join soft wraps before matching URLs or copying a selection.
+function terminalLines(start, end) {
+  const buffer = term.buffer.active;
+  const lines = [];
+  for (let i = start; i < end; ++i) {
+    const row = buffer.getLine(i);
+    if (!row) continue;
+    const value = row.translateToString(true);
+    if (row.isWrapped && lines.length) lines[lines.length - 1] += value;
+    else lines.push(value);
+  }
+  return lines.join('\n').trimEnd();
+}
+
+function showCopyMode() {
+  const buffer = term.buffer.active;
+  const start = Math.max(0, buffer.viewportY - 500);
+  const before = terminalLines(start, buffer.viewportY);
+  const text = terminalLines(start, Math.min(buffer.length, buffer.viewportY + term.rows + 500));
+  term.blur();
+  const panel = document.getElementById('copy');
+  panel.replaceChildren();
+  let offset = 0;
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+    const url = match[0].replace(/[.,;!،。]+$/, '');
+    panel.append(text.slice(offset, match.index));
+    const link = document.createElement('a');
+    link.textContent = url;
+    link.href = '#';
+    link.onclick = event => {
+      event.preventDefault();
+      if (event.isTrusted) Host.openLink(url);
+    };
+    panel.append(link);
+    offset = match.index + url.length;
+  }
+  panel.append(text.slice(offset));
+  panel.hidden = false;
+  const range = document.createRange();
+  range.selectNodeContents(panel);
+  const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+  let remaining = before.length + (before ? 1 : 0);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (remaining <= node.length) {
+      range.setStart(node, remaining);
+      range.collapse(true);
+      panel.scrollTop = range.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+      break;
+    }
+    remaining -= node.length;
+  }
+}
+
+function hideCopyMode() {
+  const panel = document.getElementById('copy');
+  panel.hidden = true;
+  panel.replaceChildren();
+}

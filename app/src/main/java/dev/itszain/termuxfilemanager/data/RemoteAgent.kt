@@ -29,8 +29,9 @@ internal class RemoteAgent(private val graph: AppGraph, private val address: Str
 
     suspend fun request(data: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val operation = data.getString("op")
-        val install = operation == "install"
-        if (install) data.put("op", "health")
+        val install = operation == "install" || operation == "setup"
+        if (operation == "setup") require(graph.ssh != null)
+        if (operation == "install") data.put("op", "health")
         val runner = if (install) {
             data.put("source", graph.context.assets.open("remote_agent.py").bufferedReader().use { it.readText() })
             val bootstrap = """

@@ -25,9 +25,9 @@ import org.json.JSONObject
 internal fun tr(en: String, ar: String) = if (LocalLayoutDirection.current == LayoutDirection.Rtl) ar else en
 
 @Composable
-private fun Field(label: String, value: String, secret: Boolean = false, lines: Int = 1, set: (String) -> Unit) {
+private fun Field(label: String, value: String, secret: Boolean = false, lines: Int = 1, enabled: Boolean = true, set: (String) -> Unit) {
     OutlinedTextField(value, set, Modifier.fillMaxWidth(), label = { Text(label) },
-        singleLine = lines == 1, maxLines = lines,
+        singleLine = lines == 1, maxLines = lines, enabled = enabled,
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text),
         textStyle = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
@@ -109,7 +109,7 @@ internal fun ApprovalEditor(graph: AppGraph, project: String) {
 }
 
 @Composable
-internal fun ServerSettings(graph: AppGraph, configureAgent: Boolean = false) {
+internal fun ServerSettings(graph: AppGraph) {
     val store = remember { ServerStore(graph.context) }
     val app = graph.context.applicationContext as? TfmApplication ?: return
     var servers by remember { mutableStateOf(store.all()) }
@@ -156,86 +156,7 @@ internal fun ServerSettings(graph: AppGraph, configureAgent: Boolean = false) {
         graph.ssh?.let { ssh ->
             val state by ssh.state.collectAsStateWithLifecycle()
             Text(if (state.online) tr("Connected","متصل") + " · ${state.latency} ms" else state.error.ifBlank { tr("Disconnected","غير متصل") })
-            var expanded by remember { mutableStateOf(configureAgent) }
-            TextButton({ expanded = !expanded }) { Text(tr("Server & background agent","السيرفر والوكيل في الخلفية")) }
-            if (expanded) {
-                Text(tr("Install or update Python code in ~/.tfm-agent. Jobs use user systemd or detached processes. Set workspace, model, endpoint and optional API key on the server in config.json (0600).",
-                    "يثبّت أو يحدّث كود Python داخل ‎~/.tfm-agent. تعمل المهام عبر systemd أو عمليات مستقلة. اضبط workspace وmodel وendpoint ومفتاح المزود الاختياري في config.json بصلاحيات 0600 على السيرفر."))
-                val client = remember { RemoteAgent(graph, ssh.profile.address) }
-                var confirm by remember { mutableStateOf("") }
-                var root by remember { mutableStateOf("") }
-                var configure by remember { mutableStateOf(configureAgent) }
-                var model by remember { mutableStateOf("") }
-                var endpoint by remember { mutableStateOf("") }
-                var folder by remember { mutableStateOf(ssh.profile.directory) }
-                var shell by remember { mutableStateOf(false) }
-                fun manage(op: String) = run {
-                    if (op == "stats") {
-                        val stats = ssh.exec(SERVER_STATS).output
-                        val count = runCatching {
-                            val jobs=client.request(JSONObject().put("op","tasks")).getJSONArray("tasks")
-                            (0 until jobs.length()).count { jobs.getJSONObject(it).optString("status") in setOf("running","waiting") }
-                        }.getOrNull()
-                        return@run if (count==null) stats else stats+"\nTasks · "+count
-                    }
-                    if (op == "reconnect") { ssh.close(); return@run ssh.probe() }
-                    val request = JSONObject().put("op",op)
-                    if (op == "configure") request.put("model",model.trim()).put("workspace",folder.trim())
-                        .put("endpoint",endpoint.trim()).put("shell",shell)
-                    var result = client.request(request)
-                    if (op == "install") {
-                        result = client.request(JSONObject().put("op","health"))
-                        check(result.optInt("version") == 2)
-                        configure = !result.optBoolean("ready")
-                    }
-                    if (result.has("workspace")) {
-                        root = result.getString("workspace")
-                        folder = root
-                        model = result.optString("model")
-                        shell = result.optBoolean("shell")
-                        graph.prefs.edit().putString("project_root",root).apply()
-                        if (op == "configure") configure=false
-                    }
-                    result.optString("log",result.optString("reason",listOf(result.optString("model"),root,
-                        if (result.optBoolean("ready")) "✓" else "○").joinToString(" · ")))
-                }
-                val ops = mapOf("reconnect" to tr("Reconnect","إعادة الاتصال"),"stats" to tr("Resources","الموارد"),
-                    "install" to tr("Install / update","تثبيت أو تحديث"),"health" to tr("Health","فحص"),
-                    "enable" to tr("Start","تشغيل"),"disable" to tr("Stop","إيقاف"),"restart" to tr("Restart","إعادة التشغيل"),
-                    "logs" to tr("Logs","السجل"),"uninstall" to tr("Uninstall","إزالة الخدمة"))
-                ops.entries.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth()) {
-                        for ((op, label) in pair) TextButton({
-                            if (op in setOf("install","uninstall","disable","restart")) confirm = op else manage(op)
-                        }, Modifier.weight(1f), enabled = !busy) { Text(label) }
-                    }
-                }
-                if (confirm.isNotEmpty()) AlertDialog(onDismissRequest = { confirm="" },
-                    title = { Text(ops.getValue(confirm)) },
-                    text = { Text(if (confirm=="install") "~/.tfm-agent/remote_agent.py · SQLite · SSH"
-                        else tr("Running jobs will stop. History and configuration are retained.","ستتوقف المهام الجارية مع الاحتفاظ بالسجل والإعدادات.")) },
-                    confirmButton = { TextButton({ manage(confirm); confirm = "" }) { Text(tr("Confirm","تأكيد")) } },
-                    dismissButton = { TextButton({ confirm = "" }) { Text(tr("Cancel","إلغاء")) } })
-                TextButton({ configure = !configure }) {
-                    Text(tr("Configure remote model","إعداد النموذج على السيرفر"))
-                }
-                if (configure) {
-                    Text(tr("OpenAI-compatible chat completions. Enter a URL without secrets. Keep any API key on the server. Use a project subfolder outside ~/.tfm-agent.",
-                        "استخدم مزودًا متوافقًا مع Chat Completions. اكتب الرابط بدون أسرار واحتفظ بالمفتاح على السيرفر. اختر مجلد مشروع فرعيًا خارج ‎~/.tfm-agent."))
-                    Field("HTTPS endpoint",endpoint) { endpoint = it }
-                    Field(tr("Model","النموذج"),model) { model = it }
-                    Field(tr("Project folder","مجلد المشروع"),folder) { folder = it }
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        Checkbox(shell,{ shell=it })
-                        Text(tr("Allow shell with the selected approval policy","إتاحة الطرفية وفق سياسة الموافقة المحددة"))
-                    }
-                    Button({ manage("configure") },enabled=!busy && endpoint.isNotBlank() && model.isNotBlank() && folder.isNotBlank()) {
-                        Text(tr("Save on server","حفظ على السيرفر"))
-                    }
-                }
-                if (root.isNotBlank()) ApprovalEditor(graph, root)
-            }
-            ApprovalEditor(graph, "*")
+            AgentSetup(graph)
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall)
@@ -251,6 +172,150 @@ internal fun ServerSettings(graph: AppGraph, configureAgent: Boolean = false) {
             servers = store.all()
             edit = null
             if (server.id == graph.workspaceId) run { app.switch(server.id); "" }
+        }
+    }
+}
+
+@Composable
+internal fun AgentSetup(graph: AppGraph, completed: (() -> Unit)? = null) {
+    val ssh = graph.ssh ?: return
+    val client = remember(graph) { RemoteAgent(graph, ssh.profile.address) }
+    var advanced by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf("") }
+    var root by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+    var endpoint by remember { mutableStateOf("") }
+    var key by remember { mutableStateOf("") }
+    var folder by remember { mutableStateOf(ssh.profile.directory) }
+    var shell by remember { mutableStateOf<Boolean?>(null) }
+    var choices by remember { mutableStateOf(emptyList<String>()) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    var edited by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val ready = tr("Agent ready", "الوكيل جاهز")
+    val choose = tr("Choose a model, then continue.", "اختر نموذجًا ثم تابع.")
+    val online by ssh.state.collectAsStateWithLifecycle()
+    LaunchedEffect(client, online.online) {
+        if (!online.online || edited || busy) return@LaunchedEffect
+        val health = try { client.request(JSONObject().put("op", "health")) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { return@LaunchedEffect }
+        if (!edited && !busy && health.has("workspace")) {
+            root = health.getString("workspace")
+            folder = root
+            endpoint = health.optString("endpoint")
+            model = health.optString("model")
+            shell = health.optBoolean("shell")
+            if (health.optBoolean("ready")) notice = "$ready · $model"
+        }
+    }
+    suspend fun execute(op: String): String {
+        if (op == "setup") ssh.paused = false
+        if (op == "stats") {
+            val stats = ssh.exec(SERVER_STATS).output
+            val count = runCatching {
+                val jobs=client.request(JSONObject().put("op","tasks")).getJSONArray("tasks")
+                (0 until jobs.length()).count { jobs.getJSONObject(it).optString("status") in setOf("running","waiting") }
+            }.getOrNull()
+            return if (count==null) stats else stats+"\nTasks · "+count
+        }
+        if (op == "reconnect") { ssh.close(); return ssh.probe() }
+        val request = JSONObject().put("op", op)
+        if (op == "setup") {
+            request.put("endpoint", endpoint.trim()).put("model", model.trim()).put("workspace", folder.trim())
+            if (key.isNotBlank()) request.put("api_key", key.trim())
+            shell?.let { request.put("shell", it) }
+        }
+        val result = client.request(request)
+        result.optJSONArray("models")?.let { models ->
+            choices = List(models.length()) { models.getString(it) }
+            return choose
+        }
+        if (result.has("workspace")) {
+            root = result.getString("workspace")
+            folder = root
+            model = result.optString("model")
+            shell = result.optBoolean("shell")
+            graph.prefs.edit().putString("project_root", root).apply()
+        }
+        if (op == "setup" && result.optBoolean("ready")) {
+            key = ""
+            choices = emptyList()
+            completed?.invoke()
+        }
+        return result.optString("log", result.optString("reason",
+            if (result.optBoolean("ready")) "$ready · $model · $root" else "○ $model $root"))
+    }
+    fun manage(op: String) {
+        if (busy) return
+        edited = true
+        busy = true
+        notice = ""
+        scope.launch {
+            try { notice = execute(op) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { notice = Secrets.mask(e.message.orEmpty()) }
+            finally { busy = false }
+        }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr("Background agent", "وكيل الخلفية") + " · " + ssh.profile.host,
+            style = MaterialTheme.typography.titleMedium)
+        Field(tr("Provider URL", "رابط المزوّد"), endpoint, enabled = !busy) {
+            edited = true
+            endpoint = it
+            choices = emptyList()
+            notice = ""
+        }
+        Field(tr("API key (optional)", "مفتاح API (اختياري)"), key, secret = true, enabled = !busy) {
+            edited = true
+            key = it
+            choices = emptyList()
+        }
+        Text(tr("Stored on the server. Leave blank to keep its current key.",
+            "يُحفظ المفتاح على السيرفر. اتركه فارغًا للاحتفاظ بالمفتاح الحالي."), style = MaterialTheme.typography.bodySmall)
+        Field(tr("Model (blank for auto-detect)", "النموذج (فارغ للكشف التلقائي)"), model, enabled = !busy) {
+            edited = true
+            model = it
+        }
+        if (choices.isNotEmpty()) ChoiceMenu(model.ifBlank { choose }, choices, { it }, { model = it }, Modifier.fillMaxWidth())
+        val project = folder.trim().takeUnless { it.isNullOrBlank() || it == "~" || it == "~/" } ?: "~/project"
+        Text(tr("Project", "المشروع") + " · " + project, style = MaterialTheme.typography.bodySmall)
+        Button({ manage("setup") }, Modifier.fillMaxWidth(), enabled = !busy && endpoint.isNotBlank()) {
+            Text(tr("Install and start", "تثبيت وتشغيل"))
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall)
+        TextButton({ advanced = !advanced }) {
+            Text(tr("Advanced", "إعدادات متقدمة"))
+            Icon(if (advanced) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null)
+        }
+        if (advanced) {
+            Field(tr("Project folder", "مجلد المشروع"), folder, enabled = !busy) { edited = true; folder = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(shell == true, { edited = true; shell = it }, enabled = !busy)
+                Text(tr("Allow shell with the selected approval policy", "إتاحة الطرفية وفق سياسة الموافقة المحددة"))
+            }
+            val ops = mapOf("reconnect" to tr("Reconnect","إعادة الاتصال"),"stats" to tr("Resources","الموارد"),
+                "install" to tr("Install / update","تثبيت أو تحديث"),"health" to tr("Health","فحص"),
+                "enable" to tr("Start","تشغيل"),"disable" to tr("Stop","إيقاف"),"restart" to tr("Restart","إعادة التشغيل"),
+                "logs" to tr("Logs","السجل"),"uninstall" to tr("Uninstall","إزالة الخدمة"))
+            ops.entries.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth()) {
+                    for ((op, label) in pair) TextButton({
+                        if (op in setOf("install","uninstall","disable","restart")) confirm = op else manage(op)
+                    }, Modifier.weight(1f), enabled = !busy) { Text(label) }
+                }
+            }
+            if (confirm.isNotEmpty()) AlertDialog(onDismissRequest = { confirm="" },
+                title = { Text(ops.getValue(confirm)) },
+                text = { Text(if (confirm=="install") "~/.tfm-agent/remote_agent.py · SQLite · SSH"
+                    else tr("Running jobs will stop. History and configuration are retained.","ستتوقف المهام الجارية مع الاحتفاظ بالسجل والإعدادات.")) },
+                confirmButton = { TextButton({ manage(confirm); confirm = "" }) { Text(tr("Confirm","تأكيد")) } },
+                dismissButton = { TextButton({ confirm = "" }) { Text(tr("Cancel","إلغاء")) } })
+            if (root.isNotBlank()) ApprovalEditor(graph, root)
+            ApprovalEditor(graph, "*")
         }
     }
 }

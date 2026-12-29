@@ -105,25 +105,83 @@ def validate(cfg):
     return project
 
 
+def chat_endpoint(value):
+    from urllib.parse import urlsplit
+    value = value.strip().rstrip("/")
+    if "://" not in value:
+        value = "https://" + value
+    url = urlsplit(value)
+    if (not url.hostname or url.username or url.password or url.query or url.fragment
+            or any(char.isspace() for char in value)
+            or not value.startswith(("https://", "http://127.0.0.1:", "http://localhost:"))):
+        raise ValueError("Enter an HTTPS model URL without credentials or query parameters")
+    if not url.path:
+        value += "/v1"
+    if value.endswith("/models"):
+        value = value[:-len("/models")]
+    if value.endswith("/v1") or url.path.endswith("/models"):
+        value += "/chat/completions"
+    return value
+
+
+def discover_models(endpoint, key):
+    if not endpoint.endswith("/chat/completions"):
+        raise ValueError("Enter the model name for this custom endpoint")
+    request = urllib.request.Request(endpoint[:-len("chat/completions")] + "models")
+    if key:
+        request.add_unredirected_header("Authorization", "Bearer " + key)
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            rows = json.loads(response.read(2_000_000))["data"]
+        names = [row["id"] for row in rows if isinstance(row, dict) and
+                 isinstance(row.get("id"), str) and 0 < len(row["id"]) <= 256]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError("Cannot list models. Check the URL and API key or enter the model name.") from exc
+    if not names:
+        raise ValueError("Enter the model name")
+    return list(dict.fromkeys(names))[:500]
+
+
 def configure(c, req):
-    """Update public settings only. Never return or redirect a server's secret."""
     path = BASE / "config.json"
     if path.is_symlink() or c.execute("select 1 from agents where status in ('running','waiting')").fetchone():
         raise ValueError("Stop active tasks before changing runtime configuration")
-    cfg = json.loads(path.read_text()) if path.exists() else {}
-    if cfg.get("api_key") and cfg.get("endpoint") != req["endpoint"]:
-        raise ValueError("To protect the API key, change the endpoint on the server")
+    cfg = json.loads(path.read_text() or "{}") if path.exists() else {}
+    setup = req["op"] == "setup"
+    endpoint = chat_endpoint(req["endpoint"]) if setup else req["endpoint"]
+    if cfg.get("api_key") and cfg.get("endpoint") != endpoint:
+        # Only allow completing the path of the same saved provider.
+        if not setup or chat_endpoint(cfg["endpoint"]) != endpoint:
+            raise ValueError("To protect the API key, change the endpoint on the server")
     from urllib.parse import urlsplit
-    url = urlsplit(req["endpoint"])
+    url = urlsplit(endpoint)
     if not url.hostname or url.username or url.password or url.query or url.fragment:
         raise ValueError("Enter a model URL without credentials, query or fragment")
-    cfg.update(model=req["model"], endpoint=req["endpoint"], workspace=req["workspace"],
-               shell=req.get("shell") is True)
+    model = req["model"].strip()
+    folder = req["workspace"].strip()
+    if setup:
+        key = req.get("api_key", "").strip()
+        if key:
+            cfg["api_key"] = key
+        if not model:
+            names = discover_models(endpoint, cfg.get("api_key"))
+            if len(names) > 1:
+                return dict(models=names)
+            model = names[0]
+        home = BASE.parent
+        if folder in ("", "~", "~/", "~/project") or Path(folder).expanduser().resolve() == home:
+            project = home / "project"
+            if project.is_symlink():
+                raise ValueError("Choose a project folder that is not a symbolic link")
+            project.mkdir(mode=0o700, exist_ok=True)
+            folder = str(project)
+    cfg.update(model=model, endpoint=endpoint, workspace=folder,
+               shell=req.get("shell", cfg.get("shell", False)) is True)
     validate(cfg)
     with tempfile.NamedTemporaryFile(mode="w", dir=BASE, delete=False) as out:
         json.dump(cfg, out)
     os.replace(out.name, path)
-    return handle(c, {"op": "health"})
+    return handle(c, {"op": "enable" if setup else "health"})
 
 
 def event(c, agent, role, text):
@@ -959,7 +1017,7 @@ def handle(c, req):
     op = req["op"]
     if op == "watch":
         return listen(c, req)
-    if op == "configure":
+    if op in ("configure", "setup"):
         return configure(c, req)
     if op in ("health", "enable", "disable", "restart", "logs"):
         disabled = BASE / "disabled"
@@ -973,7 +1031,14 @@ def handle(c, req):
             return dict(log=clean("\\n".join(" · ".join(map(str, row)) for row in rows)))
         try:
             cfg = config()
-            return dict(ready=not disabled.exists(), model=cfg["model"], workspace=str(cfg["root"]), shell=cfg.get("shell",False), version=2)
+            result = dict(ready=not disabled.exists(), model=cfg["model"], workspace=str(cfg["root"]),
+                          shell=cfg.get("shell", False), version=2)
+            if op == "health":
+                from urllib.parse import urlsplit
+                url = urlsplit(cfg["endpoint"])
+                if not (url.username or url.password or url.query or url.fragment):
+                    result["endpoint"] = cfg["endpoint"]
+            return result
         except Exception as exc:
             return dict(ready=False, reason=str(exc), version=2)
     if op == "tasks":

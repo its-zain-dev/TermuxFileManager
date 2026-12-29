@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.11.2
+
+- Install, configure and start the SSH background agent from one screen. Paste a provider URL and optionally a model and key. Management controls are under Advanced.
+- Detect models from compatible providers, complete /v1 URLs and create a project folder when the server starts in the home directory.
+- Use Copy & links to select text and open web links from Codex and other SSH terminals.
+
 ## 3.11.1
 
 - Add or close Codex, OpenCode and Antigravity tabs from the open tabs menu.

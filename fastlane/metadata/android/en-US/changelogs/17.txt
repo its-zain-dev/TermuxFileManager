@@ -1,0 +1,1 @@
+Set up the server agent in one step with provider URL and model detection. Management controls are under Advanced. Choose Copy & links to select text and open links in Codex and other SSH terminals.

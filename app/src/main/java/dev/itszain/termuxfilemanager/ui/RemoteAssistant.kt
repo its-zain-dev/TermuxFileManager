@@ -197,7 +197,10 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
             try {
                 if (graph.remote && op in setOf("start","send","spawn")) {
                     val health = client.request(JSONObject().put("op","health"))
-                    check(health.optBoolean("ready")) { health.optString("reason","Remote agent stopped") }
+                    if (!health.optBoolean("ready")) {
+                        configure = true
+                        return@launch
+                    }
                     root = health.getString("workspace")
                     val rule = prefs.getString("approval:$root",null) ?: prefs.getString("approval:*",null)
                         ?: ApprovalPolicy().json().toString()
@@ -276,7 +279,12 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
     )
     if (configure) ModalBottomSheet(onDismissRequest = { configure = false; revision++ }) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-            ServerSettings(graph, configureAgent = true)
+            AgentSetup(graph) {
+                configure = false
+                missing = false
+                error = ""
+                revision++
+            }
         }
     }
     if (browsing) { ServerFiles(client) { browsing=false }; return }
@@ -301,7 +309,7 @@ internal fun RemoteAssistant(graph: AppGraph, settings: () -> Unit, openFile: ((
         if (missing) {
             Text(tr("The background agent is missing on this server.", "وكيل الخلفية غير مثبّت على هذا السيرفر."))
             Row {
-                Button({ install = true }, enabled = !busy) { Text(tr("Install agent", "تثبيت الوكيل")) }
+                Button({ if (graph.remote) configure = true else install = true }, enabled = !busy) { Text(tr("Set up agent", "إعداد الوكيل")) }
                 TextButton({ revision++ }, enabled = !busy) { Text(stringResource(R.string.retry)) }
             }
         }

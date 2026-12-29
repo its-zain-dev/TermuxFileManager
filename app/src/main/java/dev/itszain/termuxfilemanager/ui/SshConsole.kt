@@ -1,7 +1,8 @@
 package dev.itszain.termuxfilemanager.ui
 
 import android.annotation.SuppressLint
-import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.content.MutableContextWrapper
 import android.graphics.Color
 import android.os.Handler
@@ -61,6 +62,18 @@ class SshConsole(graph: AppGraph, id: String) {
     }
 
     private inner class Bridge {
+        @JavascriptInterface fun openLink(url: String) {
+            val uri = Uri.parse(url)
+            if (uri.scheme !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.userInfo != null) return
+            Handler(Looper.getMainLooper()).post {
+                try {
+                    app.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: android.content.ActivityNotFoundException) {
+                    terminal.failure.value = "No browser available"
+                }
+            }
+        }
         @JavascriptInterface fun input(text: String) = terminal.send(text)
         @JavascriptInterface fun binary(data: String) = terminal.send(Base64.decode(data, Base64.DEFAULT))
         @JavascriptInterface fun resize(cols: Int, rows: Int) = terminal.resize(cols, rows)
@@ -85,6 +98,10 @@ class SshConsole(graph: AppGraph, id: String) {
         terminal.start(directory, command, keepShell)
     }
 
+    fun copyMode(enabled: Boolean) {
+        view.evaluateJavascript(if (enabled) "showCopyMode()" else "hideCopyMode()", null)
+    }
+
     fun keyboard() {
         view.requestFocus()
         view.evaluateJavascript("term.focus()") {
@@ -94,8 +111,9 @@ class SshConsole(graph: AppGraph, id: String) {
 
     fun keyPress(name: String) = view.evaluateJavascript("key(${JSONObject.quote(name)})", null)
     fun paste(text: String) = view.evaluateJavascript("term.paste(${JSONObject.quote(text)})", null)
-    fun snapshot(consume: (String) -> Unit) {
-        view.evaluateJavascript("visibleText()") { data ->
+    fun snapshot(consume: (String) -> Unit, copyPanel: Boolean = false) {
+        val script = if (copyPanel) "document.getElementById('copy').textContent" else "visibleText()"
+        view.evaluateJavascript(script) { data ->
             (JSONTokener(data).nextValue() as? String)?.takeIf(String::isNotBlank)?.let(consume)
         }
     }

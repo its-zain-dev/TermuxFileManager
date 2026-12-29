@@ -411,6 +411,12 @@ private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCom
     var command by rememberSaveable(id) { mutableStateOf("") }
     var composer by rememberSaveable(id) { mutableStateOf(false) }
 
+    var copying by remember(console) { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(copying) { copying = false }
+    DisposableEffect(console, copying) {
+        if (copying) console.copyMode(true)
+        onDispose { if (copying) console.copyMode(false) }
+    }
     LaunchedEffect(console) {
         if (tool == null) console.start(incomingPath.ifBlank { current.workdir }, model.takeLaunch(id))
     }
@@ -458,22 +464,33 @@ private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCom
         }
         console.Display(Modifier.weight(1f).fillMaxWidth())
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ console.keyboard() }, enabled = online) {
-                Icon(Icons.Outlined.Keyboard, tr("Keyboard", "لوحة المفاتيح"))
+            TextButton({ copying = !copying }) {
+                Icon(if (copying) Icons.Outlined.Close else Icons.Outlined.ContentCopy, null, Modifier.size(18.dp))
+                Text(if (copying) tr("Done", "تم") else tr("Copy & links", "نسخ وروابط"))
             }
-            IconButton({ composer = !composer }) { Icon(Icons.Outlined.Edit, stringResource(R.string.command)) }
-            IconButton({ clipboard.getText()?.let { console.paste(it.text) } }, enabled = online) {
-                Icon(Icons.Outlined.ContentPaste, tr("Paste", "لصق"))
-            }
-            for ((label, key) in listOf("Esc" to "Escape", "Tab" to "Tab", "←" to "ArrowLeft",
-                "↑" to "ArrowUp", "↓" to "ArrowDown", "→" to "ArrowRight", "↵" to "Enter", "⌫" to "Backspace")) {
-                TextButton({ console.keyPress(key) }, enabled = online, modifier = Modifier.width(48.dp)) { Text(label) }
-            }
-            for ((label, value) in listOf("Ctrl C" to "\u0003", "Ctrl D" to "\u0004", "Ctrl Z" to "\u001a")) {
-                TextButton({ terminal.send(value) }, enabled = online) { Text(label) }
+            if (copying) {
+                TextButton({
+                    console.snapshot({ clipboard.setText(AnnotatedString(it)) }, copyPanel = true)
+                }) { Text(tr("Copy all", "نسخ الكل")) }
+                Text(tr("Hold to select. Tap a link to open.", "اضغط مطوّلًا للتحديد أو المس رابطًا لفتحه."))
+            } else {
+                IconButton({ console.keyboard() }, enabled = online) {
+                    Icon(Icons.Outlined.Keyboard, tr("Keyboard", "لوحة المفاتيح"))
+                }
+                IconButton({ composer = !composer }) { Icon(Icons.Outlined.Edit, stringResource(R.string.command)) }
+                IconButton({ clipboard.getText()?.let { console.paste(it.text) } }, enabled = online) {
+                    Icon(Icons.Outlined.ContentPaste, tr("Paste", "لصق"))
+                }
+                for ((label, key) in listOf("Esc" to "Escape", "Tab" to "Tab", "←" to "ArrowLeft",
+                    "↑" to "ArrowUp", "↓" to "ArrowDown", "→" to "ArrowRight", "↵" to "Enter", "⌫" to "Backspace")) {
+                    TextButton({ console.keyPress(key) }, enabled = online, modifier = Modifier.width(48.dp)) { Text(label) }
+                }
+                for ((label, value) in listOf("Ctrl C" to "\u0003", "Ctrl D" to "\u0004", "Ctrl Z" to "\u001a")) {
+                    TextButton({ terminal.send(value) }, enabled = online) { Text(label) }
+                }
             }
         }
-        if (composer) Row(verticalAlignment = Alignment.CenterVertically) {
+        if (composer && !copying) Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(command, { command = it }, Modifier.weight(1f), maxLines = 4,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace,
                     textDirection = androidx.compose.ui.text.style.TextDirection.Ltr), placeholder = { Text("SSH") })

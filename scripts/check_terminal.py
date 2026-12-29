@@ -23,6 +23,7 @@ def check(page):
     page.add_init_script("""
         window.events = [];
         window.Host = {
+            openLink: url => events.push(["link", url]),
             ready: () => events.push("ready"),
             written: () => events.push("written"),
             input: value => events.push(["input", value]),
@@ -71,6 +72,17 @@ def check(page):
     assert [v[-1] for v in clicks] == ["M", "m"]
     write(b"\x1b[?1049l")
     assert page.evaluate("visibleText()") == "Xbc"
+    url = "https://example.org/" + "a" * 50 + "?b=1&c=2"
+    write(b"\x1b[2J\x1b[H" + url.encode() + b"\r\n<em>plain</em>")
+    page.evaluate("showCopyMode()")
+    assert page.locator("#copy a").text_content() == url
+    assert not page.locator("#copy em").count()
+    page.locator("#copy a").tap()
+    assert ["link", url] in page.evaluate("events")
+    page.evaluate("window.getSelection().selectAllChildren(document.getElementById('copy'))")
+    assert url in page.evaluate("window.getSelection().toString()")
+    page.evaluate("hideCopyMode()")
+    assert not page.locator("#copy").is_visible()
 
 
 if __name__ == "__main__":
