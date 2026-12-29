@@ -55,7 +55,10 @@ fun EditorScreen(
     var reload by remember { mutableStateOf(false) }
     var forceSaveDialog by remember { mutableStateOf(false) }
     var outline by remember(path) { mutableStateOf(false) }
-    val vScroll = rememberScrollState()
+    val vScroll = key(path) { rememberScrollState(model.graph.prefs.getInt("scroll:$path",0)) }
+    DisposableEffect(path) {
+        onDispose { model.graph.prefs.edit().putInt("scroll:$path",vScroll.value).apply() }
+    }
     val lineHeight = with(androidx.compose.ui.platform.LocalDensity.current) { (prefs.editorFontSize + 8).sp.toPx() }
     var minimap by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf(false) }

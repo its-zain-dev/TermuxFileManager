@@ -24,37 +24,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-@Composable
-internal fun AssistantWorkspaceBar(section: Int, select: (Int) -> Unit, chats: () -> Unit, options: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
-        Row(Modifier.fillMaxWidth().height(58.dp), verticalAlignment = Alignment.CenterVertically) {
-            val labels = listOf(R.string.conversation, R.string.assistant_agents, R.string.assistant_changes)
-            val icons = listOf(Icons.Outlined.ChatBubbleOutline, Icons.Outlined.Groups, Icons.Outlined.Difference)
-            labels.forEachIndexed { index, label ->
-                val title = stringResource(label)
-                val selected = section == index
-                Surface(
-                    modifier = Modifier.weight(1f).padding(horizontal = 3.dp),
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                ) {
-                    Column(
-                        Modifier.height(50.dp).selectable(selected, role = Role.Tab) { select(index) },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(icons[index], null, modifier = Modifier.size(20.dp))
-                        Text(title, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-            IconButton(onClick = chats) { Icon(Icons.Outlined.History, stringResource(R.string.assistant_conversations)) }
-            IconButton(onClick = options) { Icon(Icons.Outlined.Tune, stringResource(R.string.assistant_options)) }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AssistantChatsSheet(

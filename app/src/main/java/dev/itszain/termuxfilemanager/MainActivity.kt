@@ -4,6 +4,10 @@ import android.content.Intent
 import android.view.KeyEvent
 import androidx.compose.foundation.shape.RoundedCornerShape
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.activity.compose.BackHandler
 import org.json.JSONObject
 import android.content.res.Configuration
 import android.net.Uri
@@ -58,7 +62,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         request = if (savedInstanceState == null) intent else null
-        setContent { TfmApp(graph(), request, shortcut) { request = null } }
+        setContent {
+            val active by (applicationContext as TfmApplication).selected.collectAsStateWithLifecycle()
+            key(active.instanceId) { TfmApp(active, request, shortcut) { request = null } }
+        }
     }
     override fun onResume() {
         super.onResume()
@@ -132,9 +139,9 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                         }
                     }
                 } else {
-                    val files: FilesModel = viewModel(factory = factory { FilesModel(graph) })
-                    val workspace: WorkspaceModel = viewModel(factory = factory { WorkspaceModel(graph) })
-                    val editor: EditorModel = viewModel(factory = factory { EditorModel(graph) })
+                    val files: FilesModel = viewModel(key = "files:"+graph.instanceId, factory = factory { FilesModel(graph) })
+                    val workspace: WorkspaceModel = viewModel(key = "desk:"+graph.instanceId, factory = factory { WorkspaceModel(graph) })
+                    val editor: EditorModel = viewModel(key = "editor:"+graph.instanceId, factory = factory { EditorModel(graph) })
                     val nav = rememberNavController()
                     val entry by nav.currentBackStackEntryAsState()
                     val route = entry?.destination?.route ?: "files"
@@ -146,23 +153,9 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                     val pendingApprovals by graph.agent.pending.collectAsStateWithLifecycle()
                     val openCodeStatus by graph.openCode.status.collectAsStateWithLifecycle()
 
-                    val destinations = listOf(
-                        "files" to R.string.files,
-                        "terminal" to R.string.terminal,
-                        "assistant" to R.string.assistant,
-                        "opencode" to R.string.opencode,
-                        "tools" to R.string.tools
-                    )
-                    val icons = listOf(
-                        Icons.Outlined.FolderOpen,
-                        Icons.Outlined.Terminal,
-                        Icons.Outlined.AutoAwesome,
-                        Icons.Outlined.Extension,
-                        Icons.Outlined.Widgets
-                    )
                     val session by workspace.sessionId.collectAsStateWithLifecycle()
                     val directory by files.state.collectAsStateWithLifecycle()
-                    val prefs = AiSecureStore.settings(graph.context)
+                    val prefs = graph.prefs
                     var layout by remember(session) { mutableStateOf(DeskLayout.read(runCatching {
                         JSONObject(prefs.getString("desk_layouts", "{}").orEmpty()).optJSONObject(session)
                     }.getOrNull())) }
@@ -175,9 +168,8 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                     LaunchedEffect(layout, session) {
                         delay(300)
                         val all = runCatching { JSONObject(prefs.getString("desk_layouts", "{}").orEmpty()) }.getOrDefault(JSONObject())
-                        graph.settings.set("desk_layouts", all.put(session, layout.json()).toString())
+                        prefs.edit().putString("desk_layouts", all.put(session, layout.json()).toString()).apply()
                     }
-                    val dock = layout.dock.mapNotNull { id -> destinations.find { it.first == id } }
                     fun go(destination: String) {
                         nav.navigate(destination) {
                             popUpTo("files") { saveState = true }
@@ -185,7 +177,19 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                             restoreState = destination != "files"
                         }
                     }
-                    val fullscreen = route == "opencode"
+                    var focus by rememberSaveable { mutableStateOf(false) }
+                    val focused = focus && route=="assistant"
+                    val fullscreen = route == "opencode" || focused
+                    BackHandler(focused) { focus=false }
+                    val dirty by remember(graph) { graph.dao.draftPaths() }.collectAsStateWithLifecycle(emptyList())
+                    val editorState by editor.state.collectAsStateWithLifecycle()
+                    val unsaved = if (editorState.dirty) dirty.toSet()+editorState.path else dirty.toSet()
+                    val drawer = rememberDrawerState(DrawerValue.Closed)
+                    val scope = rememberCoroutineScope()
+                    var showServers by remember { mutableStateOf(false) }
+                    if (showServers) ModalBottomSheet(onDismissRequest={showServers=false}) {
+                        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { ServerSettings(graph) }
+                    }
                     fun openTerminal(path: String, command: String) {
                         incomingPath = path
                         incomingCommand = command
@@ -203,7 +207,19 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
 
                     fun selectTab(key: String) {
                         if (key == current) return
+                        if (key in setOf("setup","opencode") && graph.remote) { showServers=true; return }
                         if (key in destinationsMap) go(key) else openEditor(key)
+                    }
+                    var restored by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(entry != null) {
+                        if (entry == null) return@LaunchedEffect
+                        if (!restored && request == null && current == "files") {
+                            prefs.getString("active_tab",null)?.takeIf { it in layout.tabs }?.let(::selectTab)
+                        }
+                        restored=true
+                    }
+                    LaunchedEffect(current, restored, entry != null) {
+                        if (entry != null && root && restored) prefs.edit().putString("active_tab",current).apply()
                     }
                     if (palette) CommandPalette(layout, directory.entries, { layout = it }, ::selectTab) { palette = false }
 
@@ -212,18 +228,32 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                         when (key) {
                             "files" -> FilesScreen(files, ::openEditor, ::openTerminal, ::askAi) { nav.navigate("setup") }
                             "terminal" -> TerminalScreen(workspace, incomingPath, incomingCommand, ::askAi) { incomingPath = ""; incomingCommand = "" }
-                            "assistant" -> AssistantScreen(workspace, { nav.navigate("settings") }, { nav.navigate("setup") }, ::openTerminal, { go("opencode") }, files)
+                            "assistant" -> AssistantScreen(workspace, { nav.navigate("settings") }, { nav.navigate("setup") }, ::openTerminal, { go("opencode") }, files, focused) { openEditor(it) }
                             "preview" -> ArtifactPanel(editor, workspace, files, ::openEditor)
-                            "mission" -> MissionPanel(workspace) { go("assistant") }
+                            "mission" -> if (graph.remote) RemoteAssistant(graph,{showServers=true},{openEditor(it)}) else MissionPanel(workspace) { go("assistant") }
                             "project" -> ProjectPanel(workspace, directory.path, ::openEditor, ::openTerminal, ::askAi)
                         }
                     }
-                    LaunchedEffect(request) {
+                    LaunchedEffect(request, entry != null) {
+                        if (entry == null) return@LaunchedEffect
                         request?.let {
+                            val targetId = it.getStringExtra("workspace")?.takeIf { _ -> TaskNotifications.trusted(graph.context,it) }
+                            if (targetId != null && graph.workspaceId != targetId) {
+                                val app = graph.context.applicationContext as TfmApplication
+                                if (!graph.agent.hasRuns() && (targetId.isEmpty() || dev.itszain.termuxfilemanager.data.ServerStore(graph.context).all().any { p -> p.id == targetId })) {
+                                    app.switch(targetId)
+                                } else consumed()
+                                return@LaunchedEffect
+                            }
                             val shared = it.getStringExtra("shared_command").orEmpty()
                             val targetRoute = it.getStringExtra("route").orEmpty()
                             if (targetRoute == "assistant") {
-                                it.getStringExtra("assistant_chat")?.takeIf(String::isNotBlank)?.let(workspace::selectChat)
+                                it.getStringExtra("assistant_chat")?.takeIf(String::isNotBlank)?.let { chat ->
+                                    if (graph.remote && targetId != null) {
+                                        graph.selectedRemote.value = chat
+                                        graph.requestedTask.value = it.getStringExtra("task").orEmpty()
+                                    } else if (!graph.remote) workspace.selectChat(chat)
+                                }
                             }
                             if (shared.isNotBlank()) openTerminal("~/", shared)
                             else if (targetRoute in setOf("files", "terminal", "assistant", "opencode", "tools")) go(targetRoute)
@@ -245,67 +275,68 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                         }) { Icon(icon, null) }
                     }
 
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val rail = maxWidth >= 600.dp
+                    Box(Modifier.fillMaxSize()) {
+                        val connection = graph.ssh?.state?.collectAsStateWithLifecycle()?.value
+                        val environment = graph.ssh?.profile?.let { (if (connection?.online==true) "● " else "○ ") + it.host }
+                            ?: tr("● Local · Termux","● محلي · Termux")
+                        ModalNavigationDrawer(drawerState=drawer, gesturesEnabled=root && !fullscreen,
+                            drawerContent={
+                                ModalDrawerSheet(Modifier.widthIn(max=340.dp)) {
+                                    Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp)) {
+                                        Text("CodeSkiff",Modifier.padding(16.dp),style=MaterialTheme.typography.headlineSmall)
+                                        NavigationDrawerItem(label={ Text(environment) },selected=false,
+                                            icon={ Icon(Icons.Outlined.Dns,null) },onClick={
+                                                scope.launch { drawer.close() }
+                                                showServers=true
+                                            })
+                                        for (key in layout.dock + (destinationsMap.keys - layout.dock.toSet())) {
+                                            val label = destinationsMap.getValue(key)
+                                            if (graph.remote && key in setOf("opencode","setup","mission")) continue
+                                            NavigationDrawerItem(label={ Text(stringResource(label)) },selected=key==current,
+                                                icon={ NavBadgeIcon(key,if (key=="settings") Icons.Outlined.Settings else tabIcon(key)) },
+                                                onClick={scope.launch {drawer.close()};selectTab(key)})
+                                        }
+                                    }
+                                }
+                            }) {
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
-                            contentWindowInsets = if (fullscreen) WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+                            contentWindowInsets = if (route=="opencode") WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
                             topBar = {
                                 if (!fullscreen) Surface(Modifier.statusBarsPadding()) {
-                                    if (root) DeskStrip(appearance.glass, layout, current, { layout = it }, ::selectTab, { key ->
-                                        if (key == current && route.startsWith("editor")) editorExit = true
-                                        else {
-                                            layout = layout.close(key)
-                                            if (current == key) go("files")
+                                    if (root) Column {
+                                        DeskStrip(appearance.glass,layout,current,{ layout=it },::selectTab,{ tab ->
+                                            if (tab==current && route.startsWith("editor")) editorExit=true
+                                            else {
+                                                layout=layout.close(tab)
+                                                if (current==tab) go("files")
+                                            }
+                                        }, {scope.launch { drawer.open() }}, {focus=true}, unsaved,
+                                            activeAgents.isNotEmpty()) { palette=true }
+                                        if (graph.remote) TextButton({showServers=true},Modifier.height(32.dp),
+                                            contentPadding=PaddingValues(horizontal=12.dp)) {
+                                            Text(environment,style=MaterialTheme.typography.labelMedium)
                                         }
-                                    }) { palette = true }
+                                    }
                                     else Row(verticalAlignment = Alignment.CenterVertically) {
                                         IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.close)) }
                                         Text(stringResource(destinationsMap.getValue(route)), style = MaterialTheme.typography.titleMedium)
                                     }
                                 }
-                            },
-                            bottomBar = {
-                                if (!fullscreen && !rail && root && !WindowInsets.isImeVisible) {
-                                    Surface(Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 5.dp),
-                                        shape = RoundedCornerShape(25.dp), shadowElevation = 5.dp) {
-                                    NavigationBar(Modifier.height(72.dp), windowInsets = WindowInsets(0,0,0,0)) {
-                                        dock.forEach { (destination, label) ->
-                                            NavigationBarItem(
-                                                selected = route == destination,
-                                                onClick = { go(destination) },
-                                                icon = { NavBadgeIcon(destination, icons[defaultDock.indexOf(destination)]) },
-                                                alwaysShowLabel = true, label = { Text(stringResource(label), maxLines = 1) }
-                                            )
-                                        }
-                                    }
-                                } }
                             }
                         ) { padding ->
                             Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
-                                if (rail && root && !fullscreen) {
-                                    NavigationRail {
-                                        Spacer(Modifier.height(16.dp))
-                                        dock.forEach { (destination, label) ->
-                                            NavigationRailItem(
-                                                selected = route == destination,
-                                                onClick = { go(destination) },
-                                                icon = { NavBadgeIcon(destination, icons[defaultDock.indexOf(destination)]) },
-                                                label = { Text(stringResource(label)) }
-                                            )
-                                            Spacer(Modifier.height(10.dp))
-                                        }
-                                    }
-                                }
                                 val panes = if (fullscreen || !root || route == layout.split) layout.copy(split = "") else layout
                                 Box(Modifier.weight(1f).fillMaxHeight()) {
                                 DeskPanes(panes, { layout = it }, primary = {
+                                CompositionLocalProvider(LocalCodeEditor provides { path -> openEditor(path) }) {
                                 NavHost(navController = nav, startDestination = "files", modifier = Modifier.fillMaxSize()) {
                                     listOf("files","terminal","assistant","project","preview","mission").forEach { key ->
                                         composable(key) { panel(key) }
                                     }
                                     composable("opencode") {
-                                        OpenCodeScreen(graph) { go("files") }
+                                        if (graph.remote) LaunchedEffect(Unit) { go("files") }
+                                        else OpenCodeScreen(graph) { go("files") }
                                     }
                                     composable("tools") {
                                         ToolsScreen(workspace, ::askAi)
@@ -314,7 +345,8 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                                         SettingsScreen(graph, { nav.navigate("setup") }) { go("opencode") }
                                     }
                                     composable("setup") {
-                                        SetupScreen(graph) { files.refresh() }
+                                        if (graph.remote) Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { ServerSettings(graph) }
+                                        else SetupScreen(graph) { files.refresh() }
                                     }
                                     composable(
                                         route = "editor?path={path}&line={line}",
@@ -337,7 +369,12 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                                         }
                                     }
                                 }
+                                }
                                 }, secondary = { panel(panes.split) })
+                                if (focused) FilledTonalIconButton({focus=false},Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                                    Icon(Icons.Outlined.FullscreenExit,tr("Exit focus","الخروج من التركيز"))
+                                }
+                                }
                                 }
                             }
                         }

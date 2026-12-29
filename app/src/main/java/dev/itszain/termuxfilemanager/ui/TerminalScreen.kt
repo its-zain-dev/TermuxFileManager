@@ -32,6 +32,10 @@ fun TerminalScreen(
     askAi: (String) -> Unit = {},
     consumed: () -> Unit
 ) {
+    if (model.graph.remote) {
+        SshTerminal(model,incomingPath,incomingCommand,askAi,consumed)
+        return
+    }
     val sessions by model.sessions.collectAsStateWithLifecycle()
     val activeId by model.sessionId.collectAsStateWithLifecycle()
     val commands by model.commands.collectAsStateWithLifecycle()
@@ -382,4 +386,64 @@ fun CommandConfirmation(command: String, path: String, broadcast: Boolean = fals
         confirmButton = { Button(onClick = confirm) { Text(stringResource(R.string.approve)) } },
         dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) } }
     )
+}
+@Composable
+private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCommand: String,
+                        askAi: (String) -> Unit, consumed: () -> Unit) {
+    val graph = model.graph
+    val sessions by model.sessions.collectAsStateWithLifecycle()
+    val id by model.sessionId.collectAsStateWithLifecycle()
+    val current = sessions.firstOrNull { it.id == id } ?: return
+    val terminal = remember(id) { graph.terminals.getOrPut(id) {
+        dev.itszain.termuxfilemanager.data.RemoteTerminal(requireNotNull(graph.ssh),graph.scope,id)
+    } }
+    val screen by terminal.transcript.collectAsStateWithLifecycle()
+    val online by terminal.connected.collectAsStateWithLifecycle()
+    val failure by terminal.failure.collectAsStateWithLifecycle()
+    var command by rememberSaveable(id) { mutableStateOf("") }
+    var create by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(id,incomingPath,incomingCommand) {
+        terminal.start(incomingPath.ifBlank { current.workdir })
+        if (incomingCommand.isNotBlank() || incomingPath.isNotBlank()) {
+            val cd = if (incomingPath.isNotBlank()) "cd " + dev.itszain.termuxfilemanager.features.shellPath(incomingPath) else ""
+            command = listOf(cd,incomingCommand).filter(String::isNotBlank).joinToString(" && ")
+            consumed()
+        }
+    }
+    LaunchedEffect(screen) { if (!scroll.isScrollInProgress) scroll.scrollTo(scroll.maxValue) }
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ChoiceMenu(current.name,sessions,{it.name},{model.selectSession(it.id)},Modifier.weight(1f))
+            IconButton({ create=true }) { Icon(Icons.Outlined.Add,tr("Session","جلسة")) }
+            IconButton({ if (online) terminal.close() else terminal.start(current.workdir) }) {
+                Icon(if (online) Icons.Outlined.LinkOff else Icons.Outlined.Refresh,tr("Connection","الاتصال"))
+            }
+            IconButton({ askAi(screen.takeLast(2500)) },enabled=screen.isNotBlank()) {
+                Icon(Icons.Outlined.AutoAwesome,stringResource(R.string.assistant))
+            }
+        }
+        if (failure.isNotEmpty()) ErrorNotice(failure)
+        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+            CodeText(screen,ansi=true)
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            for ((key, value) in listOf("Ctrl C" to "\u0003", "Ctrl D" to "\u0004", "Tab" to "\t",
+                "Esc" to "\u001b","↑" to "\u001b[A","↓" to "\u001b[B")) {
+                TextButton({ terminal.send(value) },enabled=online) { Text(key) }
+            }
+        }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            OutlinedTextField(command,{command=it},Modifier.weight(1f),maxLines=4,
+                textStyle=MaterialTheme.typography.bodyMedium.copy(fontFamily=FontFamily.Monospace,
+                    textDirection=androidx.compose.ui.text.style.TextDirection.Ltr),placeholder={ Text("SSH") })
+            FilledIconButton({ terminal.send(command+"\r");command="" },enabled=online) {
+                Icon(Icons.Outlined.KeyboardReturn,stringResource(R.string.run))
+            }
+        }
+    }
+    if (create) TextEntryDialog(tr("Session","جلسة"),dismiss={create=false}) {
+        model.newSession(it, graph.workspace.directory)
+        create=false
+    }
 }

@@ -223,7 +223,7 @@ class ProviderGateway(
                             }
                             override fun onToolCallDelta(index: Int, id: String, name: String, arguments: String) {
                                 val parts = openAiToolParts.getOrPut(index) { Array(3) { StringBuilder() } }
-                                parts[0].append(id)
+                                if (id.isNotBlank() && parts[0].toString() != id) parts[0].append(id)
                                 parts[1].append(name)
                                 parts[2].append(arguments)
                             }
@@ -234,10 +234,14 @@ class ProviderGateway(
                             source.peek().readUtf8Line()?.let { it.startsWith("data:") || it.startsWith("event:") || it.startsWith(":") } == true
                         if (streaming) {
                             val event = StringBuilder()
+                            val seenEvents = hashSetOf<String>()
+                            var eventId = ""
                             fun flush() {
                                 val data = event.toString().trim()
                                 event.setLength(0)
-                                if (data.isBlank()) return
+                                val id = eventId
+                                eventId = ""
+                                if (data.isBlank() || id.isNotEmpty() && !seenEvents.add(id)) return
                                 if (data == "[DONE]") {
                                     terminalEvent = true
                                     return
@@ -249,6 +253,7 @@ class ProviderGateway(
                             while (!completed && !terminalEvent && !source.exhausted() && !call.isCanceled()) {
                                 val line = source.readUtf8Line() ?: break
                                 if (line.isEmpty()) { flush(); eventName = "" }
+                                else if (line.startsWith("id:")) eventId = line.drop(3).trim()
                                 else if (line.startsWith("event:")) eventName = line.substring(6).trim()
                                 else if (line.startsWith("data:")) {
                                     if (event.isNotEmpty()) event.append('\n')
@@ -265,7 +270,7 @@ class ProviderGateway(
                         }
                         if (!call.isCanceled()) {
                             // A partial tool batch cannot be treated as an executable result.
-                            if (streaming && !terminalEvent && openAiToolParts.isNotEmpty()) truncated = true
+                            if (streaming && !terminalEvent && !completed && (hasToolCalls || openAiToolParts.isNotEmpty())) truncated = true
                             if (!truncated) flushOpenAiToolCalls()
                             if (provider.id == "chatgpt" && !completed && output.isBlank()) throw IOException("chatgpt_incomplete")
                             if (provider.id == "chatgpt" && !completed) truncated = true
@@ -293,18 +298,30 @@ class ProviderGateway(
     private fun completeBody(body: JSONObject, type: String, request: AiRequest) {
         val messages = body.optJSONArray("messages")
         val paired = request.chatMessages
+        if (type == "anthropic" && request.nativeTools.isNotEmpty()) {
+            val schemas = dev.itszain.termuxfilemanager.features.AgentTools.openAiSchemas(context, request.nativeTools)
+            body.put("tools", JSONArray().apply {
+                for (i in 0 until schemas.length()) {
+                    val tool = schemas.getJSONObject(i).getJSONObject("function")
+                    put(tool.put("input_schema", tool.remove("parameters")))
+                }
+            })
+            if (!request.isolatedWorker) body.put("system", AiApiClient.systemPrompt(context, true))
+        }
         if (type == "openai" && messages != null && paired != null) {
             val rebuilt = JSONArray().put(messages.getJSONObject(0))
             paired.forEach { rebuilt.put(JSONObject(it)) }
             // Keep the attached image, which the builder placed on the last user message.
             val last = messages.getJSONObject(messages.length() - 1)
-            val image = last.optJSONArray("content")?.optJSONObject(1)
+            val image = last.optJSONArray("content")
             if (image != null) {
                 for (i in rebuilt.length() - 1 downTo 1) {
                     val item = rebuilt.getJSONObject(i)
                     if (item.optString("role") == "user") {
                         item.put("content", JSONArray()
-                            .put(JSONObject().put("type", "text").put("text", item.optString("content"))).put(image))
+                            .put(JSONObject().put("type", "text").put("text", item.optString("content"))).apply {
+                                for (index in 1 until image.length()) put(image.getJSONObject(index))
+                            })
                         break
                     }
                 }

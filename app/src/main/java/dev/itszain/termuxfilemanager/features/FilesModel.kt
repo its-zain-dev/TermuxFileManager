@@ -50,8 +50,8 @@ data class BatchProgress(
 data class Collision(val entry: FileEntry, val answer: CompletableDeferred<String?>)
 
 class FilesModel(val graph: AppGraph) : ViewModel() {
-    val state = MutableStateFlow(FilesState())
-    val tabs = MutableStateFlow(listOf(FileTab()))
+    val state = MutableStateFlow(FilesState(path = graph.workspace.directory))
+    val tabs = MutableStateFlow(listOf(FileTab(path = graph.workspace.directory)))
     val activeTabIndex = MutableStateFlow(0)
     val clipboard = MutableStateFlow<FileClipboard?>(null)
     val grepResult = MutableStateFlow<GrepResult?>(null)

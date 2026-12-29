@@ -151,7 +151,6 @@ private fun SettingsCategoryContent(
     var message by remember { mutableStateOf<String?>(null) }
     var modelChoices by remember { mutableStateOf<List<String>?>(null) }
     var removeKey by remember { mutableStateOf(false) }
-    var autoConfirm by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var skillDialog by remember { mutableStateOf(false) }
     var skillUrl by remember { mutableStateOf("") }
@@ -726,7 +725,7 @@ private fun SettingsCategoryContent(
         item { SectionTitle(stringResource(R.string.agent_options), icon = Icons.Outlined.Psychology) }
         item {
             SettingsCard {
-                SettingSwitch(stringResource(R.string.auto_execute), remember(revision) { preferences.getBoolean("agent_auto_execute", false) }) { autoConfirm = true }
+                NotificationOptions(graph)
                 listOf("agent_web_search_enabled" to R.string.web_search, "agent_skills_enabled" to R.string.skills_enabled).forEach { (name, label) ->
                     SettingSwitch(stringResource(label), remember(revision) { preferences.getBoolean(name, true) }) { enabled ->
                         task { graph.settings.set(name, enabled); AgentWorkspace.persistSettings(context); "saved" }
@@ -898,9 +897,7 @@ private fun SettingsCategoryContent(
     if (removeKey) ConfirmDialog(stringResource(R.string.remove_key), stringResource(R.string.remove_key_confirm), { removeKey = false }, destructive = true) {
         removeKey = false; task { AiSecureStore.saveKey(context, provider.id, ""); "saved" }
     }
-    if (autoConfirm) ConfirmDialog(stringResource(R.string.auto_execute), stringResource(R.string.auto_execute_body), { autoConfirm = false }) {
-        autoConfirm = false; task { graph.settings.set("agent_auto_execute", !preferences.getBoolean("agent_auto_execute", false)); AgentWorkspace.persistSettings(context); "saved" }
-    }
+
     if (skillDialog) AlertDialog(
         onDismissRequest = { skillDialog = false },
         title = { Text(stringResource(R.string.install_skill)) },

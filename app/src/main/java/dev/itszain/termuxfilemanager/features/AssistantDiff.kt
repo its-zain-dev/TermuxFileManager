@@ -58,7 +58,7 @@ internal object AssistantDiff {
             } { truncated = 1 } END { if (truncated) print "$LIMIT_MARKER" }'
         """.trimIndent()
         val result = model.graph.commands.execute(CommandSpec(
-            bounded, AgentPaths.sessionWorkdir(path), "Assistant changes", "assistant-diff",
+            bounded, if (model.graph.remote) path else AgentPaths.sessionWorkdir(path), "Assistant changes", "assistant-diff",
             terminal = TerminalChoice.TERMUX
         ))
         check(result.exitCode == 0) { result.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.take(320) ?: "git_diff_failed" }

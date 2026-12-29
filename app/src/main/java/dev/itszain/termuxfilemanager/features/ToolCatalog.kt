@@ -77,3 +77,18 @@ fun runnerFor(path: String): String = when (path.substringAfterLast('.', "").low
     "cpp", "cc", "cxx" -> "c++ ${shellPath(path)} -o /tmp/tfm_run && /tmp/tfm_run"
     else -> shellPath(path)
 }
+val remoteCatalog = toolCatalog.map { item ->
+    when (item.title) {
+        R.string.package_search -> item.copy(prefix="apt-cache search")
+        R.string.package_install -> item.copy(prefix="apt-get install -y")
+        R.string.package_remove -> item.copy(prefix="apt-get remove -y")
+        R.string.package_show -> item.copy(prefix="apt-cache show")
+        R.string.package_index -> item.copy(command="apt-get update")
+        R.string.package_upgrade -> item.copy(command="apt-get update && apt-get upgrade -y")
+        R.string.package_list -> item.copy(command="dpkg-query -W")
+        R.string.package_clean -> item.copy(command="apt-get autoclean")
+        R.string.system_information -> item.copy(command="uname -a && uptime && free -h")
+        R.string.storage_information -> item.copy(command="df -h")
+        else -> item.copy(command=item.command.replace("python -m", "python3 -m"),prefix=item.prefix.replace("python -m","python3 -m"))
+    }
+}

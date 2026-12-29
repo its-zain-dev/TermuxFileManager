@@ -15,8 +15,9 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 
-class TermuxGateway(private val context: Context, private val dao: AppDao) : CommandGateway {
+class TermuxGateway(private val context: Context, private val dao: AppDao, private val available: () -> Boolean = { true }) : CommandGateway {
     override suspend fun submit(spec: CommandSpec): Long = withContext(Dispatchers.IO) {
+        check(available()) { "Workspace changed" }
         check(TermuxCommandRunner.hasPermission(context)) { "termux_permission" }
         require(spec.command.isNotBlank() || spec.kind == "files") { "empty_command" }
         val id = dao.insertCommand(

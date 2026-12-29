@@ -23,6 +23,13 @@
         android:supportsRtl="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:usesCleartextTraffic="false">
+        <receiver android:name=".StopRemoteTask" android:exported="false" />
+        <service android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync" />
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.chatfiles" android:grantUriPermissions="true" android:exported="false">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/chat_files" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:windowSoftInputMode="adjustResize"

@@ -75,7 +75,7 @@ class AgentController(
     private fun launchTurn(
         chatId: String, prompt: String, image: String, sender: String, recovered: MessageRecord? = null, queued: String? = null
     ): Boolean {
-        if (AiSecureStore.settings(graph.context).getBoolean("agent_remote", false)) return false
+        if (graph.remote || !graph.isCurrent() || AiSecureStore.settings(graph.context).getBoolean("agent_remote", false)) return false
         val checkpoint = recovered ?: MessageRecord(UUID.randomUUID().toString(), chatId, "agent_run", prompt,
             metadata = JSONObject().put("queue", queued).put("mode", AiSecureStore.settings(graph.context).getString("workspace_mode", "Agent")).put("image", image).put("sender", sender)
                 .put("minutes", AiSecureStore.settings(graph.context).getInt("agent_minutes", 0)).toString())
@@ -93,6 +93,7 @@ class AgentController(
             try {
                 run(chatId, prompt, image, sender, steering, checkpoint, recovered != null)
                 completed = true
+                if (requestIsLong(checkpoint)) TaskNotifications.emit(graph.context,"done",checkpoint.id,chatId)
             } catch (error: CancellationException) {
                 withContext(NonCancellable) {
                     graph.dao.interruptChat(chatId)
@@ -100,7 +101,8 @@ class AgentController(
                 }
                 throw error
             } catch (error: Exception) {
-                message(chatId, "error", error.message.orEmpty())
+                message(chatId, "error", Secrets.mask(error.message.orEmpty()))
+                TaskNotifications.emit(graph.context,"failed",checkpoint.id,chatId)
             } finally {
                 withContext(NonCancellable) {
                     try {
@@ -132,6 +134,8 @@ class AgentController(
         return true
     }
 
+    private fun requestIsLong(checkpoint: MessageRecord) = System.currentTimeMillis() - checkpoint.time > 15000
+
     fun isRunning(chatId: String): Boolean = jobs.containsKey(chatId)
     fun steer(chatId: String, text: String): Boolean {
         val run = jobs[chatId] ?: return false
@@ -140,7 +144,7 @@ class AgentController(
 
     internal suspend fun deliver(chatId: String, note: AgentNote) {
         while (true) {
-            if (AiSecureStore.settings(graph.context).getBoolean("agent_remote", false)) return
+            if (graph.remote || !graph.isCurrent() || AiSecureStore.settings(graph.context).getBoolean("agent_remote", false)) return
             val running = jobs[chatId]
             if (running == null) {
                 if (start(chatId, note.text, sender = note.sender)) return
@@ -210,13 +214,18 @@ class AgentController(
                 if (queuedId.isNotBlank()) check(graph.dao.takeQueued(queuedId) == 1) { "Queued task was paused or removed" }
                 graph.dao.saveMessage(checkpoint)
                 message(chatId, if (sender.isBlank()) "user" else "team_message", prompt,
-                    JSONObject().put("expanded_prompt", expanded).put("sender", sender).toString())
+                    JSONObject().put("expanded_prompt", expanded).put("image", image).put("sender", sender).toString())
             }
         }
         val effort = AgentEffort(JSONObject(checkpoint.metadata).optInt("minutes"), checkpoint.time)
         val progress = AgentProgress(graph.embeddings)
         var onlyGreeting = sender.isBlank() && AgentTools.isGreeting(prompt)
         var requestCount = 0
+        var lastUpdate = 0L
+        var lastStage = ""
+        var completedCount = 0
+        val executed = mutableSetOf<String>()
+        val asksJson = AssistantStream.wantsJson(prompt)
         var silentThinkingContext = ""
         var overflowRetried = false
         var forceCompact = false
@@ -239,6 +248,7 @@ class AgentController(
                 if (steering.seal()) return
                 continue
             }
+            check(requestCount < 256) { "Step limit reached" }
             val requestIndex = requestCount++
             val notes = steering.drain()
             if (notes.isNotEmpty()) {
@@ -254,7 +264,7 @@ class AgentController(
             }
             val model = effectiveModel.ifBlank { AiSecureStore.getModel(graph.context, effectiveProvider) }
             val native = effectiveProvider == "chatgpt"
-            val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type in setOf("gemini", "openai")
+            val supportsNativeTools = native || AiProvider.byId(effectiveProvider).type in setOf("gemini", "openai", "anthropic")
             val account = if (native) graph.chatGpt.active.value else ""
             val enabled = AgentTools.catalog(graph.context).filter { mode != "Ask" && mode != "Plan" && AgentTools.enabled(graph.context, it.name) &&
                 (mode != "Research" || it.name in setOf("web_search","browser","read_file","list_files","grep_files","search_files")) && (!worker || it.name in WorkerSpace.allowed) }.map { it.name }.toSet()
@@ -273,7 +283,7 @@ class AgentController(
             val facts = JSONObject().put("provider", effectiveProvider).put("model", model)
                 .put("workdir", if (worker) "/work" else AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()))
                 .put("enabled_tools", JSONArray(enabled.toList()))
-            val meta = JSONObject().put("request_provider", effectiveProvider).put("request_model", model).put("request_account", account).apply {
+            val meta = JSONObject().put("decoded", true).put("request_provider", effectiveProvider).put("request_model", model).put("request_account", account).apply {
                 if (fallbackUsed) {
                     put("fallback_used", true)
                         .put("fallback_provider", effectiveProvider)
@@ -311,7 +321,7 @@ class AgentController(
                 model, requestContext,
                 sessionKey = chatId, sessionTitle = chat.name, isolatedWorker = worker,
                 workdir = if (worker) "/work" else AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty()),
-                autoApprove = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false),
+                autoApprove = false,
                 chatMessages = AgentHistory.chatMessages(rows) +
                     if (silentThinkingContext.isBlank()) emptyList() else
                         listOf(JSONObject().put("role", "user").put("content", "[CONTINUATION CONTEXT]\n$silentThinkingContext").toString())
@@ -323,6 +333,8 @@ class AgentController(
             var overflow = false
             var redirected = false
             var truncated = false
+            var legacy: AgentAction? = null
+            var reasoningOnly = false
             while (true) {
                 var lastSave = 0L
                 try {
@@ -333,32 +345,61 @@ class AgentController(
                     }
                     calls.clear()
                     meta.remove("response_output")
+                    meta.remove("public_update")
                     record = record.copy(metadata = meta.toString())
                     graph.dao.saveMessage(record)
                     val requestToStream = activeRequest
+                    val decoder = AssistantStream(asksJson)
+                    var received = 0
+                    var thoughtLength = 0
+                    legacy = null
+                    reasoningOnly = false
                     redirected = coroutineScope {
                         val stream = async {
                             ai.stream(requestToStream).collect { event ->
                                 when (event) {
-                                    is AiEvent.Text -> record = record.copy(text = record.text + event.value)
-                                    is AiEvent.Thinking -> record = record.copy(thinking = record.thinking + event.value)
+                                    is AiEvent.Text -> {
+                                        decoder.append(event.value)
+                                        received += event.value.length
+                                    }
+                                    is AiEvent.Thinking -> {
+                                        thoughtLength += event.value.length
+                                        reasoningOnly = true
+                                    }
                                     is AiEvent.ToolCall -> calls[event.id] = event
                                     is AiEvent.ResponseOutput -> {
-                                        meta.put("response_output", JSONArray(event.items.map { JSONObject(it) }))
+                                        meta.put("response_output", JSONArray(event.items.map { item ->
+                                            JSONObject(item).apply {
+                                                if (optString("type") == "function_call") put("arguments", Secrets.redactJson(optString("arguments")))
+                                                if (optString("type") == "reasoning") remove("summary")
+                                            }
+                                        }))
                                         record = record.copy(metadata = meta.toString())
                                     }
                                     is AiEvent.Complete -> {
                                         meta.put("usage_in", event.inputTokens ?: (requestToStream.history.sumOf { it.second.length.toLong() } + requestToStream.context.length) / 3L)
-                                            .put("usage_out", event.outputTokens ?: (event.value.length + record.thinking.length + calls.values.sumOf { it.arguments.length }) / 3)
+                                            .put("usage_out", event.outputTokens ?: (event.value.length + thoughtLength + calls.values.sumOf { it.arguments.length }) / 3)
                                             .put("estimated", event.inputTokens == null || event.outputTokens == null)
                                             .put("duration_ms", (System.currentTimeMillis() - record.time).coerceAtLeast(0L))
                                         record = record.copy(metadata = meta.toString())
-                                        truncated = event.needsContinuation
-                                        record = record.copy(text = event.value, status = if (truncated) "partial" else "complete")
+                                        val final = if (event.value.length == received && received > 0) decoder
+                                            else AssistantStream(asksJson).apply { append(event.value) }
+                                        val text = final.text(true)
+                                        if (calls.isNotEmpty()) meta.put("public_update", true)
+                                        record = record.copy(metadata = meta.toString())
+                                        if (!event.needsContinuation && requestToStream.nativeTools.isEmpty() &&
+                                            mode !in setOf("Ask", "Plan") && calls.isEmpty() && text.isBlank()) {
+                                            legacy = final.legacy?.takeIf { event.value.trim() == it }
+                                                ?.let { AgentAction.parse(it, graph.context) }
+                                        }
+                                        truncated = event.needsContinuation || final.incomplete() ||
+                                            (final.protocol && text.isBlank() && calls.isEmpty() && legacy == null)
+                                        record = record.copy(text = text, status = if (truncated) "partial" else "complete")
                                     }
                                 }
                                 val now = android.os.SystemClock.elapsedRealtime()
-                                if (now - lastSave > 80 || event is AiEvent.Complete) {
+                                if (event is AiEvent.Complete || event is AiEvent.Text && now - lastSave > 100) {
+                                    if (event is AiEvent.Text) record = record.copy(text = decoder.text())
                                     graph.dao.saveMessage(record)
                                     lastSave = now
                                 }
@@ -374,6 +415,7 @@ class AgentController(
                     if (redirected || steering.hasNotes()) {
                         redirected = true
                         meta.remove("response_output")
+                    meta.remove("public_update")
                         meta.put("steered", true)
                         graph.dao.saveMessage(record.copy(status = "interrupted", metadata = meta.toString()))
                     }
@@ -385,6 +427,7 @@ class AgentController(
                     if (steering.hasNotes()) {
                         redirected = true
                         meta.remove("response_output")
+                    meta.remove("public_update")
                         meta.put("steered", true)
                         graph.dao.saveMessage(record.copy(status = "interrupted", metadata = meta.toString()))
                         break
@@ -420,7 +463,7 @@ class AgentController(
                                 AiSecureStore.getModel(graph.context, fallbackProvider)
                             }
                             val fallbackNative = fallbackProvider == "chatgpt" ||
-                                AiProvider.byId(fallbackProvider).type in setOf("gemini", "openai")
+                                AiProvider.byId(fallbackProvider).type in setOf("gemini", "openai", "anthropic")
                             val fallbackAccount = if (fallbackProvider == "chatgpt") graph.chatGpt.active.value else ""
                             val fallbackFacts = JSONObject()
                                 .put("provider", fallbackProvider)
@@ -443,6 +486,7 @@ class AgentController(
                             retryCount = 0
                             calls.clear()
                             meta.remove("response_output")
+                    meta.remove("public_update")
                             meta.put("fallback_used", true)
                                 .put("fallback_provider", fallbackProvider)
                                 .put("fallback_model", selectedFallbackModel)
@@ -457,6 +501,7 @@ class AgentController(
                         val network = if (maxRetries > 0 && ProviderRetryPolicy.isConnectionFailure(error)) AgentNetwork(graph.context) else null
                         if (network != null && !network.isOnline()) {
                             meta.remove("response_output")
+                    meta.remove("public_update")
                             graph.dao.saveMessage(record.copy(status = "interrupted", metadata = meta.toString()))
                             message(chatId, "status", "agent_waiting_network")
                             BackgroundWorkCoordinator.updateTask(graph.context, "ai-$chatId",
@@ -492,6 +537,7 @@ class AgentController(
                     retryCount++
                     calls.clear()
                     meta.remove("response_output")
+                    meta.remove("public_update")
                     val waitSeconds = ((retryDelay + 999L) / 1000L).toInt()
                     meta.put("retry_attempt", retryCount)
                         .put("retry_delay_seconds", waitSeconds)
@@ -529,6 +575,7 @@ class AgentController(
             if (truncated) {
                 calls.clear()
                 meta.remove("response_output")
+                    meta.remove("public_update")
                 graph.dao.saveMessage(record.copy(metadata = meta.toString(), status = "partial"))
             }
             if (truncated || (!onlyGreeting && calls.isEmpty() && AgentContinuation.promisedAction(record.text))) {
@@ -555,23 +602,23 @@ class AgentController(
                     "response_output",
                     JSONArray(calls.values.map {
                         JSONObject().put("type", "function_call").put("name", it.name)
-                            .put("namespace", it.namespace).put("call_id", it.id).put("arguments", it.arguments)
+                            .put("namespace", it.namespace).put("call_id", it.id).put("arguments", Secrets.redactJson(it.arguments))
                     })
                 )
                 record = record.copy(metadata = meta.toString())
                 graph.dao.saveMessage(record)
             }
             currentCoroutineContext().ensureActive()
-            val legacy = if (mode !in setOf("Ask","Plan") && calls.isEmpty()) AgentAction.parse(record.text, graph.context) else null
+            val acceptedLegacy = legacy
             if (calls.isEmpty() && needsVerification && !verificationRequested &&
-                (legacy?.tool == "finish" || (legacy == null && record.text.isNotBlank() && !record.text.contains("\"tfm_action\"")))) {
+                (acceptedLegacy?.tool == "finish" || (legacy == null && record.text.isNotBlank()))) {
                 verificationRequested = true
-                graph.dao.saveMessage(record.copy(text = if (legacy == null) record.text else legacy.value("message").ifBlank { legacy.value("content") }))
+                graph.dao.saveMessage(record.copy(text = if (acceptedLegacy == null) record.text else acceptedLegacy.value("message").ifBlank { acceptedLegacy.value("content") }))
                 message(chatId, "agent_control", "You changed files during this turn. Before finishing, perform one targeted verification using the available tools, such as inspecting the actual diff, reading the changed code, or running a relevant check. If verification is blocked, give the precise reason.")
                 continue
             }
-            if (!onlyGreeting && calls.isEmpty() && (legacy == null || legacy.tool == "finish") &&
-                record.text.isNotBlank() && (legacy != null || !record.text.contains("\"tfm_action\"")) &&
+            if (!onlyGreeting && calls.isEmpty() && (acceptedLegacy == null || acceptedLegacy.tool == "finish") &&
+                record.text.isNotBlank() &&
                 !record.text.trimEnd().endsWith("?") && !record.text.trimEnd().endsWith("؟") && !steering.hasNotes()) {
                 if (!reviewed && mode in setOf("Swarm","Autonomous") && effectiveProvider != "opencode") {
                     reviewed = true
@@ -596,20 +643,13 @@ class AgentController(
                 }
             }
             if (calls.isEmpty() && legacy == null) {
-                if (mode !in setOf("Ask","Plan") && record.text.contains("\"tfm_action\"")) {
-                    graph.dao.saveMessage(record.copy(status = "invalid"))
-                    message(chatId, "agent_control", "Your tool request was invalid. Use a provided native function, or one valid tfm_action object for the legacy protocol.")
-                    guide(chatId, progress.idle())
-                    continue
-                }
                 val hasReasoningOutput = runCatching {
                     val output = JSONObject(record.metadata).optJSONArray("response_output")
                     output != null && (0 until output.length()).any { output.getJSONObject(it).optString("type") == "reasoning" }
                 }.getOrDefault(false)
-                if (record.text.isBlank() && (record.thinking.isNotBlank() || hasReasoningOutput)) {
+                if (record.text.isBlank() && (reasoningOnly || hasReasoningOutput)) {
                     val continuation = buildString {
                         append("The previous model response contained internal reasoning only, without a user-facing answer or tool call. Continue solving the original user request from that work. Do not repeat or expose internal reasoning; provide the final answer or call an appropriate tool only when ready.")
-                        if (record.thinking.isNotBlank()) append("\n\nPrevious reasoning context:\n").append(record.thinking)
                     }
                     silentThinkingContext = (silentThinkingContext + "\n\n" + continuation).takeLast(12000)
                     guide(chatId, progress.idle())
@@ -623,19 +663,19 @@ class AgentController(
                 if (steering.seal()) return
                 continue
             }
-            if (legacy?.tool == "finish") {
-                graph.dao.saveMessage(record.copy(text = legacy.value("message").ifBlank { legacy.value("content") }))
+            if (acceptedLegacy?.tool == "finish") {
+                graph.dao.saveMessage(record.copy(text = AssistantStream.historical(acceptedLegacy.value("message").ifBlank { acceptedLegacy.value("content") }, asksJson)))
                 if (steering.seal()) return
                 continue
             }
-            if (legacy?.tool == "continue") {
+            if (acceptedLegacy?.tool == "continue") {
                 guide(chatId, progress.idle())
                 continue
             }
-            if (legacy != null) {
+            if (acceptedLegacy != null) {
                 consecutiveContinuations = 0
                 meta.put("tool_request", true)
-                graph.dao.saveMessage(record.copy(text = JSONObject().put("tfm_action", JSONObject(legacy.json)).toString(), metadata = meta.toString()))
+                graph.dao.saveMessage(record.copy(text = "", metadata = meta.toString()))
             }
             val work: List<AiEvent.ToolCall?> = if (calls.isNotEmpty()) calls.values.toList() else listOf(null)
             val observations = mutableListOf<ToolObservation>()
@@ -646,18 +686,19 @@ class AgentController(
             for (call in work) {
                 currentCoroutineContext().ensureActive()
                 var action: AgentAction? = null
-                var toolRecord = MessageRecord(UUID.randomUUID().toString(), chatId, "tool_call", "", status = "running")
+                var toolRecord = MessageRecord(UUID.randomUUID().toString(), chatId, "tool_call", "", status = "pending")
                 val toolMeta = JSONObject()
-                    .put("tool_name", call?.name ?: legacy!!.tool)
-                    .put("call_id", call?.id.orEmpty())
+                    .put("tool_name", call?.name ?: acceptedLegacy!!.tool)
+                    .put("call_id", call?.id ?: toolRecord.id)
                 var declined = false
                 try {
-                    action = if (call != null) AgentAction.fromCall(call, graph.context) else legacy!!
+                    action = if (call != null) AgentAction.fromCall(call, graph.context) else acceptedLegacy!!
                     toolMeta.put("tool_name", action.tool)
-                    toolRecord = toolRecord.copy(text = action.json, metadata = toolMeta.toString())
+                    toolRecord = toolRecord.copy(text = Secrets.redactJson(action.json), metadata = toolMeta.toString())
                     graph.dao.saveMessage(toolRecord)
                     check(!steering.hasNotes()) { "Steering received. Tool execution was skipped." }
                     check(action.tool in enabled && AgentTools.enabled(graph.context, action.tool)) { "tool_disabled" }
+                    if (call != null) check(executed.add(call.id)) { "Duplicate tool call ID. Use the previous result." }
                     check(!progress.blocked(action)) { "The user already declined this action. Choose another approach." }
                     check(!onlyGreeting || action.tool == "app_info") {
                         "The user only greeted you. Reply normally; do not execute tools for this greeting."
@@ -669,9 +710,10 @@ class AgentController(
                         "browser", "team_file", "mcp_call", "github_write", "git_push" -> JSONObject(action.json).toString(2)
                         else -> custom?.command(action).orEmpty()
                     }
-                    val auto = chat.autoExecute ?: preferences.getBoolean("agent_auto_execute", false)
-                    if (AgentTools.needsReview(action, auto)) {
-                        if (preview.isNotBlank()) toolMeta.put("review_preview", preview)
+                    val project = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty())
+                    val policy = ApprovalPolicy.load(graph.context, project, chat.autoExecute)
+                    if (policy.needsReview(action, project, worker)) {
+                        if (preview.isNotBlank()) toolMeta.put("review_preview", Secrets.mask(preview))
                         val decision = CompletableDeferred<Boolean>()
                         approvals[chatId] = decision
                         pending.update { it + (chatId to ToolApproval(toolRecord.id, action)) }
@@ -683,7 +725,7 @@ class AgentController(
                         BackgroundWorkCoordinator.notifyApprovalNeeded(
                             graph.context, toolRecord.id, chatId,
                             graph.context.getString(R.string.at_waiting),
-                            "${action.tool}: $detail", quickApprove = preview.isBlank()
+                            Secrets.mask(detail), quickApprove = false
                         )
                         BackgroundWorkCoordinator.setWaiting(graph.context, "ai-$chatId", true)
                         val approved = try {
@@ -705,7 +747,7 @@ class AgentController(
                             progress.refused(action)
                             throw IllegalStateException("action_declined")
                         }
-                        toolRecord = toolRecord.copy(status = "running")
+                        toolRecord = toolRecord.copy(status = "pending")
                         graph.dao.saveMessage(toolRecord)
                     }
                     prepared += PreparedAgentTool(action, toolRecord, toolMeta)
@@ -754,6 +796,27 @@ class AgentController(
                 }
             }
             awaitResume(chatId)
+            prepared.firstOrNull()?.action?.let { first ->
+                val stage = when (first.tool) {
+                    "list_files","read_file","search_files","grep_files","project_inspect" -> "inspect"
+                    "edit_file","write_file","create_file" -> "edit"
+                    else -> first.tool
+                }
+                val now = System.currentTimeMillis()
+                if (stage != "update_plan" && (stage != lastStage || now - lastUpdate >= 45000)) {
+                    if (record.text.isBlank()) {
+                        val spec = AgentTools.find(first.tool)
+                        val title = spec?.let { graph.context.getString(it.title) } ?: first.tool
+                        val label = first.value("reason").ifBlank {
+                            listOf(title, first.value("path").substringAfterLast('/')).filter { it.isNotBlank() }.joinToString(" · ")
+                        }
+                        message(chatId, "progress", Secrets.mask(label.take(240)), JSONObject()
+                            .put("completed", completedCount).put("stage", stage).toString())
+                    }
+                    lastStage = stage
+                    lastUpdate = now
+                }
+            }
             val semaphore = Semaphore(4)
             val completed = coroutineScope {
                 prepared.map { item ->
@@ -761,6 +824,8 @@ class AgentController(
                         semaphore.withPermit {
                             var toolRecord = item.record.copy(status = "running")
                             val toolMeta = item.metadata
+                            toolMeta.put("started_at", System.currentTimeMillis())
+                            graph.dao.saveMessage(toolRecord.copy(metadata = toolMeta.toString()))
                             val started = android.os.SystemClock.elapsedRealtime()
                             val result: String
                             try {
@@ -822,7 +887,7 @@ class AgentController(
                                 .put("tool_status", toolRecord.status)
                             withContext(NonCancellable) {
                                 graph.dao.saveMessage(toolRecord.copy(metadata = toolMeta.toString()))
-                                message(chatId, "tool_output", result, toolMeta.toString())
+                                message(chatId, "tool_output", Secrets.redactJson(result), toolMeta.toString())
                             }
                             CompletedAgentTool(item.action, toolRecord, result)
                         }
@@ -831,6 +896,14 @@ class AgentController(
             }
 
             val successful = completed.filter { it.record.status == "complete" }.map { it.action.tool }
+            completedCount += successful.size
+            for (item in completed.filter { it.action.tool == "run_shell" && it.record.status == "complete" }) {
+                val command = item.action.value("command")
+                if (command in ApprovalPolicy.checks) TaskNotifications.emit(graph.context,
+                    if (command.contains("test")) "test" else "build", checkpoint.id, chatId)
+            }
+            if ("team_wait" in successful && team.members(rootId, graph.dao.allChats()).none { it.id != chatId && isRunning(it.id) })
+                TaskNotifications.emit(graph.context,"team",checkpoint.id,chatId)
             if (successful.any { it in setOf("create_file", "edit_file", "write_file") }) {
                 needsVerification = true
             } else if (successful.any { it in setOf("git_diff", "read_file", "grep_files") }) {

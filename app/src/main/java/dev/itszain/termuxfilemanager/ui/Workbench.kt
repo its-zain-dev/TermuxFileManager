@@ -31,17 +31,21 @@ internal val defaultDock = destinationsMap.keys.take(5)
 
 internal data class DeskLayout(
     val tabs: List<String> = listOf("files"), val pinned: Set<String> = setOf("files"),
-    val dock: List<String> = defaultDock, val split: String = "", val ratio: Float = .55f
+    val dock: List<String> = defaultDock, val split: String = "", val ratio: Float = .55f,
+    val closed: List<String> = emptyList()
 ) {
-    fun open(tab: String) = if (tab in tabs) this else copy(tabs = tabs + tab)
-    fun close(tab: String) = if (tab in pinned) this else copy(tabs = tabs - tab)
+    fun open(tab: String) = if (tab in tabs) this else copy(tabs = tabs + tab, closed = closed - tab)
+    fun close(tab: String) = if (tab in pinned || tab !in tabs) this else copy(
+        tabs = tabs - tab, closed = ((closed - tab) + tab).takeLast(20))
+    fun closeOthers(keep: String? = null, dirty: Set<String> = emptySet()) =
+        tabs.filter { it != keep && it !in dirty }.fold(this) { state, tab -> state.close(tab) }
     fun move(tab: String, by: Int): DeskLayout {
         val i = tabs.indexOf(tab)
         if (i < 0 || i + by !in tabs.indices) return this
         return copy(tabs = tabs.toMutableList().apply { removeAt(i); add(i + by, tab) })
     }
     fun json() = JSONObject().put("tabs", JSONArray(tabs)).put("pins", JSONArray(pinned.toList()))
-        .put("dock", JSONArray(dock)).put("split", split).put("ratio", ratio.toDouble())
+        .put("dock", JSONArray(dock)).put("split", split).put("ratio", ratio.toDouble()).put("closed", JSONArray(closed))
     companion object {
         fun read(obj: JSONObject?): DeskLayout {
             if (obj == null) return DeskLayout()
@@ -54,63 +58,93 @@ internal data class DeskLayout(
                 list("pins").filter { it in tabs }.toSet() + "files",
                 list("dock").filter { it in defaultDock }.ifEmpty { defaultDock },
                 obj.optString("split").takeIf { it in listOf("terminal","assistant","preview","files") }.orEmpty(),
-                obj.optDouble("ratio", .55).toFloat().coerceIn(.25f,.75f))
+                obj.optDouble("ratio", .55).toFloat().coerceIn(.25f,.75f), list("closed").filter { it !in tabs })
         }
     }
 }
 
+internal fun tabIcon(tab: String) = when (tab) {
+    "assistant" -> Icons.Outlined.AutoAwesome
+    "terminal" -> Icons.Outlined.Terminal
+    "files" -> Icons.Outlined.FolderOpen
+    "tools" -> Icons.Outlined.Widgets
+    "mission" -> Icons.Outlined.Groups
+    "project" -> Icons.Outlined.AccountTree
+    "opencode" -> Icons.Outlined.Extension
+    "preview" -> Icons.Outlined.Visibility
+    else -> Icons.Outlined.Description
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun DeskStrip(glass: Boolean, layout: DeskLayout, current: String, change: (DeskLayout) -> Unit,
-                       select: (String) -> Unit, close: (String) -> Unit, palette: () -> Unit) {
-    val state = rememberLazyListState()
-    LaunchedEffect(current, current in layout.tabs) { layout.tabs.indexOf(current).takeIf { it >= 0 }?.let { state.animateScrollToItem(it) } }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                       select: (String) -> Unit, close: (String) -> Unit, menu: () -> Unit, focus: () -> Unit,
+                       dirty: Set<String>, running: Boolean, palette: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Box(Modifier.background(cs.surfaceContainerLow)) {
-        if (glass) Box(Modifier.matchParentSize().blur(18.dp).background(Brush.horizontalGradient(
-            listOf(cs.primary.copy(alpha=.28f), cs.surface.copy(alpha=.12f), cs.tertiary.copy(alpha=.25f)))))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp).height(46.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(palette, Modifier.size(40.dp)) { Icon(Icons.Outlined.Search, stringResource(R.string.palette)) }
-            LazyRow(Modifier.weight(1f), state = state, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                items(layout.tabs, key = { it }) { tab ->
-                    val name = destinationsMap[tab]?.let { stringResource(it) } ?: tab.substringAfterLast('/')
-                    val active = current == tab
-                    val pinned = tab in layout.pinned
-                    val latest by rememberUpdatedState(layout)
-                    Surface(onClick = { select(tab) }, shape = RoundedCornerShape(12.dp),
-                        color = if (active) cs.primaryContainer else cs.surfaceContainer,
-                        modifier = Modifier.animateItem().pointerInput(tab, rtl) {
-                            var dx = 0f
-                            detectDragGesturesAfterLongPress(onDragStart = { dx = 0f }) { event, amount ->
-                                event.consume()
-                                dx += if (rtl) -amount.x else amount.x
-                                if (kotlin.math.abs(dx) > 60.dp.toPx()) {
-                                    change(latest.move(tab, if (dx > 0) 1 else -1))
-                                    dx = 0f
-                                }
-                            }
-                        }) {
-                        Row(Modifier.height(36.dp).padding(start = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(name, Modifier.widthIn(max = 155.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelLarge)
-                            if (tab != "files") IconButton({
-                                change(if (pinned) layout.copy(pinned = layout.pinned - tab) else layout.copy(pinned = layout.pinned + tab))
-                            }, Modifier.size(30.dp)) {
-                                Icon(Icons.Outlined.PushPin, stringResource(R.string.pin_tab), Modifier.size(14.dp),
-                                    tint = if (pinned) cs.primary else cs.onSurfaceVariant.copy(alpha = .55f))
-                            }
-                            if (!pinned) IconButton({ close(tab) }, Modifier.size(30.dp)) {
-                                Icon(Icons.Outlined.Close, stringResource(R.string.close), Modifier.size(16.dp))
-                            } else Spacer(Modifier.width(8.dp))
-                        }
-                    }
+    var sheet by remember { mutableStateOf(false) }
+    var actions by remember { mutableStateOf("") }
+    @Composable fun label(tab: String, modifier: Modifier) {
+        val name = destinationsMap[tab]?.let { stringResource(it) } ?: tab.substringAfterLast('/')
+        val mark = if (tab in dirty || tab=="assistant" && running) " ●" else ""
+        Text(name+mark, modifier, style=MaterialTheme.typography.labelLarge, maxLines=1, overflow=TextOverflow.Ellipsis)
+    }
+    Box(Modifier.fillMaxWidth().background(if (glass) cs.primary.copy(alpha=.06f) else cs.surface)) {
+        Row(Modifier.fillMaxWidth().height(48.dp),verticalAlignment=Alignment.CenterVertically) {
+            IconButton(menu) { Icon(Icons.Outlined.Menu,tr("Navigation","التنقل")) }
+            Row(Modifier.weight(1f).fillMaxHeight().combinedClickable(onClick={sheet=true},
+                onLongClick={actions=current;sheet=true}), verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Icon(tabIcon(current),null,Modifier.size(20.dp),tint=cs.primary)
+                label(current,Modifier.weight(1f,fill=false))
+                Icon(Icons.Outlined.ExpandMore,tr("Open tabs","التبويبات المفتوحة"))
+            }
+            if (current=="assistant") IconButton(focus) { Icon(Icons.Outlined.Fullscreen,tr("Focus","تركيز")) }
+            IconButton(palette) { Icon(Icons.Outlined.Search,stringResource(R.string.palette)) }
+        }
+    }
+    if (sheet) ModalBottomSheet(onDismissRequest={sheet=false;actions=""}) {
+        Column(Modifier.fillMaxWidth().padding(horizontal=16.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                TextButton({
+                    val next = layout.closeOthers(dirty=dirty)
+                    change(next)
+                    if (current !in next.tabs) select("files")
+                    sheet=false
+                }) { Text(tr("Close all","إغلاق الكل")) }
+                TextButton({ change(layout.closeOthers(current,dirty)); sheet=false }) { Text(tr("Close others","إغلاق البقية")) }
+                layout.closed.lastOrNull()?.let { tab ->
+                    TextButton({change(layout.open(tab));select(tab);sheet=false}) { Text(tr("Reopen tab","إعادة فتح")) }
                 }
             }
-            IconButton({ select("settings") }, Modifier.size(38.dp)) {
-                Icon(Icons.Outlined.Settings, stringResource(R.string.settings), Modifier.size(20.dp))
-            }
-            IconButton({ if (layout.split.isBlank()) palette() else change(layout.copy(split = "")) }, Modifier.size(40.dp)) {
-                Icon(if (layout.split.isBlank()) Icons.Outlined.VerticalSplit else Icons.Outlined.CloseFullscreen, stringResource(R.string.split_view))
+            LazyColumn(Modifier.weight(1f,fill=false)) {
+                items(layout.tabs,key={it}) { tab ->
+                    val pinned = tab in layout.pinned
+                    val live by rememberUpdatedState(layout)
+                    Row(Modifier.fillMaxWidth().animateItem().background(if (tab==current) cs.primaryContainer else cs.surfaceContainerLow,
+                        MaterialTheme.shapes.small).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.DragHandle,tr("Reorder","تغيير الترتيب"),Modifier.size(36.dp).pointerInput(tab) {
+                            var shift=0f
+                            detectVerticalDragGestures(onDragStart={shift=0f}) { event, dy ->
+                                event.consume()
+                                shift+=dy
+                                if (kotlin.math.abs(shift)>42.dp.toPx()) {
+                                    change(live.move(tab,if (shift>0) 1 else -1))
+                                    shift=0f
+                                }
+                            }
+                        })
+                        Icon(tabIcon(tab),null,Modifier.size(18.dp))
+                        label(tab,Modifier.weight(1f).combinedClickable(onClick={select(tab);sheet=false;actions=""},
+                            onLongClick={actions=tab}).padding(12.dp))
+                        if (tab!="files") IconButton({change(layout.copy(pinned=if (pinned) layout.pinned-tab else layout.pinned+tab))}) {
+                            Icon(Icons.Outlined.PushPin,stringResource(R.string.pin_tab),tint=if (pinned) cs.primary else cs.outline)
+                        }
+                        if (!pinned) IconButton({close(tab);sheet=false}) { Icon(Icons.Outlined.Close,stringResource(R.string.close)) }
+                    }
+                    if (actions==tab) TextButton({ change(layout.closeOthers(tab,dirty)); select(tab); sheet=false; actions="" }) {
+                        Text(tr("Keep this tab","الإبقاء على هذا التبويب"))
+                    }
+                }
             }
         }
     }

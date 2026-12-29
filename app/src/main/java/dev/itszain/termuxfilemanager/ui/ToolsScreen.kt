@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.itszain.termuxfilemanager.R
 import dev.itszain.termuxfilemanager.TermuxCommandRunner
+import dev.itszain.termuxfilemanager.graph
+import dev.itszain.termuxfilemanager.features.remoteCatalog
 import dev.itszain.termuxfilemanager.core.shellQuote
 import dev.itszain.termuxfilemanager.features.*
 
@@ -36,7 +38,7 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
     var group by rememberSaveable { mutableIntStateOf(0) }
     var agentTool by remember { mutableStateOf<AgentTool?>(null) }
     var toolRevision by remember { mutableIntStateOf(0) }
-    var directory by rememberSaveable { mutableStateOf("~/") }
+    var directory by rememberSaveable { mutableStateOf(model.graph.workspace.directory) }
     var custom by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<ToolAction?>(null) }
     var pendingCommand by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
@@ -45,7 +47,14 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
     var destination by remember { mutableStateOf("") }
     var extraHash by remember { mutableStateOf("") }
 
-    val connected = TermuxCommandRunner.hasPermission(context)
+    val remote=model.graph.remote
+    val connected = model.graph.ssh?.state?.collectAsStateWithLifecycle()?.value?.online
+        ?: TermuxCommandRunner.hasPermission(context)
+    val catalog=remember(remote) {
+        if (remote) AgentTools.all.filter { it.name in remoteToolNames } else AgentTools.all
+    }
+    fun enabled(name:String) = if (remote) model.graph.prefs.getBoolean("remote_tool:$name",true)
+        else AgentTools.enabled(context,name)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (maxWidth >= 680.dp) 2 else 1
@@ -113,17 +122,17 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
                 }
             }
 
-            // Assistant Tools (with live toggle switches!)
+            // Remote toggles apply to subsequent jobs on this profile only.
             if (group in setOf(0, 1)) {
-                item { SectionTitle(stringResource(R.string.agent_tools), icon = Icons.Outlined.AutoAwesome, trailing = "${AgentTools.all.size}") }
-                val tools = AgentTools.all.filter {
+                item { SectionTitle(stringResource(R.string.agent_tools), icon = Icons.Outlined.AutoAwesome, trailing = "${catalog.size}") }
+                val tools = catalog.filter {
                     query.isBlank() || context.getString(it.title).contains(query, true) ||
                         context.getString(it.description).contains(query, true) || it.name.contains(query, true)
                 }
                 items(tools.chunked(columns)) { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { tool ->
-                            val isEnabled = remember(toolRevision, tool.name) { AgentTools.enabled(context, tool.name) }
+                            val isEnabled = remember(toolRevision, tool.name) { enabled(tool.name) }
                             Surface(
                                 onClick = { agentTool = tool },
                                 shape = RoundedCornerShape(18.dp),
@@ -146,7 +155,8 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
                                             Switch(
                                                 checked = isEnabled,
                                                 onCheckedChange = { enabled ->
-                                                    AgentTools.setEnabled(context, tool.name, enabled)
+                                                    if (remote) model.graph.prefs.edit().putBoolean("remote_tool:"+tool.name,enabled).apply()
+                                                    else AgentTools.setEnabled(context, tool.name, enabled)
                                                     toolRevision++
                                                 }
                                             )
@@ -170,7 +180,7 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
 
             // Catalog Groups (Packages, Git, Languages, Network, Diagnostics)
             if (group == 0 || group in setOf(2, 3, 4, 6, 7)) {
-                val filtered = toolCatalog.filter {
+                val filtered = (if (model.graph.remote) remoteCatalog else toolCatalog).filter {
                     (query.isBlank() || context.getString(it.title).contains(query, true) || it.command.contains(query, true) || it.prefix.contains(query, true)) &&
                         when (group) {
                             2 -> it.group == R.string.packages
@@ -273,7 +283,7 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
     }
 
     agentTool?.let { tool ->
-        val enabled = AgentTools.enabled(context, tool.name)
+        val enabled = enabled(tool.name)
         AlertDialog(
             onDismissRequest = { agentTool = null },
             title = { Text(stringResource(tool.title)) },
@@ -351,3 +361,7 @@ fun ToolsScreen(model: WorkspaceModel, assistant: (String) -> Unit = {}) {
         )
     }
 }
+
+internal val remoteToolNames=setOf("update_plan","read_file","create_file","edit_file","write_file",
+    "list_files","search_files","grep_files","run_shell","browser","team_file","team_status","team_message",
+    "spawn_agents","git_status","git_log","git_diff")

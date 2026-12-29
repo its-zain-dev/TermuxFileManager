@@ -361,12 +361,16 @@ fun TfmCodeBlock(
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(1500); copied = false } }
     val showHeader = copy || onRun != null || (language.isNotBlank() && language != "plain")
+    var numbers by remember { mutableStateOf(false) }
+    val formatted = remember(text,numbers) {
+        if (!numbers) text else text.lineSequence().mapIndexed { i,line -> (i+1).toString().padStart(3) + "  " + line }.joinToString("\n")
+    }
     val detected = remember(language) { SyntaxHighlighter.detectLanguage(language) }
-    val styled = remember(text, detected, ansi, tfm) {
+    val styled = remember(formatted, detected, ansi, tfm) {
         when {
             ansi -> AnsiParser.parse(text, tfm.isDark)
-            detected != "plain" -> SyntaxHighlighter.highlight(text, detected, tfm)
-            else -> AnnotatedString(text)
+            detected != "plain" -> SyntaxHighlighter.highlight(formatted, detected, tfm)
+            else -> AnnotatedString(formatted)
         }
     }
 
@@ -385,11 +389,15 @@ fun TfmCodeBlock(
                     if (language.isNotBlank() && language != "plain") {
                         Text(
                             language.lowercase(),
+                            modifier = Modifier.widthIn(max = 104.dp).padding(end = 16.dp),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    if (language!="plain" && !ansi) CodeMenu(text,language,numbers) { numbers = !numbers }
                     if (onRun != null) {
                         TextButton(onClick = onRun, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
                             Icon(Icons.Outlined.PlayArrow, null, Modifier.size(16.dp))
@@ -423,8 +431,8 @@ fun TfmCodeBlock(
                         fontSize = 12.5.sp,
                         lineHeight = 19.sp,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
-                        style = TextStyle(textDirection = TextDirection.Ltr)
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp),
+                        style = TextStyle(textDirection = TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Left)
                     )
                 }
             }

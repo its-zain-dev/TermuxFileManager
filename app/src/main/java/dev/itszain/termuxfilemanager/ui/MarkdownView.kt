@@ -11,7 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +31,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun TfmMarkdownView(text: String, onRunShell: ((String) -> Unit)? = null) {
     val fenceRegex = Regex("```([^\\n]*)\\n([\\s\\S]*?)```")
-    val blocks = fenceRegex.findAll(text).toList()
+    val blocks = remember(text) { fenceRegex.findAll(text).toList() }
     var cursor = 0
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (block in blocks) {
@@ -40,8 +41,15 @@ fun TfmMarkdownView(text: String, onRunShell: ((String) -> Unit)? = null) {
             val lang = block.groupValues[1].trim()
             val code = block.groupValues[2].trimEnd()
             val runnable = onRunShell != null && lang.lowercase() in setOf("sh", "bash", "shell", "zsh")
-            TfmCodeBlock(
+            val rich = remember(lang,code) { RichBlock.parse(lang.lowercase(),code) }
+            // The toolbar and the widest source line share one width. Cap the
+            // viewport only in chat, leaving the editor and full screen unchanged.
+            val snippet = Modifier.widthIn(max = 720.dp).width(IntrinsicSize.Max)
+            if (rich != null) RichView(rich)
+            else if (lang.lowercase() in setOf("diff","patch")) TfmDiffView(code, snippet)
+            else TfmCodeBlock(
                 text = code,
+                modifier = snippet,
                 language = lang.ifBlank { "plain" },
                 copy = true,
                 onRun = if (runnable) { { onRunShell?.invoke(code) } } else null
@@ -70,6 +78,25 @@ private fun MarkdownProse(raw: String) {
                 val line = lines[i]
                 val stripped = line.trim()
                 if (stripped.isEmpty()) { i++; continue }
+
+                val pictures = Regex("""!\[([^]]*)]\(([^)\s]+)\)""").findAll(stripped).toList()
+                if (pictures.isNotEmpty()) {
+                    var cursor = 0
+                    for (picture in pictures) {
+                        if (cursor < picture.range.first) Text(stripped.substring(cursor,picture.range.first))
+                        ChatImage(picture.groupValues[2],picture.groupValues[1])
+                        cursor = picture.range.last+1
+                    }
+                    if (cursor < stripped.length) Text(stripped.substring(cursor))
+                    i++
+                    continue
+                }
+                if (stripped.startsWith("$$") && stripped.endsWith("$$") && stripped.length > 4) {
+                    val math = RichBlock.parse("math", stripped.drop(2).dropLast(2))
+                    if (math != null) RichView(math) else Text(stripped)
+                    i++
+                    continue
+                }
 
                 // Horizontal rule
                 if (stripped.matches(Regex("^([-*_])\\1{2,}$"))) {
@@ -142,9 +169,9 @@ private fun MarkdownProse(raw: String) {
                 val numMatch = Regex("^(\\d+\\.)\\s+(.+)$").find(stripped)
                 when {
                     taskMatch != null -> {
-                        val checked = taskMatch.groupValues[1].equals("x", true)
+                        var checked by remember(stripped) { mutableStateOf(taskMatch.groupValues[1].equals("x", true)) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                            Text(if (checked) "☑" else "☐", color = if (checked) tfm.success else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                            Checkbox(checked,{checked=it},Modifier.size(24.dp))
                             InlineMarkdownText(
                                 text = taskMatch.groupValues[2],
                                 style = MaterialTheme.typography.bodyMedium.copy(color = cs.onSurface),
@@ -190,7 +217,14 @@ private fun MarkdownProse(raw: String) {
 private fun MarkdownTable(lines: List<String>) {
     fun splitRow(row: String): List<String> = row.trim('|').split('|').map { it.trim() }
     val headers = splitRow(lines.first())
-    val bodyRows = lines.drop(2).map(::splitRow)
+    var sort by remember(lines) { mutableIntStateOf(-1) }
+    var reverse by remember(lines) { mutableStateOf(false) }
+    val bodyRows = lines.drop(2).map(::splitRow).let { rows ->
+        if (sort < 0) rows else rows.sortedBy { it.getOrNull(sort) }.let { if (reverse) it.reversed() else it }
+    }
+    val widths = headers.mapIndexed { idx, label ->
+        ((bodyRows.maxOfOrNull { it.getOrNull(idx)?.length ?: 0 } ?: 0).coerceAtLeast(label.length)*8+16).coerceIn(88,240).dp
+    }
     val cs = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -200,15 +234,19 @@ private fun MarkdownTable(lines: List<String>) {
     ) {
         Column(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                headers.forEach { cell ->
-                    Text(cell, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = cs.primary, modifier = Modifier.widthIn(min = 84.dp))
+                headers.forEachIndexed { index,cell ->
+                    Text(cell + if (index!=sort) "" else if (reverse) " ↓" else " ↑",style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,color=cs.primary,modifier=Modifier.width(widths[index]).clickable {
+                            reverse = sort==index && !reverse
+                            sort=index
+                        })
                 }
             }
             HorizontalDivider(color = cs.outlineVariant)
             bodyRows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     headers.indices.forEach { idx ->
-                        Text(row.getOrElse(idx) { "" }, style = MaterialTheme.typography.bodySmall, color = cs.onSurface, modifier = Modifier.widthIn(min = 84.dp))
+                        Text(row.getOrElse(idx) { "" }, style = MaterialTheme.typography.bodySmall, color = cs.onSurface, modifier = Modifier.width(widths[idx]))
                     }
                 }
             }
@@ -275,6 +313,6 @@ private fun InlineMarkdownText(
             }
         )
     } else {
-        Text(annotated, style = style)
+        Text(annotated, style = style.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Content))
     }
 }

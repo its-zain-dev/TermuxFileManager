@@ -18,6 +18,24 @@ class AgentToolExecutor(private val graph: AppGraph, private val team: AgentTeam
                 WorkerSpace(graph.context.filesDir, chat.id).execute(action)
             }
         }
+        if (action.tool == "update_plan") {
+            val steps = JSONArray(action.value("steps"))
+            require(steps.length() in 1..24)
+            var active = 0
+            for (i in 0 until steps.length()) {
+                val step = steps.getJSONObject(i)
+                require(step.getString("label").length in 1..160)
+                val state = step.getString("status")
+                require(state in setOf("running", "pending", "complete", "blocked", "failed"))
+                if (state == "running") active++
+            }
+            require(active <= 1)
+            val plan = JSONObject().put("steps", steps).put("title", action.value("title").take(120))
+            graph.dao.saveMessage(dev.itszain.termuxfilemanager.data.MessageRecord(
+                java.util.UUID.randomUUID().toString(), chat.id, "plan", "", metadata = Secrets.redactJson(plan.toString())
+            ))
+            return JSONObject().put("ok", true).put("plan", plan).toString()
+        }
         val directory = AgentPaths.sessionWorkdir(graph.dao.session(chat.sessionId)?.workdir.orEmpty())
         val requested = action.value("path").ifBlank { directory }
         val path = AgentPaths.resolve(requested, directory)

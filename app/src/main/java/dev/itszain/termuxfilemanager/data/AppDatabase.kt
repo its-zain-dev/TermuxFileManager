@@ -71,8 +71,8 @@ interface AppDao {
     @Query("UPDATE messages SET status=:status WHERE id=:id AND role='queued'") suspend fun queueState(id: String, status: String)
     @Upsert suspend fun saveMessage(message: MessageRecord)
     @Query("DELETE FROM messages WHERE chatId=:id") suspend fun deleteMessages(id: String)
-    @Query("UPDATE messages SET status='interrupted' WHERE chatId=:id AND status IN ('streaming','running','awaiting_approval')") suspend fun interruptChat(id: String)
-    @Query("UPDATE messages SET status='interrupted' WHERE status IN ('streaming','running','awaiting_approval')") suspend fun interruptStreams()
+    @Query("UPDATE messages SET status='interrupted' WHERE chatId=:id AND (status IN ('streaming','running','awaiting_approval') OR role='tool_call' AND status='pending')") suspend fun interruptChat(id: String)
+    @Query("UPDATE messages SET status='interrupted' WHERE (status IN ('streaming','running','awaiting_approval') OR role='tool_call' AND status='pending')") suspend fun interruptStreams()
     @Query("SELECT * FROM sessions ORDER BY rowid") fun sessions(): Flow<List<SessionRecord>>
     @Query("SELECT * FROM sessions ORDER BY rowid") suspend fun allSessions(): List<SessionRecord>
     @Query("SELECT * FROM sessions WHERE id=:id") suspend fun session(id: String): SessionRecord?
@@ -91,6 +91,7 @@ interface AppDao {
     @Query("SELECT * FROM places ORDER BY favorite DESC,visited DESC LIMIT 100") fun places(): Flow<List<PlaceRecord>>
     @Query("SELECT * FROM places WHERE path=:path") suspend fun place(path: String): PlaceRecord?
     @Upsert suspend fun savePlace(place: PlaceRecord)
+    @Query("SELECT path FROM drafts") fun draftPaths(): Flow<List<String>>
     @Query("SELECT * FROM drafts WHERE path=:path") suspend fun draft(path: String): DraftRecord?
     @Upsert suspend fun saveDraft(draft: DraftRecord)
     @Query("DELETE FROM drafts WHERE path=:path") suspend fun deleteDraft(path: String)
@@ -103,6 +104,9 @@ interface AppDao {
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): AppDao
     companion object {
-        fun create(context: Context) = Room.databaseBuilder(context, AppDatabase::class.java, "tfm-workspace.db").build()
+        fun create(context: Context, server: String = ""): AppDatabase {
+            val file = if (server.isEmpty()) "tfm-workspace.db" else "tfm-ssh-$server.db"
+            return Room.databaseBuilder(context, AppDatabase::class.java, file).build()
+        }
     }
 }

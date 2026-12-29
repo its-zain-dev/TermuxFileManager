@@ -101,7 +101,7 @@ fun FilesScreen(
     var permissionEntry by remember { mutableStateOf<FileEntry?>(null) }
     var details by remember { mutableStateOf<FileEntry?>(null) }
 
-    val connected = TermuxCommandRunner.hasPermission(model.graph.context)
+    val connected = model.graph.remote || TermuxCommandRunner.hasPermission(model.graph.context)
     LaunchedEffect(options.hidden, options.sort, options.descending, connected) { if (connected) model.refresh() }
 
     fun openEntry(entry: FileEntry) {
@@ -137,7 +137,7 @@ fun FilesScreen(
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp)) {
                         SectionTitle(stringResource(R.string.locations), icon = Icons.Outlined.Explore)
                         SidebarPlaceButton(Icons.Outlined.Home, stringResource(R.string.home)) { query = ""; model.load("~/") }
-                        SidebarPlaceButton(Icons.Outlined.SdStorage, stringResource(R.string.shared_storage)) { query = ""; model.load("~/storage/shared") }
+                        if (!model.graph.remote) SidebarPlaceButton(Icons.Outlined.SdStorage, stringResource(R.string.shared_storage)) { query = ""; model.load("~/storage/shared") }
                         SidebarPlaceButton(Icons.Outlined.FolderSpecial, "\$PREFIX") { query = ""; model.load("\$PREFIX") }
                         SectionTitle(stringResource(R.string.favorites), icon = Icons.Outlined.Star)
                         places.filter { it.favorite }.forEach { place ->
@@ -345,7 +345,7 @@ fun FilesScreen(
                                 AssistChip(onClick = { query = ""; model.load("~/") }, label = { Text("~") }, leadingIcon = { Icon(Icons.Outlined.Home, null, Modifier.size(16.dp)) })
                             }
                             item(key = "place-shared") {
-                                AssistChip(onClick = { query = ""; model.load("~/storage/shared") }, label = { Text(stringResource(R.string.shared_storage)) }, leadingIcon = { Icon(Icons.Outlined.SdStorage, null, Modifier.size(16.dp)) })
+                                if (!model.graph.remote) AssistChip(onClick = { query = ""; model.load("~/storage/shared") }, label = { Text(stringResource(R.string.shared_storage)) }, leadingIcon = { Icon(Icons.Outlined.SdStorage, null, Modifier.size(16.dp)) })
                             }
                             items(places.filter { it.favorite }.take(6), key = { "fav-${it.path}" }) { place ->
                                 AssistChip(

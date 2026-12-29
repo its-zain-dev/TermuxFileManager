@@ -14,6 +14,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 
 @Immutable
 data class TfmExtendedColors(
@@ -269,7 +271,7 @@ fun TfmTheme(name: String, dynamicColor: Boolean = false, accent: String = "", f
     val primary = animateColorAsState(tint, label="accent").value
     val typography = Typography().run {
         copy(
-            bodyLarge = bodyLarge.copy(fontFamily = family),
+            bodyLarge = bodyLarge.copy(fontFamily = family, fontSize = 16.sp, lineHeight = 26.sp, letterSpacing = 0.sp),
             bodySmall = bodySmall.copy(fontFamily = family),
             labelLarge = labelLarge.copy(fontFamily = family),
             labelMedium = labelMedium.copy(fontFamily = family),
@@ -279,11 +281,13 @@ fun TfmTheme(name: String, dynamicColor: Boolean = false, accent: String = "", f
             titleMedium = titleMedium.copy(fontFamily = family, fontWeight = FontWeight.SemiBold),
             titleSmall = titleSmall.copy(fontWeight = FontWeight.SemiBold),
             labelSmall = labelSmall.copy(letterSpacing = 0.4.sp, fontWeight = FontWeight.Medium),
-            bodyMedium = bodyMedium.copy(fontFamily = family, lineHeight = 22.sp)
+            bodyMedium = bodyMedium.copy(fontFamily = family, fontSize = 15.sp, lineHeight = 24.sp, letterSpacing = 0.sp)
         )
     }
 
     CompositionLocalProvider(LocalTfmColors provides extended) {
-        MaterialTheme(colorScheme = colors.copy(primary = primary, onPrimary = if (primary.luminance() > .18f) Color.Black else Color.White), typography = typography, content = content)
+        MaterialTheme(colorScheme = colors.copy(primary = primary, onPrimary = if (primary.luminance() > .18f) Color.Black else Color.White), typography = typography,
+            shapes = Shapes(RoundedCornerShape(4.dp), RoundedCornerShape(8.dp), RoundedCornerShape(12.dp),
+                RoundedCornerShape(16.dp), RoundedCornerShape(20.dp)), content = content)
     }
 }
