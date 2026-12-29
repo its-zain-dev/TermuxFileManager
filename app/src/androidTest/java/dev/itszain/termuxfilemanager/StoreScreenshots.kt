@@ -20,6 +20,12 @@ import org.junit.runner.RunWith
 class StoreScreenshots {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    private fun navigate(name: String) {
+        compose.onNodeWithContentDescription("Navigation").performClick()
+        compose.waitForIdle()
+        choose(name)
+    }
+
     private fun choose(name: String) {
         val targets = compose.onAllNodesWithText(name)
         try {
@@ -27,7 +33,7 @@ class StoreScreenshots {
         } catch (e: Throwable) {
             throw AssertionError("Cannot find $name\n" + compose.onAllNodes(isRoot()).onLast().printToString(), e)
         }
-        targets[0].performClick()
+        targets[0].performScrollTo().performClick()
         compose.waitForIdle()
         SystemClock.sleep(500)
     }
@@ -57,22 +63,21 @@ class StoreScreenshots {
                     "Check both paths\n\n- A guest sees **Welcome, Guest**\n- A member sees their own name"))
         }
         compose.waitForIdle()
-        choose("Assistant")
+        navigate("Assistant")
         snap("assistant")
-        choose("Terminal")
+        navigate("Terminal")
         snap("terminal")
-        choose("Tools")
+        navigate("Tools")
         snap("tools")
         compose.onNodeWithContentDescription("Commands and files").performClick()
         snap("palette")
-        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("studio")
-        choose("Project studio")
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
+        navigate("Project studio")
         snap("studio")
-        compose.onNodeWithContentDescription("Commands and files").performClick()
-        compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Mission")
-        choose("Mission control")
+        navigate("Mission control")
         snap("mission")
-        compose.onNodeWithContentDescription("Settings").performClick()
+        navigate("Settings")
         choose("Appearance & theme")
         snap("appearance")
     }
