@@ -1,80 +1,293 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>CodeSkiff — محرر أكواد وطرفية ومساعد ذكي لأندرويد</title>
-<meta name="description" content="اكتب الكود وشغّل الاختبارات وراجع التعديلات من هاتفك أو جهازك اللوحي. وجّه فريقاً من وكلاء الذكاء الاصطناعي على أندرويد أو خادمك عبر SSH." />
-<meta name="theme-color" content="#07182d" />
-<link rel="canonical" href="https://its-zain-dev.github.io/TermuxFileManager/ar/" />
-<link rel="alternate" hreflang="en" href="https://its-zain-dev.github.io/TermuxFileManager/" />
-<link rel="alternate" hreflang="ar" href="https://its-zain-dev.github.io/TermuxFileManager/ar/" />
-<link rel="alternate" hreflang="x-default" href="https://its-zain-dev.github.io/TermuxFileManager/" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="CodeSkiff" />
-<meta property="og:title" content="CodeSkiff — مساحة برمجة على أندرويد" />
-<meta property="og:description" content="شغّل الاختبارات ووجّه فريقاً من المساعدين وراجع تعديلاتهم من هاتفك." />
-<meta property="og:url" content="https://its-zain-dev.github.io/TermuxFileManager/ar/" />
-<meta property="og:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic-ar.png" />
-<meta property="og:image:alt" content="تجربة إصلاح خطأ في تسجيل الدخول مع فريق CodeSkiff" />
-<meta name="twitter:card" content="summary_large_image" />
-<link rel="icon" href="../assets/favicon.svg" />
-<link rel="stylesheet" href="../assets/style.css" />
-<link rel="stylesheet" href="arabic.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeSkiff — محرر أكواد وطرفية ومساعد ذكي لأندرويد</title>
+  <meta name="description" content="أدر ملفاتك واكتب الكود واختبره وراجع تغييرات Git على أندرويد. اعمل محلياً مع Termux أو استعن بمساعد ذكي أو اتصل بخادمك عبر SSH.">
+  <meta name="theme-color" content="#f9fbff">
+  <link rel="canonical" href="https://its-zain-dev.github.io/TermuxFileManager/ar/">
+  <link rel="alternate" hreflang="en" href="https://its-zain-dev.github.io/TermuxFileManager/">
+  <link rel="alternate" hreflang="ar" href="https://its-zain-dev.github.io/TermuxFileManager/ar/">
+  <link rel="alternate" hreflang="x-default" href="https://its-zain-dev.github.io/TermuxFileManager/">
+  <link rel="icon" href="../assets/sail.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CodeSkiff">
+  <meta property="og:locale" content="ar_AR">
+  <meta property="og:title" content="CodeSkiff — محرر أكواد وطرفية ومساعد ذكي لأندرويد">
+  <meta property="og:description" content="أدر ملفاتك واكتب الكود واختبره وراجع تغييرات Git على أندرويد. اعمل محلياً مع Termux أو استعن بمساعد ذكي أو اتصل بخادمك عبر SSH.">
+  <meta property="og:url" content="https://its-zain-dev.github.io/TermuxFileManager/ar/">
+  <meta property="og:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic-ar.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="500">
+  <meta property="og:image:alt" content="فريق CodeSkiff يبحث في عطل تسجيل الدخول">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="CodeSkiff — محرر أكواد وطرفية ومساعد ذكي لأندرويد">
+  <meta name="twitter:description" content="أدر ملفاتك واكتب الكود واختبره وراجع تغييرات Git على أندرويد. اعمل محلياً مع Termux أو استعن بمساعد ذكي أو اتصل بخادمك عبر SSH.">
+  <meta name="twitter:image" content="https://its-zain-dev.github.io/TermuxFileManager/assets/featureGraphic-ar.png">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "CodeSkiff",
+  "alternateName": "Termux File Manager",
+  "applicationCategory": "DeveloperApplication",
+  "inLanguage": [
+    "en",
+    "ar"
+  ],
+  "description": "أدر ملفاتك واكتب الكود واختبره وراجع تغييرات Git على أندرويد. اعمل محلياً مع Termux أو استعن بمساعد ذكي أو اتصل بخادمك عبر SSH.",
+  "featureList": [
+    "Code editor",
+    "Split panes",
+    "Git diffs",
+    "AI agent teams",
+    "Remote work over SSH"
+  ],
+  "screenshot": "https://its-zain-dev.github.io/TermuxFileManager/assets/screenshots/v3-assistant.jpg",
+  "operatingSystem": "Android 6.0+",
+  "softwareVersion": "3.11.0",
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "downloadUrl": "https://github.com/its-zain-dev/TermuxFileManager/releases/latest",
+  "codeRepository": "https://github.com/its-zain-dev/TermuxFileManager",
+  "author": {
+    "@type": "Person",
+    "name": "its-zain-dev",
+    "url": "https://github.com/its-zain-dev"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/script.js" defer></script>
 </head>
-<body>
-<header class="container top">
-  <a class="brand" href="../" dir="ltr"><img src="../assets/icon.png" width="34" height="34" alt="" /> CodeSkiff</a>
-  <a lang="en" hreflang="en" href="../">English</a>
-</header>
-<main class="container">
-  <section class="intro">
-    <div>
-      <p class="eyebrow">CodeSkiff 3 · مفتوح المصدر</p>
-      <h1>اكتب الكود وراجع التعديلات من جهازك.</h1>
-      <p>افتح مشروعك على أندرويد، واكتب الكود بجانب الطرفية أو المعاينة المباشرة. تقدر توزّع المهام على فريق من المساعدين وتتابع شغلهم على جهازك أو على خادمك عبر <bdi>SSH</bdi>.</p>
-      <div class="actions">
-        <a class="btn btn-solid" href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">نزّل التطبيق من GitHub</a>
-        <a class="btn btn-line" href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/WORKSPACE.md">دليل الاستخدام</a>
+<body id="top">
+  <a class="skip" href="#main">انتقل إلى المحتوى</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top" dir="ltr"><img src="../assets/sail.svg" alt="" width="36" height="36">CodeSkiff</a>
+      <button hidden class="menu" aria-label="القائمة" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+      <nav id="nav" aria-label="التنقل الرئيسي">
+        <a href="#top" aria-current="location">نظرة عامة</a>
+        <a href="#features">المزايا</a>
+        <a href="#screenshots">اللقطات</a>
+        <a href="#install">التثبيت</a>
+        <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85-%D8%B9%D8%B1%D8%A8%D9%8A.md">الدليل<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+      </nav>
+      <div class="utilities">
+        <a class="language" lang="en" hreflang="en" href="../"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.6" ry="10"/><path d="M2 12h20"/></svg>English</a>
+        <a class="github" href="https://github.com/its-zain-dev/TermuxFileManager" dir="ltr" aria-label="GitHub"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.24c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.97 0-1.32.47-2.4 1.24-3.25-.13-.31-.54-1.53.12-3.2 0 0 1.01-.33 3.3 1.24a11.48 11.48 0 0 1 6 0c2.29-1.57 3.3-1.24 3.3-1.24.66 1.67.25 2.89.12 3.2a4.7 4.7 0 0 1 1.24 3.25c0 4.64-2.81 5.66-5.48 5.96.43.38.81 1.11.81 2.24v3.29c0 .32.22.7.82.58A12 12 0 0 0 12 .3Z"/></svg><span>GitHub</span></a>
       </div>
     </div>
-    <figure><a href="../assets/screenshots/v3-assistant.jpg"><img src="../assets/screenshots/v3-assistant.jpg" width="1080" height="2160" alt="المساعد يقترح تصحيحاً لكود Kotlin في محادثة تجريبية" /></a></figure>
-  </section>
-  <section id="tour">
-    <h2>من اكتشاف المشكلة إلى اختبار الحل</h2>
-    <p>جرّب مثلاً إصلاح عطل يحصل عند دخول ضيف. هذه لقطات من محاكي أندرويد باللغة الإنجليزية، وتقدر تغيّر الواجهة للعربية من الإعدادات.</p>
-    <div class="tour">
-      <article>
-        <h3>وزّع المهام</h3>
-        <p>اطلب من المساعد الرئيسي يفحص مسار تسجيل الدخول ويكلّف مساعداً آخر بكتابة اختبار لحساب الضيف. تابع التقدّم ووجّه الفريق أثناء العمل.</p>
-        <a href="../assets/screenshots/v3-mission.jpg"><img src="../assets/screenshots/v3-mission.jpg" width="1080" height="2160" loading="lazy" alt="شاشة متابعة المهام" /></a>
-      </article>
-      <article>
-        <h3>راجع التعديلات</h3>
-        <p>قارن الأسطر المتغيّرة من استوديو المشروع. إذا مجلدك خارج Git، افتح تبويب التغييرات في المساعد واختر المحادثة حتى تشوف التعديلات المسجّلة.</p>
-        <a href="../assets/screenshots/v3-studio.jpg"><img src="../assets/screenshots/v3-studio.jpg" width="1080" height="2160" loading="lazy" alt="أدوات البحث والمراجعة في استوديو المشروع" /></a>
-      </article>
-      <article>
-        <h3>جرّب الحل</h3>
-        <p>شغّل الاختبارات من الطرفية وتأكد إنّ تسجيل الدخول يشتغل للضيف وللمستخدم المسجّل. إذا فشل الاختبار، شارك النتيجة مع المساعد.</p>
-        <a href="../assets/screenshots/v3-terminal.jpg"><img src="../assets/screenshots/v3-terminal.jpg" width="1080" height="2160" loading="lazy" alt="الطرفية المدمجة بالتطبيق" /></a>
-      </article>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div class="landscape" aria-hidden="true"><i></i></div>
+      <div class="wrap intro">
+        <div class="copy">
+          <a class="version" href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><bdi data-version>v3.11.0</bdi>جديد الإصدار<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          <h1 id="headline">برمج من أي مكان<br><em>على أندرويد.</em></h1>
+          <p>أدر ملفاتك وحرّر الكود وشغّل الأوامر في مساحة عمل واحدة مفتوحة المصدر. استعن بمساعد ذكي أو اتصل بخادمك عبر <bdi>SSH</bdi>.</p>
+          <div class="actions">
+            <a class="button primary" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>تحميل التطبيق</a>
+            <a class="button secondary" href="#features">جولة في التطبيق<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+          </div>
+          <ul class="meta">
+            <li dir="ltr">Android 6.0+</li>
+            <li>لا يحتاج إلى روت</li>
+            <li dir="ltr">GPL-3.0</li>
+          </ul>
+        </div>
+        <div class="preview">
+          <a href="../assets/screenshots/v3-assistant.jpg" class="phone" data-view>
+            <img src="../assets/screenshots/v3-assistant.jpg" width="1080" height="2160" fetchpriority="high" alt="اقتراح المساعد لتعديل كود Kotlin عند غياب اسم الضيف">
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap tour" id="features" aria-label="جولة في التطبيق">
+      <div class="stage" hidden></div>
+      <div class="chapters">
+        <article class="scene">
+          <div class="narrative">
+            <p class="eyebrow"><span>01</span>الملفات والمحرر</p>
+            <h2>أين يحدث العطل؟</h2>
+            <p>يتوقف التطبيق عند تسجيل دخول ضيف. افتح مجلد مشروعك بعد ربط <bdi>Termux</bdi> وابحث عن ملف تسجيل الدخول من لوحة الأوامر. احفظ لقطة للمشروع في الاستوديو، ثم ثبّت تبويب الملف واقسم الشاشة.</p>
+            <a class="link" href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/WORKSPACE.md">دليل مساحة العمل<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          </div>
+          <a class="detail palette" href="../assets/screenshots/v3-palette.jpg" data-view><img src="../assets/screenshots/v3-palette.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="أوامر فتح الملفات وتقسيم مساحة العمل"></a>
+        </article>
+        <article class="scene">
+          <div class="narrative">
+            <p class="eyebrow"><span>02</span>المساعد الذكي</p>
+            <h2>ماذا لو كان الاسم فارغاً؟</h2>
+            <p>يمكنك مشاركة الجزء المعني من الكود مع المساعد الذكي. في هذا المثال، لاحظ المساعد غياب اسم العرض واقترح استخدام «ضيف» بدلاً منه. راجع التعديل في المحرر قبل اختباره.</p>
+            <a class="link" href="https://github.com/its-zain-dev/TermuxFileManager#how-it-works">كيف يعمل المساعد<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          </div>
+          <a class="detail assistant" href="../assets/screenshots/v3-assistant.jpg" data-view><img src="../assets/screenshots/v3-assistant.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="اقتراح المساعد لتعديل كود Kotlin عند غياب اسم الضيف"></a>
+        </article>
+        <article class="scene">
+          <div class="narrative">
+            <p class="eyebrow"><span>03</span>متابعة الفريق</p>
+            <h2>فوّض كتابة الاختبار.</h2>
+            <p>أثناء مراجعة الإصلاح، اطلب من المساعد الرئيسي تكليف أحد أعضاء الفريق بكتابة اختبار لدخول الضيف. افتح <bdi>Mission control</bdi> لمتابعة النشاط ومراجعة طلبات الموافقة وتوجيه الفريق.</p>
+            <a class="link" href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/WORKSPACE.md">دليل متابعة الفريق<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          </div>
+          <a class="detail mission" href="../assets/screenshots/v3-mission.jpg" data-view><img src="../assets/screenshots/v3-mission.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="نشاط المساعدين وقائمة المهام لمثال تسجيل دخول الضيف"></a>
+        </article>
+        <article class="scene">
+          <div class="narrative">
+            <p class="eyebrow"><span>04</span>الطرفية</p>
+            <h2>اختبر حالتي الدخول.</h2>
+            <p>نفّذ الأوامر في طرفية <bdi>Bash</bdi> المدمجة. انتقل إلى <bdi>Termux</bdi> لتشغيل أدوات المشروع واختبار دخول الضيف والعضو، ثم راجع فروقات <bdi>Git</bdi> في استوديو المشروع.</p>
+            <a class="link" href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/BUILTIN_TERMINAL.md">دليل الطرفية<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          </div>
+          <a class="detail terminal" href="../assets/screenshots/v3-terminal.jpg" data-view><img src="../assets/screenshots/v3-terminal.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="خيارات الطرفية المدمجة وطرفية Termux"></a>
+        </article>
+        <article class="scene">
+          <div class="narrative">
+            <p class="eyebrow"><span>05</span>العمل عن بُعد · SSH</p>
+            <h2>أكمل العمل على خادمك.</h2>
+            <p>افتح تبويب <bdi>Remote</bdi> في استوديو المشروع للاتصال عبر <bdi>SSH</bdi> أو نقل الملفات باستخدام <bdi>SFTP</bdi> من خلال <bdi>Termux</bdi>. للمهام الطويلة، أعدّ المساعد البعيد على خادمك وعُد لاحقًا لمراجعة النتائج.</p>
+            <a class="link" href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/REMOTE_AGENT.md">إعداد المساعد البعيد<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
+          </div>
+          <a class="detail studio" href="../assets/screenshots/v3-studio.jpg" data-view><img src="../assets/screenshots/v3-studio.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="فهرسة مجلد المشروع وتبويبات السجل وGit والاتصال البعيد"></a>
+        </article>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="wrap">
+        <div class="gallery-head">
+          <h2>داخل CodeSkiff</h2>
+          <div class="controls" hidden>
+            <button class="round prev" aria-label="اللقطة السابقة"><svg class="arrow" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></button>
+          <button class="round next" aria-label="اللقطة التالية"><svg class="arrow" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          </div>
+        </div>
+        <div class="gallery" role="group" aria-label="لقطات أندرويد">
+          <a href="../assets/screenshots/v3-assistant.jpg" data-lightbox="../assets/screenshots/v3-assistant.jpg">
+            <img src="../assets/screenshots/v3-assistant.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="اقتراح المساعد لتعديل كود Kotlin عند غياب اسم الضيف">
+            <span>المساعد الذكي</span>
+          </a>
+          <a href="../assets/screenshots/v3-terminal.jpg" data-lightbox="../assets/screenshots/v3-terminal.jpg">
+            <img src="../assets/screenshots/v3-terminal.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="خيارات الطرفية المدمجة وطرفية Termux">
+            <span>الطرفية</span>
+          </a>
+          <a href="../assets/screenshots/v3-studio.jpg" data-lightbox="../assets/screenshots/v3-studio.jpg">
+            <img src="../assets/screenshots/v3-studio.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="فهرسة مجلد المشروع وتبويبات السجل وGit والاتصال البعيد">
+            <span>استوديو المشروع</span>
+          </a>
+          <a href="../assets/screenshots/v3-mission.jpg" data-lightbox="../assets/screenshots/v3-mission.jpg">
+            <img src="../assets/screenshots/v3-mission.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="نشاط المساعدين وقائمة المهام لمثال تسجيل دخول الضيف">
+            <span>متابعة المهام</span>
+          </a>
+          <a href="../assets/screenshots/v3-palette.jpg" data-lightbox="../assets/screenshots/v3-palette.jpg">
+            <img src="../assets/screenshots/v3-palette.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="أوامر فتح الملفات وتقسيم مساحة العمل">
+            <span>لوحة الأوامر</span>
+          </a>
+          <a href="../assets/screenshots/v3-tools.jpg" data-lightbox="../assets/screenshots/v3-tools.jpg">
+            <img src="../assets/screenshots/v3-tools.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="أدوات المساعد وصلاحيات الوصول إلى ملفات الفريق">
+            <span>أدوات المشروع</span>
+          </a>
+          <a href="../assets/screenshots/v3-appearance.jpg" data-lightbox="../assets/screenshots/v3-appearance.jpg">
+            <img src="../assets/screenshots/v3-appearance.jpg" width="1080" height="2160" loading="lazy" decoding="async" alt="إعدادات السمة واللون وحجم الخط واللغة">
+            <span>المظهر</span>
+          </a>
+        </div>
+        <p class="caption">لقطات فعلية من محاكي أندرويد بالإنجليزية. يستخدم مثال تسجيل الدخول بيانات تجريبية. يمكنك اختيار العربية من الإعدادات.</p>
+      </div>
+    </section>
+
+    <section class="wrap install" id="install">
+      <div>
+        <h2>تثبيت CodeSkiff</h2>
+        <p>حمّل ملف <bdi>APK</bdi> الموقّع من صفحة إصدارات <bdi>GitHub</bdi>، المصدر الرسمي الوحيد للتنزيل.</p>
+        <div class="actions"><a class="button primary" data-download href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>تحميل التطبيق</a><a class="link" href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">تفاصيل الإصدار<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></a></div>
+        <ul class="meta"><li dir="ltr" data-version>v3.11.0</li><li dir="ltr" data-apk-size hidden></li><li dir="ltr">Android 6.0+</li></ul>
+      </div>
+      <div class="help">
+        <details open>
+          <summary>التثبيت على أندرويد</summary>
+          <p>افتح الملف على أندرويد 6.0 أو أحدث واسمح بالتثبيت من المتصفح إذا طُلب منك ذلك. أبقِ <bdi>Play Protect</bdi> مفعّلاً. يمكنك تشغيل الطرفية المدمجة بلا روت أو حساب ذكاء اصطناعي.</p>
+        </details>
+        <details>
+          <summary>الربط مع Termux</summary>
+          <p>للوصول إلى ملفات المشروع وأدوات الحزم و<bdi>Git</bdi>، ثبّت <a href="https://termux.dev/">Termux</a> بشكل منفصل على أندرويد 7.0 أو أحدث، ثم اتبع خطوات الربط في التطبيق وامنحه الإذن. يمكنك أيضًا الاتصال المباشر عبر <bdi>SSH</bdi> دون <bdi>Termux</bdi>.</p>
+        </details>
+        <details>
+          <summary>التحقق من التنزيل</summary>
+          <p>احفظ ملف التطبيق وملف <bdi dir="ltr">.sha256</bdi> المطابق من صفحة الإصدار في المجلد نفسه. نفّذ الأمر التالي من ذلك المجلد.</p>
+          <div class="command">
+            <code dir="ltr" id="verify-cmd">sha256sum -c <span data-apk-name>CodeSkiff-v3.11.0-Android-signed.apk</span>.sha256</code>
+            <button class="link" data-copy hidden aria-live="polite">نسخ</button>
+          </div>
+          <p hidden dir="ltr">SHA-256 <code data-apk-sha></code></p>
+        </details>
+        <details>
+          <summary>التحديث من Termux File Manager</summary>
+          <p>للحفاظ على بياناتك اترك التطبيق القديم مثبّتًا. افتح «تحديث التطبيق» من الإعدادات أو ثبّت الإصدار الجديد فوق نسخة <bdi>GitHub</bdi>. تأكد من تطابق شهادة التوقيع مع الشهادة في تفاصيل الإصدار.</p>
+        </details>
+        <details>
+          <summary>هل أحتاج إلى حساب ذكاء اصطناعي؟</summary>
+          <p>يمكنك استخدام المحرر والطرفية دون حساب. لتفعيل المساعد، اختر مزوّدًا سحابيًا أو نموذجًا محليًا أو <bdi>OpenCode</bdi>. تتطلب بعض الخدمات حسابًا أو مفتاح <bdi>API</bdi>. راجع صلاحيات الأدوات قبل ربط خادم <bdi>MCP</bdi>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="foot-links">
+        <div>
+          <a class="brand" href="#top" dir="ltr"><img src="../assets/sail.svg" alt="" width="36" height="36">CodeSkiff</a>
+          <p>المعروف سابقًا باسم Termux File Manager.<br>طوّره <a href="https://github.com/its-zain-dev">its-zain-dev</a> والمساهمون.</p>
+          <p><span data-metric hidden><bdi data-gh="stars"></bdi> نجمة على GitHub</span>
+          <span data-metric hidden><bdi data-apk-downloads></bdi> تنزيلاً للإصدار الأخير</span></p>
+          <button class="link" data-share hidden>مشاركة CodeSkiff<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6h11v11"/></svg></button>
+        </div>
+        <nav aria-label="المشروع">
+          <h3>المشروع</h3>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager">الكود المصدري</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/releases">الإصدارات</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/CHANGELOG.md">سجل التغييرات</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/issues">أبلغ عن مشكلة</a>
+          <a href="../CodeSkiff-press-kit.zip" download>ملفات النشر (ZIP)</a>
+        </nav>
+        <nav aria-label="الأدلة">
+          <h3>الأدلة</h3>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/WORKSPACE.md">مساحة العمل</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/REMOTE_AGENT.md">المساعد البعيد</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/RELEASES.md">دليل الإصدارات</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/%D8%AF%D9%84%D9%8A%D9%84-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%AE%D8%AF%D8%A7%D9%85-%D8%B9%D8%B1%D8%A8%D9%8A.md" lang="ar">دليل الاستخدام</a>
+        </nav>
+        <nav aria-label="حول التطبيق">
+          <h3>حول التطبيق</h3>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/PRIVACY.md">الخصوصية</a>
+          <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/LICENSE">الترخيص</a>
+          <a href="#top">العودة للأعلى</a>
+        </nav>
+      </div>
+      <div class="legal">
+        <p dir="ltr">© <span id="year">2026</span> its-zain-dev · GPL-3.0</p>
+        <p>مشروع مستقل عن Termux وOpenCode وF-Droid. أندرويد علامة تجارية لشركة Google LLC.</p>
+      </div>
     </div>
-  </section>
-  <section class="install-guide">
-    <h2>التثبيت والتحديث</h2>
-    <p>نزّل ملف <bdi>APK</bdi> الموقّع من صفحة الإصدارات الرسمية. إذا عندك الإصدار السابق، حدّثه من الإعدادات مع إبقاء التطبيق مثبّتاً حتى تحتفظ ببياناتك. خلّي <bdi>Play Protect</bdi> مفعّلاً واسمح له بالفحص إذا طلبه.</p>
-    <p>للوصول إلى ملفات <bdi>Termux</bdi> ثبّته بشكل منفصل واتبع خطوات الربط. تقدر تستخدم المحرر والطرفية المدمجة بدون حساب ذكاء اصطناعي.</p>
-    <div class="actions">
-      <a class="btn btn-solid" href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">صفحة الإصدار والتوقيع</a>
-      <a href="https://github.com/its-zain-dev/TermuxFileManager/blob/main/docs/REMOTE_AGENT.md">إعداد المساعد البعيد</a>
-      <a href="../CodeSkiff-press-kit.zip" download>صور التطبيق ونصوص للنشر (ZIP)</a>
+  </footer>
+  <dialog aria-label="عارض اللقطات">
+    <button class="round close" aria-label="إغلاق" autofocus><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+    <img alt="">
+    <div class="viewer-bar">
+      <span aria-live="polite"></span>
+      <button class="round prev" aria-label="اللقطة السابقة"><svg class="arrow" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7 7-7-7 7-7"/></svg></button>
+          <button class="round next" aria-label="اللقطة التالية"><svg class="arrow" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
     </div>
-  </section>
-</main>
-<footer class="container top">
-  <a href="https://github.com/its-zain-dev/TermuxFileManager">الكود المصدري</a>
-  <a href="https://github.com/its-zain-dev/TermuxFileManager/issues">الإبلاغ عن مشكلة</a>
-</footer>
+  </dialog>
 </body>
 </html>
