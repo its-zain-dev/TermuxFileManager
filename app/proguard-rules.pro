@@ -1,8 +1,7 @@
 -keepattributes Signature,InnerClasses,EnclosingMethod
 
-# SSH algorithms are looked up by class name. Optional providers are not installed.
+# SSH algorithms are looked up by class name.
 -keep class com.jcraft.jsch.** { *; }
--dontwarn org.bouncycastle.**
 -dontwarn com.jcraft.jzlib.**
 -dontwarn org.newsclub.net.unix.**
 -dontwarn org.slf4j.**

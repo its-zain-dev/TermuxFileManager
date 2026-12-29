@@ -87,9 +87,14 @@ class LoopbackTest {
         val config=JSONObject(dir.resolve("config").readText())
         val profile=ServerProfile(host="127.0.0.1",user="tfm",port=config.getInt("port"),fingerprint=config.getString("pin"))
         val ctx=ApplicationProvider.getApplicationContext<Application>()
+        val first = SshConnection(profile.copy(fingerprint="")) { config }
+        val challenge = runCatching { first.open() }.exceptionOrNull()
+        assertEquals(profile.fingerprint, (challenge as VerifyHost).fingerprint)
         val changed=SshConnection(profile.copy(fingerprint="wrong")) { config }
         assertTrue(runCatching { changed.open() }.isFailure)
         val password=SshConnection(profile) { config }
+        val session = password.open()
+        assertEquals(config.getString("host_type"), session.hostKey.type)
         assertTrue(password.probe().contains("Linux"))
         // A transport deadline must reach WorkManager as a retryable error.
         // Cancelling the caller, in contrast, should still cancel the work.

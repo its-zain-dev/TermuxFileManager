@@ -1,0 +1,1 @@
+Connect to SSH servers that offer only Ed25519 host keys. The app still asks you to verify the fingerprint on first connection and rejects changed keys.

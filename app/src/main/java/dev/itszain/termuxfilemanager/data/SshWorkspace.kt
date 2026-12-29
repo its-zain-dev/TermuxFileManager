@@ -112,6 +112,11 @@ class SshConnection(val profile: ServerProfile, private val credentials: () -> J
         if (key.isNotBlank()) ssh.addIdentity("workspace", key.trim().plus("\n").toByteArray(), null,
             passphrase.takeIf(String::isNotEmpty)?.toByteArray())
         val client = ssh.getSession(profile.user, profile.host, profile.port)
+        // Android lacks the Java 15 multi-release JSch EdDSA implementation.
+        // Keep existing ECDSA/RSA pins stable on hosts offering multiple keys.
+        client.setConfig("ssh-ed25519", com.jcraft.jsch.bc.SignatureEd25519::class.java.name)
+        val algorithms = client.getConfig("server_host_key").split(",")
+        client.setConfig("server_host_key", (algorithms - "ssh-ed25519" + "ssh-ed25519").joinToString(","))
         client.setConfig("StrictHostKeyChecking", "yes")
         client.setConfig("PreferredAuthentications", "publickey,password")
         client.serverAliveInterval = 15000

@@ -1,5 +1,6 @@
 """Opt-in test host for LoopbackTest. Requires Paramiko and an isolated test account.
 Listens only on IPv4 loopback. Authentication keys and files are temporary.
+Pass --ed25519 for an Ed25519-only host instead of RSA (requires ssh-keygen).
 Run the printed command from the repo, then interrupt this process.
 """
 import os, pathlib, sys, threading, subprocess, socket, secrets, hashlib, base64, json, contextlib
@@ -9,7 +10,11 @@ fixture=tempfile.TemporaryDirectory(prefix="tfm-ssh-")
 base=pathlib.Path(fixture.name)
 (base / "project").mkdir()
 os.umask(0o077)
-host=paramiko.RSAKey.generate(2048)
+if "--ed25519" in sys.argv:
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(base/"host")], check=True)
+    host=paramiko.Ed25519Key.from_private_key_file(str(base/"host"))
+else:
+    host=paramiko.RSAKey.generate(2048)
 user=paramiko.RSAKey.generate(2048)
 secret=secrets.token_urlsafe(24)
 user.write_private_key_file(str(base/"key.pem"))
@@ -17,7 +22,7 @@ fingerprint="SHA256:"+base64.b64encode(hashlib.sha256(host.asbytes()).digest()).
 sock=socket.socket()
 sock.bind(("127.0.0.1",0))
 sock.listen(10)
-(base/"config").write_text(json.dumps(dict(port=sock.getsockname()[1],password=secret,pin=fingerprint)))
+(base/"config").write_text(json.dumps(dict(host_type=host.get_name(),port=sock.getsockname()[1],password=secret,pin=fingerprint)))
 (base/"hello.txt").write_text("before")
 
 
