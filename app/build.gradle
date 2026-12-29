@@ -91,6 +91,7 @@ android {
     }
     packaging {
         resources.excludes += [
+            '/META-INF/versions/*/OSGI-INF/MANIFEST.MF',
             '/META-INF/{AL2.0,LGPL2.1}',
             '/META-INF/version-control-info.textproto'
         ]
@@ -143,6 +144,7 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.github.mwiede:jsch:0.2.24'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
     implementation 'androidx.work:work-runtime-ktx:2.10.0'
     implementation 'io.coil-kt:coil-compose:2.7.0'
     implementation 'io.coil-kt:coil-gif:2.7.0'
