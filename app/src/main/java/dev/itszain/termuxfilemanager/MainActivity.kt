@@ -179,7 +179,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                     }
                     var focus by rememberSaveable { mutableStateOf(false) }
                     val focused = focus && route=="assistant"
-                    val fullscreen = route == "opencode" || focused
+                    val fullscreen = focused
                     BackHandler(focused) { focus=false }
                     val dirty by remember(graph) { graph.dao.draftPaths() }.collectAsStateWithLifecycle(emptyList())
                     val editorState by editor.state.collectAsStateWithLifecycle()
@@ -207,7 +207,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
 
                     fun selectTab(key: String) {
                         if (key == current) return
-                        if (key in setOf("setup","opencode") && graph.remote) { showServers=true; return }
+                        if (key == "setup" && graph.remote) { showServers=true; return }
                         if (key in destinationsMap) go(key) else openEditor(key)
                     }
                     var restored by rememberSaveable { mutableStateOf(false) }
@@ -292,7 +292,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                                             })
                                         for (key in layout.dock + (destinationsMap.keys - layout.dock.toSet())) {
                                             val label = destinationsMap.getValue(key)
-                                            if (graph.remote && key in setOf("opencode","setup","mission")) continue
+                                            if (graph.remote && key in setOf("setup","mission")) continue
                                             NavigationDrawerItem(label={ Text(stringResource(label)) },selected=key==current,
                                                 icon={ NavBadgeIcon(key,if (key=="settings") Icons.Outlined.Settings else tabIcon(key)) },
                                                 onClick={scope.launch {drawer.close()};selectTab(key)})
@@ -302,7 +302,7 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                             }) {
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
-                            contentWindowInsets = if (route=="opencode") WindowInsets(0, 0, 0, 0) else ScaffoldDefaults.contentWindowInsets,
+                            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
                             topBar = {
                                 if (!fullscreen) Surface(Modifier.statusBarsPadding()) {
                                     if (root) {
@@ -333,9 +333,11 @@ fun TfmApp(graph: AppGraph, request: Intent? = null, shortcut: Int = 0, consumed
                                     listOf("files","terminal","assistant","project","preview","mission").forEach { key ->
                                         composable(key) { panel(key) }
                                     }
-                                    composable("opencode") {
-                                        if (graph.remote) LaunchedEffect(Unit) { go("files") }
-                                        else OpenCodeScreen(graph) { go("files") }
+                                    toolTabs.forEach { tab ->
+                                        composable(tab) {
+                                            if (tab == "opencode" && !graph.remote) OpenCodeScreen(graph) { go("files") }
+                                            else ToolTab(workspace, tab)
+                                        }
                                     }
                                     composable("tools") {
                                         ToolsScreen(workspace, ::askAi)

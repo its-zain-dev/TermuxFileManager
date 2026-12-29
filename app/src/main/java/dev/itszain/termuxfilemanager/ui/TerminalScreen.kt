@@ -394,12 +394,13 @@ fun CommandConfirmation(command: String, path: String, broadcast: Boolean = fals
 }
 @Composable
 private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCommand: String,
-                        askAi: (String) -> Unit, consumed: () -> Unit) {
+                        askAi: (String) -> Unit, consumed: () -> Unit, tool: CliTool? = null) {
     val graph = model.graph
     val sessions by model.sessions.collectAsStateWithLifecycle()
     val id by model.sessionId.collectAsStateWithLifecycle()
     val current = sessions.firstOrNull { it.id == id } ?: return
-    val console = remember(graph, id) { graph.terminals.getOrPut(id) { SshConsole(graph, id) } }
+    val consoleId = if (tool == null) id else "$id:${tool.executable}"
+    val console = remember(graph, consoleId) { graph.terminals.getOrPut(consoleId) { SshConsole(graph, consoleId) } }
     val terminal = console.terminal
     val online by terminal.connected.collectAsStateWithLifecycle()
     val failure by terminal.failure.collectAsStateWithLifecycle()
@@ -411,7 +412,7 @@ private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCom
     var composer by rememberSaveable(id) { mutableStateOf(false) }
 
     LaunchedEffect(console) {
-        console.start(incomingPath.ifBlank { current.workdir }, model.takeLaunch(id))
+        if (tool == null) console.start(incomingPath.ifBlank { current.workdir }, model.takeLaunch(id))
     }
     LaunchedEffect(id, incomingPath, incomingCommand) {
         if (incomingCommand.isNotBlank() || incomingPath.isNotBlank()) {
@@ -422,7 +423,13 @@ private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCom
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (tool != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tool.title, Modifier.weight(1f))
+            if (online) TextButton({ terminal.close() }) { Text(stringResource(R.string.stop)) }
+            else Launcher(model, current.workdir, tool, tab = true) { command ->
+                scope.launch { console.start(current.workdir, command, keepShell = false) }
+            }
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
             ChoiceMenu(current.name, sessions, { it.name }, { model.selectSession(it.id) }, Modifier.weight(1f))
             IconButton({ create = true }) { Icon(Icons.Outlined.Add, tr("Session", "جلسة")) }
             IconButton({
@@ -441,8 +448,13 @@ private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCom
             }
         }
         if (failure.isNotEmpty()) ErrorNotice(failure)
-        if (!composer) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (!composer && tool == null) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (tool in CliTool.entries) Launcher(model, current.workdir, tool)
+        }
+        if (tool != null && !online) {
+            Text(current.workdir, fontFamily = FontFamily.Monospace)
+            Text(tr("Choose Run or install to start a session on this server.",
+                "اختر تشغيل أو تثبيت لبدء جلسة على هذا السيرفر."))
         }
         console.Display(Modifier.weight(1f).fillMaxWidth())
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
@@ -487,11 +499,31 @@ private fun SshTerminal(model: WorkspaceModel, incomingPath: String, incomingCom
 }
 
 @Composable
-private fun Launcher(model: WorkspaceModel, directory: String, tool: CliTool) {
+internal fun ToolTab(model: WorkspaceModel, tab: String) {
+    val tool = CliTool.entries.single { it.name.equals(tab, ignoreCase = true) }
+    val graph = model.graph
+    val sessions by model.sessions.collectAsStateWithLifecycle()
+    val id by model.sessionId.collectAsStateWithLifecycle()
+    val directory = sessions.firstOrNull { it.id == id }?.workdir ?: graph.workspace.directory
+    if (graph.remote) {
+        SshTerminal(model, "", "", { model.suggestedPrompt.value = it }, {}, tool)
+    } else {
+        Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+            Text(tool.title, style = MaterialTheme.typography.headlineSmall)
+            Text("Termux · $directory")
+            Launcher(model, directory, tool, tab = true)
+        }
+    }
+}
+
+@Composable
+private fun Launcher(model: WorkspaceModel, directory: String, tool: CliTool,
+                     tab: Boolean = false, start: ((String) -> Unit)? = null) {
     var review by remember { mutableStateOf(false) }
     var install by remember { mutableStateOf(false) }
     val ssh = model.graph.ssh
-    AssistChip(onClick = { install = false; review = true }, label = { Text(tool.title) },
+    AssistChip(onClick = { install = false; review = true }, label = { Text(if (tab) tr("Run or install", "تشغيل أو تثبيت") else tool.title) },
         leadingIcon = { Icon(Icons.Outlined.Terminal, null, Modifier.size(16.dp)) })
     if (!review) return
     val command = tool.launch(termux = ssh == null, installFirst = install)
@@ -517,7 +549,7 @@ private fun Launcher(model: WorkspaceModel, directory: String, tool: CliTool) {
                 review = false
                 if (ssh != null) {
                     ssh.paused = false
-                    model.newSession(tool.title, directory, command)
+                    if (start != null) start(command) else model.newSession(tool.title, directory, command)
                 } else model.runCommand(command, directory, interactive = true, label = tool.title, terminal = TerminalChoice.TERMUX)
             }) { Text(if (install) tr("Install and run", "تثبيت وتشغيل") else stringResource(R.string.run)) }
         },

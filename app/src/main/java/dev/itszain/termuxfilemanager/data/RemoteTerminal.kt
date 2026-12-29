@@ -26,7 +26,7 @@ class RemoteTerminal(
     }
 
     @Synchronized
-    fun start(directory: String, launchCommand: String? = null) {
+    fun start(directory: String, launchCommand: String? = null, keepShell: Boolean = true) {
         if (reader?.isActive == true) return
         val previous = reader
         reader = scope.launch(Dispatchers.IO) {
@@ -39,7 +39,7 @@ class RemoteTerminal(
                     val name = shellQuote("codeskiff-" + id.filter(Char::isLetterOrDigit))
                     val login = "exec \"\${SHELL:-/bin/sh}\" -l"
                     // Never inject a launcher into a running editor, password prompt or tmux session.
-                    val command = launchCommand?.let { "($it)\n$login" }
+                    val command = launchCommand?.let { if (keepShell) "($it)\n$login" else it }
                         ?: "if command -v tmux >/dev/null; then exec tmux new-session -A -s $name; fi; $login"
                     shell.setCommand("cd ${shellPath(directory)} || exit 1\n$command")
                     shell.setPty(true)

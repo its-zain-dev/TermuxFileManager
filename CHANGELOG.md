@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.11.1
+
+- Add or close Codex, OpenCode and Antigravity tabs from the open tabs menu.
+- Install and run the CLI on the selected SSH server or in Termux.
+- Type directly into SSH terminal applications with touch, cursor keys and automatic resizing.
+- Restore a missing Python background agent from the assistant.
+
 ## 3.11.0
 
 - Fix SSH connections to servers offering only Ed25519 host keys on Android.

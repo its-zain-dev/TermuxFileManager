@@ -27,9 +27,11 @@ import org.json.JSONObject
 
 internal val destinationsMap = linkedMapOf("files" to R.string.files, "terminal" to R.string.terminal,
     "assistant" to R.string.assistant, "opencode" to R.string.opencode, "tools" to R.string.tools,
+    "codex" to R.string.codex, "antigravity" to R.string.antigravity,
     "project" to R.string.studio, "preview" to R.string.artifact, "mission" to R.string.mission,
     "settings" to R.string.settings, "setup" to R.string.connect_termux)
-internal val defaultDock = destinationsMap.keys.take(5)
+internal val toolTabs = listOf("codex", "opencode", "antigravity")
+internal val defaultDock = destinationsMap.keys.take(5) + toolTabs.filter { it != "opencode" }
 
 internal data class DeskLayout(
     val tabs: List<String> = listOf("files"), val pinned: Set<String> = setOf("files"),
@@ -73,6 +75,8 @@ internal fun tabIcon(tab: String) = when (tab) {
     "mission" -> Icons.Outlined.Groups
     "project" -> Icons.Outlined.AccountTree
     "opencode" -> Icons.Outlined.Extension
+    "codex" -> Icons.Outlined.Code
+    "antigravity" -> Icons.Outlined.RocketLaunch
     "preview" -> Icons.Outlined.Visibility
     else -> Icons.Outlined.Description
 }
@@ -139,6 +143,15 @@ internal fun DeskStrip(glass: Boolean, layout: DeskLayout, current: String, chan
                 TextButton({ change(layout.closeOthers(current,dirty)); sheet=false }) { Text(tr("Close others","إغلاق البقية")) }
                 layout.closed.lastOrNull()?.let { tab ->
                     TextButton({change(layout.open(tab));select(tab);sheet=false}) { Text(tr("Reopen tab","إعادة فتح")) }
+                }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (tab in toolTabs) {
+                    val open = tab in layout.tabs
+                    FilterChip(open, {
+                        if (open) close(tab) else change(layout.open(tab))
+                    }, enabled = tab !in layout.pinned, label = { Text(stringResource(destinationsMap.getValue(tab))) },
+                        leadingIcon = { Icon(if (open) Icons.Outlined.Close else Icons.Outlined.Add, null, Modifier.size(16.dp)) })
                 }
             }
             LazyColumn(Modifier.weight(1f,fill=false)) {

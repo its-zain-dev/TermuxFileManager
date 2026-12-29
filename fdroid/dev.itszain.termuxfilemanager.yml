@@ -16,14 +16,14 @@ RepoType: git
 Repo: https://github.com/its-zain-dev/TermuxFileManager.git
 
 Builds:
-  - versionName: 3.11.0
-    versionCode: 15
-    commit: v3.11.0
+  - versionName: 3.11.1
+    versionCode: 16
+    commit: v3.11.1
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 3.11.0
-CurrentVersionCode: 15
+CurrentVersion: 3.11.1
+CurrentVersionCode: 16

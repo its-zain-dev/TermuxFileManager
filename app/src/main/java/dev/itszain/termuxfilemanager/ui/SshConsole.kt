@@ -77,12 +77,12 @@ class SshConsole(graph: AppGraph, id: String) {
         ack.await()
     }
 
-    suspend fun start(directory: String, command: String? = null) {
+    suspend fun start(directory: String, command: String? = null, keepShell: Boolean = true) {
         if (withTimeoutOrNull(15000) { ready.await() } == null) {
             terminal.failure.value = "Unable to load xterm.js. Update Android System WebView."
             return
         }
-        terminal.start(directory, command)
+        terminal.start(directory, command, keepShell)
     }
 
     fun keyboard() {

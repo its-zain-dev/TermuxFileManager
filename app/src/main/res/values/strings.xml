@@ -758,4 +758,6 @@
     <string name="tests_finished">Tests completed</string>
     <string name="team_finished">All teammates finished</string>
     <string name="runtime_step">Step %1$d</string>
+    <string name="codex">Codex</string>
+    <string name="antigravity">Antigravity</string>
 </resources>

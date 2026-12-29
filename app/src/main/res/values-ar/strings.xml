@@ -758,4 +758,6 @@
     <string name="tests_finished">اكتملت الاختبارات</string>
     <string name="team_finished">انتهى جميع أعضاء الفريق</string>
     <string name="runtime_step">الخطوة %1$d</string>
+    <string name="codex">Codex</string>
+    <string name="antigravity">Antigravity</string>
 </resources>

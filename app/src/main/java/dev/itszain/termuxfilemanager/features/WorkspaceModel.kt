@@ -73,7 +73,9 @@ class WorkspaceModel(val graph: AppGraph) : ViewModel() {
     fun deleteSession(id: String) {
         viewModelScope.launch {
             if (sessions.value.size > 1) graph.database.withTransaction {
-                graph.terminals.remove(id)?.close()
+                graph.terminals.keys.filter { it == id || it.startsWith("$id:") }.forEach {
+                    graph.terminals.remove(it)?.close()
+                }
                 graph.dao.deleteCommands(id)
                 graph.dao.deleteSession(id)
                 graph.dao.allChats().filter { it.sessionId == id }.forEach { graph.dao.saveChat(it.copy(sessionId = "")) }
