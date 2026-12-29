@@ -17,49 +17,53 @@ stays connected to this GitHub repository:
 - Every link (source, releases, issues, docs, Arabic guide) points back to
   this repository.
 
-## Design
+## Design and accessibility
 
-- Dark, quiet layout: one accent colour for actions, no badges, pills,
-  gradient text or coloured highlights.
-- Short page: example task and optional app tour → scroll-driven showcase → feature grid → draggable
-  screenshot gallery → install/verify → footer.
-- Motion: masked headline rise, drifting aurora background, floating phone
-  with a slideshow of Android emulator captures (still images when reduced motion is enabled)
-  and pointer-driven 3D tilt, scroll-velocity marquee strip, scroll-progress
-  bar, auto-hiding header with animated nav underline, directional staggered
-  reveal-on-scroll, animated counters, gallery cards that rise in sequence,
-  line-drawing feature icons, sticky showcase that crossfades screenshots,
-  slides its steps in and tracks scroll progress, gallery drag/arrows, plus a
-  screenshot lightbox with prev/next arrows, keyboard and swipe navigation,
-  image counter, focus trap and inert background. All motion is disabled under
-  `prefers-reduced-motion`.
-- Self-hosted Inter variable font (`assets/fonts/inter-latin.woff2`, latin
-  subset, 48 KB) so there are no third-party font requests.
-- SEO basics: canonical URL, complete Open Graph/Twitter metadata,
-  `robots.txt` and `sitemap.xml`.
+The English page and Arabic RTL page share the same stylesheet, JavaScript,
+release data and gallery. Both work as static pages. The download links point
+to GitHub Releases until the snapshot identifies the signed CodeSkiff APK.
+Use the same version in both pages and the fallback snapshot when releasing.
+
+The opening screen uses the real Android assistant capture, with the sail
+mark and a responsive WebP landscape. The five scenes follow a guest login
+bug through the command palette, assistant, Mission control, terminal and
+Project studio. The last scene shows the Remote tab and links to the SSH
+guide. The gallery links to the seven full-resolution Android captures.
+
+- Narrow screens show a relevant crop under each scene. Wide screens use a
+  sticky phone that changes with the text. Reduced motion disables smooth
+  scrolling, fades and image movement.
+- Screenshots open in a native dialog with swipe, arrow keys, Escape and
+  focus restoration. Without dialog support they open as regular images.
+- Fonts load locally from `assets/fonts/` (Inter and Noto Sans Arabic).
+- Both pages include canonical and alternate links, SoftwareApplication
+  metadata and localized social previews.
 
 ## Structure
 
 ```
 website/
-  index.html            # the whole page
+  index.html
+  ar/index.html
   robots.txt
   sitemap.xml
   assets/
-    style.css           # responsive styling, animation, reduced-motion rules
-    script.js           # data snapshot/API fallback + scroll interactions
-    github-data.json    # last known GitHub snapshot (refreshed on deploy)
-  ar/                   # Arabic landing page
+    style.css
+    script.js
+    github-data.json
+    coast-*.webp
+    sail.svg
+    skiff.svg
+    gulls.svg
     favicon.svg
-    fonts/inter-latin.woff2
-  README.md             # this file
+    fonts/
 ```
 
 ## Local preview
 
 ```sh
 bash scripts/build-website.sh          # assembles _site/
-python3 -m http.server 8000 -d _site   # http://localhost:8000/
+python3 -m http.server 3000 -d _site   # http://localhost:3000/
 ```
 
 ## Deployment
@@ -77,10 +81,11 @@ Source: **GitHub Actions**.)
 
 ## Editing
 
-Edit `website/index.html`, `assets/style.css` or `assets/script.js`, preview
-locally with the commands above, and push — the live site updates itself.
-Refresh screenshots by replacing files in `docs/screenshots/` and updating
-the matching `src`/`data-lightbox` paths in `index.html`.
+Edit both HTML files and the shared CSS or JS under `website/assets/`.
+For new captures, follow [the capture guide](../docs/SCREENSHOTS.md) and
+keep the links, alt text and gallery captions in both pages in sync.
+Run `python3 -m unittest discover -s tests -p test_public_site.py` to check
+the Pages build, including its repository rename support.
 
 ## Press kit
 

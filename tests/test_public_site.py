@@ -41,7 +41,19 @@ class PublicSiteTest(unittest.TestCase):
                 self.assertIn(f"its-zain-dev/{repo}", (site / "assets/script.js").read_text())
                 self.assertIn(f"github.io/{repo}/ar/", (site / "sitemap.xml").read_text())
                 self.assertTrue((site / "assets/featureGraphic-ar.png").is_file())
-                self.assertEqual(home.count('data-lightbox="'), len(screens))
+                self.assertIn('<html lang="ar" dir="rtl">', arabic)
+                for page in (home, arabic):
+                    schema = json.loads(re.search(r'<script type="application/ld\+json">(.+?)</script>', page, re.S)[1])
+                    self.assertEqual(schema["downloadUrl"], f"https://github.com/its-zain-dev/{repo}/releases/latest")
+                    self.assertIn('data-download href="' + schema["downloadUrl"] + '"', page)
+                    self.assertIn('id="verify-cmd"', page)
+                    self.assertIn('CodeSkiff-press-kit.zip', page)
+                    captures = re.findall(r'data-lightbox="(?:\.\./)?assets/screenshots/v3-([a-z]+)\.jpg"', page)
+                    self.assertCountEqual(captures, screens)
+                    self.assertTrue(set(re.findall(r'href="#([^"]+)"', page)) <= set(re.findall(r'id="([^"]+)"', page)))
+                css = (site / "assets/style.css").read_text()
+                for url in re.findall(r'url\(([^)]+)\)', css):
+                    self.assertTrue((site / "assets" / url).is_file(), url)
                 with ZipFile(site / "CodeSkiff-press-kit.zip") as kit:
                     self.assertIsNone(kit.testzip())
                     self.assertIn(f"github.io/{repo}/ar/", kit.read("docs/PRESS.md").decode())
