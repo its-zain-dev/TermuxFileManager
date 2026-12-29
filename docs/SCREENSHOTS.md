@@ -1,6 +1,6 @@
-# CodeSkiff 3 Android screenshots
+# CodeSkiff 3.11.0 Android screenshots
 
-The README, website and English store listing share seven Android captures. They come from a clean API 33 emulator at 1080 × 2160. The conversation is a local fixture, with no user accounts or model requests.
+The README, website and English store listing share seven Android captures. They come from a clean Android 10 (API 29) emulator at 1080 × 2160. The conversation is a local fixture, with no user accounts or model requests.
 
 | Store file | Screen | Source |
 | --- | --- | --- |

@@ -62,7 +62,7 @@ The [built-in Bash terminal](docs/BUILTIN_TERMINAL.md) works in app-private stor
 
 ## Screenshots
 
-CodeSkiff 3 on Android. Tap a screen for the full image. The assistant example uses fictional data on a clean emulator.
+CodeSkiff 3.11.0 on Android. Tap a screen for the full image. The assistant example uses fictional data on a clean emulator.
 
 <table>
   <tr>
@@ -181,6 +181,10 @@ The assistant can inspect projects, list and read files, search code, propose gu
 CodeSkiff supports configurable provider integrations for **OpenAI/ChatGPT, Google Gemini, Anthropic, OpenRouter, Groq, Mistral, Cohere, DeepSeek, xAI and Together AI**, plus **OpenCode** running locally inside Termux or on a remote server. You can select an editable model identifier and HTTPS endpoint with your own supported API credentials.
 
 Where available in the app, **Continue with ChatGPT** uses a browser-based account sign-in/consent flow with PKCE. Authentication tokens are stored with Android Keystore-backed protection. ChatGPT plan access, availability, model catalogs, supported OAuth capabilities and usage limits depend on the signed-in account and service policies. ChatGPT subscription benefits are not interchangeable with separately billed API credits.
+
+**Organization access during ChatGPT sign-in**
+
+If OpenAI shows `3p_delegated_access_policy_denied`, ask your organization administrator to review **Global Admin Console → External access → All Open Source Software (OSS) → Use ChatGPT plan**, along with the plan, workspace and CodeSkiff permissions. If the browser stays on the error page, cancel the pending sign-in in CodeSkiff. Retry after access is granted. If the restriction looks unexpected, share the request ID privately with [OpenAI Support](https://help.openai.com/).
 
 Provider requests transmit the conversation and any explicitly attached files/images to the selected remote endpoint. Review that provider's privacy and billing terms before connecting.
 
