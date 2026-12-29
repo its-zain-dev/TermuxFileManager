@@ -47,7 +47,8 @@ class TfmApplication : Application(), coil.ImageLoaderFactory {
 }
 class AppGraph(val context: Context, val ssh: SshConnection? = null) {
     val instanceId = java.util.UUID.randomUUID().toString()
-    val terminals = java.util.concurrent.ConcurrentHashMap<String, dev.itszain.termuxfilemanager.ui.SshConsole>()
+    val terminals: java.util.concurrent.ConcurrentMap<String, dev.itszain.termuxfilemanager.ui.SshConsole> =
+        java.util.concurrent.ConcurrentHashMap()
     val workspaceId = ssh?.profile?.id.orEmpty()
     val prefs = if (ssh == null) AiSecureStore.settings(context) else context.getSharedPreferences("desk_$workspaceId", 0)
     val requestedTask = MutableStateFlow("")
