@@ -1,6 +1,6 @@
 # F-Droid Submission & Patch Compliance Guide — CodeSkiff
 
-## Source and build checks (v3.11.0 / versionCode 15)
+## Source and build checks
 
 - **Source Repository:** https://github.com/its-zain-dev/TermuxFileManager
 - **Application ID:** `dev.itszain.termuxfilemanager`
@@ -26,10 +26,11 @@
 
 - `LICENSE` — Verbatim GNU GPL v3 (`GPL-3.0-only`).
 - `COPYRIGHT` — Scope and third-party notices.
-- `fdroid/dev.itszain.termuxfilemanager.yml` — Ready-to-submit `fdroiddata` recipe.
+- `fdroid/dev.itszain.termuxfilemanager.yml` — Draft `fdroiddata` recipe.
 - `docs/FDROID_RFP.md` — Ready-to-file GitLab RFP template.
 - `docs/PRIVACY.md` — Privacy and network behavior documentation.
-- `fastlane/metadata/android/en-US/` and `ar/` — Titles, short/full descriptions, icons (`512×512`), and changelogs for versionCodes `6`, `7`, `8`, `9`, `10`, `11`, `12`, and `13`.
+- `fastlane/metadata/android/en-US/` and `ar/` — Titles, short/full descriptions, icons (`512×512`) and changelogs.
+- `fastlane/metadata/android/en-US/images/phoneScreenshots/` — [Reviewed English phone screenshots](SCREENSHOTS.md).
 - `scripts/check_fdroid.py` — Automated compliance verifier executed in GitHub Actions CI (pre-build source checks + post-build Release APK binary inspection).
 
 ## Automated Verification Commands
@@ -42,11 +43,11 @@ python3 scripts/check_store_metadata.py
 python3 scripts/check_fdroid.py --apk app/build/outputs/apk/release/app-release-unsigned.apk
 ```
 
-## Remaining Manual Step Before Opening the `fdroiddata` MR
+## Before opening the `fdroiddata` merge request
 
-1. Keep the tag `v3.11.0` on the original release commit used by the recipe.
-2. Prepare any store-required graphics separately from the repository.
-3. Submit `fdroid/dev.itszain.termuxfilemanager.yml` as a merge request to `https://gitlab.com/fdroid/fdroiddata` (or file an RFP at `https://gitlab.com/fdroid/rfp/-/issues/new` using `docs/FDROID_RFP.md`).
+1. Confirm at least six months of active maintenance as requested by the F-Droid maintainer. The [first commit](https://github.com/its-zain-dev/TermuxFileManager/commit/d2f96fa00b3a09e2d6b2baf12d196cecd8897284) was on 26 October 2026, so the earliest date is 26 April 2027 if maintenance continues.
+2. Verify the recipe against the current release tag. Check that the tag includes the English phone screenshots and that they still reflect the UI. Run the checks above.
+3. Check for an existing submission. If there is none, submit `fdroid/dev.itszain.termuxfilemanager.yml` as `metadata/dev.itszain.termuxfilemanager.yml` in a merge request to [fdroiddata](https://gitlab.com/fdroid/fdroiddata).
 
 The store-facing checklist and frozen artifact are in `docs/STORE_SUBMISSION.md`; the reusable
 template is `docs/STORE_SUBMISSION_TEMPLATE.md`.
