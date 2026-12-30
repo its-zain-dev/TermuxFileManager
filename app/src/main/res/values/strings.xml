@@ -260,6 +260,8 @@
     <string name="chatgpt_info">Sign in on the official OpenAI page to authorize eligible requests using your ChatGPT plan. No API key is needed. Availability and limits depend on your account.</string>
     <string name="chatgpt_sign_in_required">Continue with ChatGPT in Settings first.</string>
     <string name="chatgpt_login_timeout">Sign-in timed out. Start a new sign-in.</string>
+    <string name="chatgpt_policy_help">If the browser says your organization restricts access, ask your admin to review External access → All Open Source Software (OSS) → Use ChatGPT plan in the Global Admin Console. Check workspace and app permissions too.</string>
+    <string name="chatgpt_policy_denied">Your organization restricts ChatGPT plan access for this app. Ask your admin to review access for CodeSkiff before trying again.</string>
     <string name="chatgpt_login_declined">Authorization was declined. Your existing accounts are unchanged.</string>
     <string name="chatgpt_invalid_identity">The identity response could not be verified. Sign in again.</string>
     <string name="chatgpt_registration_incomplete">Registration did not complete. Try signing in again.</string>

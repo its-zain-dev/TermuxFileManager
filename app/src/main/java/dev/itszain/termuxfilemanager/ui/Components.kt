@@ -97,6 +97,7 @@ fun errorText(code: String): String {
         "chatgpt_info" -> R.string.chatgpt_info
         "chatgpt_sign_in_required" -> R.string.chatgpt_sign_in_required
         "chatgpt_login_timeout" -> R.string.chatgpt_login_timeout
+        "chatgpt_policy_denied" -> R.string.chatgpt_policy_denied
         "chatgpt_login_declined" -> R.string.chatgpt_login_declined
         "chatgpt_invalid_identity" -> R.string.chatgpt_invalid_identity
         "chatgpt_registration_incomplete" -> R.string.chatgpt_registration_incomplete

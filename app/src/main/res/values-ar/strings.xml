@@ -260,6 +260,8 @@
     <string name="chatgpt_info">سجّل الدخول في صفحة OpenAI الرسمية للسماح بالطلبات المؤهلة ضمن خطة ChatGPT. لا تحتاج إلى مفتاح API. الإتاحة والحدود تعتمدان على حسابك.</string>
     <string name="chatgpt_sign_in_required">سجّل الدخول باستخدام ChatGPT من الإعدادات أولًا.</string>
     <string name="chatgpt_login_timeout">انتهت مهلة تسجيل الدخول. ابدأ تسجيلًا جديدًا.</string>
+    <string name="chatgpt_policy_help">إذا ظهر في المتصفح أن المؤسسة تمنع الوصول، اطلب من المسؤول مراجعة خيار Use ChatGPT plan ضمن External access ثم All Open Source Software (OSS) في Global Admin Console، والتحقق من أذونات مساحة العمل والتطبيق.</string>
+    <string name="chatgpt_policy_denied">تمنع مؤسستك استخدام خطة ChatGPT مع هذا التطبيق. اطلب من المسؤول مراجعة صلاحيات CodeSkiff قبل إعادة المحاولة.</string>
     <string name="chatgpt_login_declined">رُفض التفويض. لم تتغير حساباتك الحالية.</string>
     <string name="chatgpt_invalid_identity">تعذر التحقق من هوية الاستجابة. سجّل الدخول مجددًا.</string>
     <string name="chatgpt_registration_incomplete">لم يكتمل التسجيل. حاول تسجيل الدخول مجددًا.</string>

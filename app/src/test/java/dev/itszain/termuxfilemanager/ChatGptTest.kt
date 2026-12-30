@@ -15,6 +15,19 @@ import java.security.interfaces.RSAPublicKey
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = Application::class)
 class ChatGptTest {
+    @Test fun delegatedAccessPolicyIsDistinctFromCancellationAndExpiredTokens() {
+        val policy = "3p_delegated_access_policy_denied"
+        val message = "chatgpt_policy_denied"
+        assertNull(ChatGptAuth.authorizationError(null, null))
+        assertEquals(message, ChatGptAuth.authorizationError(policy, null))
+        assertEquals(message, ChatGptAuth.authorizationError("access_denied", policy))
+        assertEquals("chatgpt_login_declined", ChatGptAuth.authorizationError("access_denied", null))
+        assertEquals(message, ChatGptAuth.tokenError(JSONObject().put("error_code", policy)))
+        assertEquals(message, ChatGptAuth.tokenError(JSONObject().put("error", JSONObject().put("code", policy))))
+        assertEquals("chatgpt_reauthorize", ChatGptAuth.tokenError(JSONObject().put("error", "invalid_grant")))
+        assertEquals("chatgpt_reauthorize", ChatGptAuth.tokenError(null))
+    }
+
     private fun signed(): Pair<String,JSONObject> {
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val public = pair.public as RSAPublicKey
