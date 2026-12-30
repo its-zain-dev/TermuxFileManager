@@ -29,7 +29,7 @@
 - `fdroid/dev.itszain.termuxfilemanager.yml` — Ready-to-submit `fdroiddata` recipe.
 - `docs/FDROID_RFP.md` — Ready-to-file GitLab RFP template.
 - `docs/PRIVACY.md` — Privacy and network behavior documentation.
-- `fastlane/metadata/android/en-US/` and `ar/` — Titles, short/full descriptions, icons (`512×512`), feature graphics (`1024×500`), and changelogs for versionCodes `6`, `7`, `8`, `9`, `10`, `11`, `12`, and `13`.
+- `fastlane/metadata/android/en-US/` and `ar/` — Titles, short/full descriptions, icons (`512×512`), and changelogs for versionCodes `6`, `7`, `8`, `9`, `10`, `11`, `12`, and `13`.
 - `scripts/check_fdroid.py` — Automated compliance verifier executed in GitHub Actions CI (pre-build source checks + post-build Release APK binary inspection).
 
 ## Automated Verification Commands
@@ -45,7 +45,7 @@ python3 scripts/check_fdroid.py --apk app/build/outputs/apk/release/app-release-
 ## Remaining Manual Step Before Opening the `fdroiddata` MR
 
 1. Keep the tag `v3.11.0` on the original release commit used by the recipe.
-2. Check the seven CodeSkiff 3 captures in `fastlane/metadata/android/en-US/images/phoneScreenshots/` against [the gallery](SCREENSHOTS.md).
+2. Prepare any store-required graphics separately from the repository.
 3. Submit `fdroid/dev.itszain.termuxfilemanager.yml` as a merge request to `https://gitlab.com/fdroid/fdroiddata` (or file an RFP at `https://gitlab.com/fdroid/rfp/-/issues/new` using `docs/FDROID_RFP.md`).
 
 The store-facing checklist and frozen artifact are in `docs/STORE_SUBMISSION.md`; the reusable

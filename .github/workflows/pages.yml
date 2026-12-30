@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "website/**"
-      - "docs/screenshots/**"
       - "fastlane/metadata/android/en-US/images/**"
       - "docs/PRESS.md"
       - "docs/SCREENSHOTS.md"
@@ -53,7 +52,7 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Assemble website (website/ + screenshots + icon)
+      - name: Assemble website (website/ + logo)
         run: bash scripts/build-website.sh _site
       - name: Refresh GitHub data snapshot
         env:

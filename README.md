@@ -1,12 +1,10 @@
 <div align="center">
 
 <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">
-  <img src="docs/assets/hero.svg" alt="CodeSkiff, an open-source Android coding workspace for local projects and remote agents" width="100%" />
+  <img src="fastlane/metadata/android/en-US/images/icon.png" alt="CodeSkiff" width="96" />
 </a>
 
 <h1>CodeSkiff</h1>
-
-<p><strong>Code on Android. Lead an AI team. Review the diff.</strong></p>
 
 <p>
   <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest"><strong>Download Android APK</strong></a>
@@ -17,8 +15,6 @@
   &nbsp; | &nbsp;
   <a href="#install-on-android">Installation</a>
   &nbsp; | &nbsp;
-  <a href="#screenshots">Screenshots</a>
-  &nbsp; | &nbsp;
   <a href="#how-it-works">How it works</a>
   &nbsp; | &nbsp;
   <a href="docs/REMOTE_AGENT.md">Remote Agent · دليل الإعداد</a>
@@ -28,13 +24,6 @@
   <a href="docs/RELEASES.md">Release guide</a>
   &nbsp; | &nbsp;
   <a href="دليل-الاستخدام-عربي.md">الدليل العربي</a>
-</p>
-
-<p>
-  <img alt="Android 6.0 and higher" src="https://img.shields.io/badge/Android-6.0%2B-63dbc6?style=flat-square" />
-  <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-9d9cff?style=flat-square" />
-  <img alt="English and Arabic" src="https://img.shields.io/badge/Language-English%20%7C%20Arabic-6484b1?style=flat-square" />
-  <img alt="Release APK only" src="https://img.shields.io/badge/Build-Signed%20Release-63dbc6?style=flat-square" />
 </p>
 
 </div>
@@ -60,44 +49,7 @@ Suppose a guest login crashes. Open the project and ask the assistant to *find t
 
 The [built-in Bash terminal](docs/BUILTIN_TERMINAL.md) works in app-private storage. Project files, package tools and the SSH bridge use a separate Termux installation. AI is optional. The [workspace guide](docs/WORKSPACE.md) covers setup, limits and what each feature sends to a provider.
 
-## Screenshots
-
-CodeSkiff 3.11.0 on Android. Tap a screen for the full image. The assistant example uses fictional data on a clean emulator.
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/screenshots/v3-assistant.jpg"><img src="docs/screenshots/v3-assistant.jpg" alt="CodeSkiff assistant showing a sample Kotlin fix for a guest login" width="268" /></a><br />
-      <strong>Assistant</strong>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/screenshots/v3-studio.jpg"><img src="docs/screenshots/v3-studio.jpg" alt="Project tools for searching code, snapshots and Git" width="268" /></a><br />
-      <strong>Project studio</strong>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/screenshots/v3-mission.jpg"><img src="docs/screenshots/v3-mission.jpg" alt="Activity and tasks in Mission control" width="268" /></a><br />
-      <strong>Mission control</strong>
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/screenshots/v3-terminal.jpg"><img src="docs/screenshots/v3-terminal.jpg" alt="Android terminal with controls for commands and sessions" width="268" /></a><br />
-      <strong>Terminal</strong>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/screenshots/v3-tools.jpg"><img src="docs/screenshots/v3-tools.jpg" alt="Tools available in the workspace" width="268" /></a><br />
-      <strong>Tools</strong>
-    </td>
-    <td width="33%" align="center" valign="top">
-      <a href="docs/screenshots/v3-palette.jpg"><img src="docs/screenshots/v3-palette.jpg" alt="Command palette for opening files and splitting panes" width="268" /></a><br />
-      <strong>Command palette</strong>
-    </td>
-  </tr>
-</table>
-
-[Appearance settings](docs/screenshots/v3-appearance.jpg) · [How we capture these screens](docs/SCREENSHOTS.md)
-
-## <img src="docs/assets/icon-download.svg" alt="" width="26" /> Download CodeSkiff
+## Download CodeSkiff
 
 **Official signed APK:** [GitHub Releases — latest Android download](https://github.com/its-zain-dev/TermuxFileManager/releases/latest)
 
@@ -120,8 +72,6 @@ The published release includes the signed Android APK, its `.sha256` checksum, t
 | Updates | Must be signed with the **same permanent key** as your installed version; Settings → App update checks GitHub Releases, verifies SHA-256 and signature, and installs over the previous app |
 
 ### Install on Android
-
-<img src="docs/assets/install-flow.svg" alt="Animated four-stage installation diagram: get signed APK, install, connect Termux, use files and AI tools" width="100%" />
 
 1. Open the [latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) on your phone or tablet. Expand **Assets** if the list is collapsed.
 2. Download the file named like `CodeSkiff-v3.11.0-Android-signed.apk`. The name changes when a new version is published. Optionally download the matching `.apk.sha256` file.
@@ -155,15 +105,11 @@ Install a newer signed APK manually over your existing app **only when both use 
 
 ## How it works
 
-<img src="docs/assets/architecture.svg" alt="Animated architecture diagram showing Android Compose UI, action review, Termux RUN_COMMAND bridge, results, file bridge and AI providers" width="100%" />
-
 CodeSkiff runs built-in commands inside its Android sandbox. It connects to **Termux** for file operations and commands that require the Termux environment. The Android app sends requests through the supported Termux command integration and records results for use in the workspace. The filesystem bridge uses a versioned JSON protocol, rather than relying on an embedded privileged shell.
 
 **Safety boundary:** Read-only agent tools may run directly. Shell execution and file-changing actions are reviewable and require approval by default unless you explicitly enable automatic execution. Canceled or interrupted actions are not silently replayed after a restart; a command already dispatched to Termux may still finish on its own.
 
 ### The AI agent loop
-
-<img src="docs/assets/agent-flow.svg" alt="Animated AI agent workflow: user prompt, model planning, tool request, approval, Termux execution, result returned to model" width="100%" />
 
 The assistant can inspect projects, list and read files, search code, propose guarded updates, look up information on the web and ask to execute reviewed commands. **Native ChatGPT Responses function calls** are paired by `call_id` and stored with their results; other configured providers retain a compatible text-action protocol. The current model identifier shown in app information is the configured request model ID, not a verification of a provider's internal model weights.
 
@@ -254,20 +200,20 @@ The project uses the Gradle 8.9 wrapper, Room, DataStore, OkHttp, and a Termux J
 
 Use **Settings → About → Share CodeSkiff** to send a link to the project. The Android share sheet contains a short description and the public project URL. It leaves your files, account details and conversations on your device.
 
-For an article or demo, [download the press kit](https://its-zain-dev.github.io/TermuxFileManager/CodeSkiff-press-kit.zip) or read the [English and Arabic announcements](docs/PRESS.md). Use the [Android screenshots](docs/SCREENSHOTS.md), [English artwork](fastlane/metadata/android/en-US/images/featureGraphic.png) or [Arabic artwork](fastlane/metadata/android/ar/images/featureGraphic.png). Link to [the latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) so readers can check its signature and checksum.
+For an article or demo, [download the press kit](https://its-zain-dev.github.io/TermuxFileManager/CodeSkiff-press-kit.zip) or read the [English and Arabic announcements](docs/PRESS.md). Link to [the latest signed release](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) so readers can check its signature and checksum.
 
 ## Documentation and project links
 
 | Resource | Link |
 | :--- | :--- |
-| Project website (features, screenshots, install guide) | [its-zain-dev.github.io/TermuxFileManager](https://its-zain-dev.github.io/TermuxFileManager/) |
+| Project website (features and installation) | [its-zain-dev.github.io/TermuxFileManager](https://its-zain-dev.github.io/TermuxFileManager/) |
 | Latest signed APK and release notes | [GitHub Releases](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) |
 | All builds and previous releases | [Release history](https://github.com/its-zain-dev/TermuxFileManager/releases) |
 | Installation and signing information | [Release guide](docs/RELEASES.md) |
 | Feature history | [Changelog](CHANGELOG.md) |
 | Arabic instructions | [دليل الاستخدام](دليل-الاستخدام-عربي.md) |
 | Validation results | [Validation notes](docs/VALIDATION.md) |
-| Capture new application screenshots | [Screenshot guide](docs/SCREENSHOTS.md) |
+| Store image policy | [Private captures](docs/SCREENSHOTS.md) |
 | Continuous integration | [GitHub Actions](https://github.com/its-zain-dev/TermuxFileManager/actions/workflows/android.yml) |
 
 <div align="center">

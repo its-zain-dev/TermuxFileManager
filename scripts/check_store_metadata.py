@@ -127,7 +127,6 @@ def main() -> int:
     if icon.is_file():
         width, height = image_size(icon)
         check("icon is 512x512", (width, height) == (512, 512), f"{width}x{height}")
-    check("feature graphic exists", feature.is_file())
     if feature.is_file():
         width, height = image_size(feature)
         check("feature graphic is 1024x500", (width, height) == (1024, 500), f"{width}x{height}")
@@ -138,8 +137,8 @@ def main() -> int:
         key=lambda path: path.name,
     ) if shots_dir.is_dir() else []
     check(
-        f"phone screenshots count is {MIN_SCREENSHOTS}-{MAX_SCREENSHOTS}",
-        MIN_SCREENSHOTS <= len(shots) <= MAX_SCREENSHOTS,
+        f"optional phone screenshots count is {MIN_SCREENSHOTS}-{MAX_SCREENSHOTS}",
+        not shots_dir.exists() or MIN_SCREENSHOTS <= len(shots) <= MAX_SCREENSHOTS,
         f"{len(shots)} images",
     )
     for path in shots:

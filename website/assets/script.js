@@ -3,7 +3,6 @@
   const $ = selector => document.querySelector(selector);
   const all = selector => Array.from(document.querySelectorAll(selector));
   const rtl = document.documentElement.dir === "rtl";
-  const motion = matchMedia("(prefers-reduced-motion: no-preference)");
   const compact = matchMedia("(max-width: 939px)");
   const header = $("header");
   const menu = $(".menu");
@@ -34,180 +33,21 @@
     }
   });
 
-  // On wide screens the inline shots share one fixed position in the story.
-  const scenes = all(".scene");
-  const stage = $(".stage");
-  const wide = matchMedia("(min-width: 760px) and (min-height: 540px)");
-  const phone = document.createElement("a");
-  phone.className = "phone";
-  phone.setAttribute("data-view", "");
-  const frames = scenes.map(scene => {
-    const frame = new Image(1080, 2160);
-    frame.alt = scene.querySelector("img").alt;
-    frame.decoding = "async";
-    phone.appendChild(frame);
-    return frame;
-  });
-  stage.appendChild(phone);
-  let activeScene = -1;
-  function loadFrame(index) {
-    const frame = frames[index];
-    if (!frame.src) frame.src = scenes[index].querySelector("img").src;
-  }
-  if ("IntersectionObserver" in window) {
-    const near = new IntersectionObserver(entries => {
-      for (const { target, isIntersecting } of entries) {
-        if (wide.matches && isIntersecting) loadFrame(scenes.indexOf(target));
-      }
-    }, { rootMargin: "400px" });
-    scenes.forEach(scene => near.observe(scene));
-  }
-  function changeScene(index) {
-    if (index === activeScene) return;
-    activeScene = index;
-    loadFrame(index);
-    phone.href = frames[index].src;
-    phone.setAttribute("aria-label", frames[index].alt);
-    frames.forEach((frame, i) => {
-      frame.classList.toggle("current", i === index);
-      frame.setAttribute("aria-hidden", String(i !== index));
+  function updateNavigation() {
+    const threshold = (innerHeight + header.offsetHeight) / 2;
+    let active = 0;
+    sections.forEach((section, index) => {
+      if (section.getBoundingClientRect().top < threshold) active = index;
+    });
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) active = links.length - 1;
+    links.forEach((link, index) => {
+      if (index === active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
     });
   }
-
-  let activeLink = 0;
-  let pending = false;
-  function update() {
-    pending = false;
-    const middle = (innerHeight + header.offsetHeight) / 2;
-    let current = 0;
-    sections.forEach((section, i) => {
-      if (section.getBoundingClientRect().top < middle) current = i;
-    });
-    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) current = links.length - 1;
-    if (current !== activeLink) {
-      links[activeLink].removeAttribute("aria-current");
-      links[current].setAttribute("aria-current", "location");
-      activeLink = current;
-    }
-    if (wide.matches && current === 1) {
-      let index = 0;
-      scenes.forEach((scene, i) => {
-        if (scene.getBoundingClientRect().top <= middle) index = i;
-      });
-      changeScene(index);
-    }
-  }
-  function layout() {
-    stage.hidden = !wide.matches;
-    $(".tour").classList.toggle("enhanced", wide.matches);
-    if (wide.matches && activeScene < 0) changeScene(0);
-    update();
-    galleryState();
-  }
-  window.addEventListener("scroll", () => {
-    if (!pending) requestAnimationFrame(update);
-    pending = true;
-  }, { passive: true });
-  if ("IntersectionObserver" in window && motion.matches) {
-    const appear = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("revealed");
-        appear.unobserve(entry.target);
-      }
-    }, { threshold: .12 });
-    all(".narrative, .gallery-head, .install > div").forEach(node => appear.observe(node));
-  }
-
-  // The gallery remains a native scrolling list, including in RTL.
-  const gallery = $(".gallery");
-  const items = all("[data-lightbox]");
-  const controls = $(".controls");
-  function galleryState() {
-    const end = gallery.scrollWidth - gallery.clientWidth;
-    const pos = Math.abs(gallery.scrollLeft);
-    controls.hidden = end <= 1;
-    $(".controls .prev").disabled = pos < 1;
-    $(".controls .next").disabled = pos > end - 1;
-  }
-  function advance(direction) {
-    const step = Math.abs(items[1].offsetLeft - items[0].offsetLeft);
-    gallery.scrollBy({ left: direction * step * (rtl ? -1 : 1), behavior: motion.matches ? "smooth" : "instant" });
-  }
-  $(".controls .prev").onclick = () => advance(-1);
-  $(".controls .next").onclick = () => advance(1);
-  gallery.addEventListener("scroll", galleryState, { passive: true });
-  let drag;
-  gallery.addEventListener("pointerdown", event => {
-    if (event.pointerType === "mouse" && event.button === 0) {
-      drag = { x: event.clientX, start: gallery.scrollLeft };
-    }
-  });
-  gallery.addEventListener("dragstart", event => event.preventDefault());
-  gallery.addEventListener("pointermove", event => {
-    if (!drag || !event.buttons) return;
-    const distance = drag.x - event.clientX;
-    if (Math.abs(distance) > 5 && !drag.active) {
-      gallery.setPointerCapture(event.pointerId);
-      gallery.style.scrollSnapType = "none";
-      drag.active = true;
-    }
-    if (drag.active) gallery.scrollLeft = drag.start + distance;
-  });
-  function stopDrag() {
-    if (drag) gallery.style.scrollSnapType = "";
-    drag = null;
-  }
-  window.addEventListener("pointerup", stopDrag);
-  window.addEventListener("pointercancel", stopDrag);
-
-  // Native modal keeps keyboard focus inside. Older browsers follow the JPEG link.
-  const viewer = $("dialog");
-  const image = $("dialog img");
-  let selected;
-  function view(index) {
-    selected = (index + items.length) % items.length;
-    const item = items[selected];
-    image.alt = item.querySelector("img").alt;
-    image.src = item.href;
-    const count = (selected + 1) + (rtl ? " من " : " / ") + items.length;
-    $(".viewer-bar span").textContent = item.querySelector("span").textContent + " · " + count;
-  }
-  if (viewer.showModal) {
-    all("[data-view], [data-lightbox]").forEach(link => {
-      link.addEventListener("click", event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        view(items.findIndex(item => item.href === link.href));
-        viewer.showModal();
-        document.body.classList.add("viewing");
-      });
-    });
-    $("dialog .prev").onclick = () => view(selected - 1);
-    $("dialog .next").onclick = () => view(selected + 1);
-    $(".close").onclick = () => viewer.close();
-    viewer.addEventListener("close", () => document.body.classList.remove("viewing"));
-    viewer.addEventListener("click", event => {
-      if (event.target === viewer) viewer.close();
-    });
-    function move(right) { view(selected + (right === rtl ? -1 : 1)); }
-    viewer.addEventListener("keydown", event => {
-      if (event.key === "ArrowRight" || event.key === "ArrowLeft") move(event.key === "ArrowRight");
-    });
-    let touch;
-    viewer.addEventListener("touchstart", event => {
-      touch = event.touches.length === 1 ? event.touches[0] : null;
-    }, { passive: true });
-    viewer.addEventListener("touchend", event => {
-      if (!touch) return;
-      const dx = event.changedTouches[0].clientX - touch.clientX;
-      const dy = event.changedTouches[0].clientY - touch.clientY;
-      if (Math.abs(dx) > Math.max(48, Math.abs(dy))) move(dx < 0);
-      touch = null;
-    });
-  }
-  layout();
-  window.addEventListener("resize", layout);
+  addEventListener("scroll", updateNavigation, { passive: true });
+  addEventListener("resize", updateNavigation);
+  updateNavigation();
 
   // Copy the exact verifier command, or share the canonical localized page.
   function enableCopy(button, getText) {

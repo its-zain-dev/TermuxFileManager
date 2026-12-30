@@ -69,8 +69,8 @@ GitHub builds have different signatures and cannot update one another in place.
 | What's new (en-US) | 500 chars | 211 chars |
 | What's new (ar) | 500 chars | 195 chars |
 | Icon | 512×512 PNG | `fastlane/.../images/icon.png` |
-| Feature graphic | 1024×500 | `fastlane/.../images/featureGraphic.png` |
-| Phone screenshots | 4–8 portrait, min 480×800 | 7 images, 800×1280 |
+| Feature graphic | 1024×500 | Prepare separately |
+| Phone screenshots | 4–8 portrait, min 480×800 | Prepare separately |
 | Changelog file | `changelogs/12.txt`, ≤500 chars | present in en-US and ar |
 
 Uptodown limits the short description to 70 characters. The English text is 68 characters and fits;
@@ -184,19 +184,13 @@ Version 2.1.0: AI agent file tools now normalize / and ~/ to the absolute Termux
 | Asset | Requirement | Status |
 |---|---|---|
 | Icon | 512×512 PNG | `fastlane/metadata/android/en-US/images/icon.png` |
-| Feature graphic | 1024×500 PNG | `fastlane/metadata/android/en-US/images/featureGraphic.png` |
-| Screenshots | 4–8 portrait, min 480×800 | 7 current v1.0.0 captures in `phoneScreenshots/1.jpg`–`7.jpg` |
+| Feature graphic | 1024×500 PNG | Prepare separately |
+| Screenshots | 4–8 portrait, min 480×800 | Prepare separately |
 | Privacy policy URL | Public, HTTPS, no login | GitHub `docs/PRIVACY.md` |
 | License URL | GPL-3.0 text | https://www.gnu.org/licenses/gpl-3.0.html |
 | Contact email | Store-account email | Must be supplied by the developer |
 
-The seven screenshots cover the editor, files/disk usage, terminal, tools hub, AI agent, assistant
-chat, and review-before-run approval. An OpenCode capture would complete the set.
-
-Before uploading, confirm the screenshots contain no API keys, tokens, account names, personal
-chats, notifications, or private document paths. The current set was reviewed and contains none of
-those; the disk-usage view shows generic developer folders plus the developer's own `Socialbrute`
-project folder, which can be replaced with a neutral capture if desired.
+Prepare required store images separately before submission. Review captures for personal information and credentials.
 
 ## 6. Privacy, data safety and declarations
 
@@ -324,8 +318,9 @@ declarations (data safety, ads, access, audience, rating, and permissions).
 - [x] Signed release APK with recorded size and SHA-256.
 - [x] Title, short description, full description, and What's new within hard limits.
 - [x] English and Arabic metadata, including changelogs for versionCode 12.
-- [x] 512×512 icon and 1024×500 feature graphic.
-- [x] Seven current screenshots, reviewed for personal data.
+- [x] 512×512 icon.
+- [ ] Supply the required feature graphic separately.
+- [ ] Prepare and review store screenshots.
 - [x] Public privacy policy covering retention, deletion, permissions, children, and contact.
 - [x] No ads, trackers, analytics, or proprietary SDKs.
 - [x] Permissions minimized and justified (including MediaProjection).

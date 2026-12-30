@@ -12,7 +12,7 @@ A guest signs in and the app crashes. Open the project on your phone, ask one ag
 
 Use your own model provider or work without AI. CodeSkiff can also run agent tasks on your SSH server. The editor, split panes and built-in shell work without a cloud account.
 
-[Try CodeSkiff 3](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) · [See the app](https://its-zain-dev.github.io/TermuxFileManager/#screenshots)
+[Try CodeSkiff 3](https://github.com/its-zain-dev/TermuxFileManager/releases/latest) · [Features](https://its-zain-dev.github.io/TermuxFileManager/#features)
 
 ## إعلان بالعربية
 
@@ -24,7 +24,7 @@ Use your own model provider or work without AI. CodeSkiff can also run agent tas
 
 التطبيق مفتوح المصدر ويدعم العربي والإنجليزي. تگدر تستخدم المحرر والطرفية بدون حساب ذكاء اصطناعي، أو تربط المساعد بنموذج تختاره وتشغّل المهام على خادمك عبر SSH.
 
-<a href="https://its-zain-dev.github.io/TermuxFileManager/ar/">شوف الصور وطريقة التثبيت</a> · <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">نزّل الإصدار الموقّع</a>
+<a href="https://its-zain-dev.github.io/TermuxFileManager/ar/">طريقة التثبيت</a> · <a href="https://github.com/its-zain-dev/TermuxFileManager/releases/latest">نزّل الإصدار الموقّع</a>
 
 </div>
 
@@ -33,7 +33,5 @@ Use your own model provider or work without AI. CodeSkiff can also run agent tas
 | Asset | Files |
 | --- | --- |
 | CodeSkiff icon | [PNG, 512 × 512](../fastlane/metadata/android/en-US/images/icon.png) · [SVG](../website/assets/favicon.svg) |
-| Illustrated example, 1024 × 500 | [English](../fastlane/metadata/android/en-US/images/featureGraphic.png) · [العربية](../fastlane/metadata/android/ar/images/featureGraphic.png) |
-| App screens, 1080 × 2160 | [Assistant](screenshots/v3-assistant.jpg) · [Project studio](screenshots/v3-studio.jpg) · [All seven captures](SCREENSHOTS.md) |
 
-The screenshots use a clean emulator and a fictional conversation. The guest checkout story illustrates a workflow. No benchmark or performance claim is implied. AI services can require separate accounts and fees. Termux is a separate installation for its file and command integration.
+AI services can require separate accounts and fees. Termux is a separate installation for its file and command integration.

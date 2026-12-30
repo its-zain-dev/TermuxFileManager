@@ -25,8 +25,9 @@ class PublicSiteTest(unittest.TestCase):
             adaptive = ElementTree.parse(RES / f"mipmap-anydpi-v{api}/ic_launcher.xml")
             self.assertEqual("@drawable/ic_launcher_foreground", adaptive.find("foreground").get(ANDROID + "drawable"))
 
-    def test_store_captures_are_published(self):
-        screens = ("assistant", "terminal", "tools", "palette", "studio", "mission", "appearance")
+    def test_only_brand_images_are_published(self):
+        formats = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".avif"}
+        logos = {"icon.png", "favicon.svg"}
         for repo in ("TermuxFileManager", "CodeSkiff"):
             with self.subTest(repo=repo), tempfile.TemporaryDirectory() as folder:
                 site = Path(folder) / "site"
@@ -40,7 +41,8 @@ class PublicSiteTest(unittest.TestCase):
                 self.assertIn(f"https://its-zain-dev.github.io/{repo}/ar/", arabic)
                 self.assertIn(f"its-zain-dev/{repo}", (site / "assets/script.js").read_text())
                 self.assertIn(f"github.io/{repo}/ar/", (site / "sitemap.xml").read_text())
-                self.assertTrue((site / "assets/featureGraphic-ar.png").is_file())
+                self.assertEqual((site / "assets/icon.png").read_bytes(), (STORE / "icon.png").read_bytes())
+                self.assertCountEqual([p.name for p in site.rglob("*") if p.suffix.lower() in formats], logos)
                 self.assertIn('<html lang="ar" dir="rtl">', arabic)
                 for page in (home, arabic):
                     schema = json.loads(re.search(r'<script type="application/ld\+json">(.+?)</script>', page, re.S)[1])
@@ -48,8 +50,10 @@ class PublicSiteTest(unittest.TestCase):
                     self.assertIn('data-download href="' + schema["downloadUrl"] + '"', page)
                     self.assertIn('id="verify-cmd"', page)
                     self.assertIn('CodeSkiff-press-kit.zip', page)
-                    captures = re.findall(r'data-lightbox="(?:\.\./)?assets/screenshots/v3-([a-z]+)\.jpg"', page)
-                    self.assertCountEqual(captures, screens)
+                    self.assertNotIn("screenshot", schema)
+                    self.assertNotIn("<svg", page)
+                    self.assertNotIn("data-lightbox", page)
+                    self.assertEqual(set(re.findall(r'<img src="(?:\.\./)?assets/([^"]+)"', page)), {"favicon.svg"})
                     self.assertTrue(set(re.findall(r'href="#([^"]+)"', page)) <= set(re.findall(r'id="([^"]+)"', page)))
                 css = (site / "assets/style.css").read_text()
                 for url in re.findall(r'url\(([^)]+)\)', css):
@@ -58,11 +62,6 @@ class PublicSiteTest(unittest.TestCase):
                     self.assertIsNone(kit.testzip())
                     self.assertIn(f"github.io/{repo}/ar/", kit.read("docs/PRESS.md").decode())
                     self.assertIn("LICENSE", kit.namelist())
-                    for screen in screens:
-                        self.assertIn(f"docs/screenshots/v3-{screen}.jpg", kit.namelist())
-                for n, screen in enumerate(screens, 1):
-                    img = f"assets/screenshots/v3-{screen}.jpg"
-                    self.assertIn(img, home)
-                    self.assertEqual((STORE / f"phoneScreenshots/{n}.jpg").read_bytes(), (site / img).read_bytes())
+                    self.assertCountEqual([Path(n).name for n in kit.namelist() if Path(n).suffix in formats], logos)
                 for path in re.findall(r'(?:src|href)="(\.\./assets/[^"]+)"', arabic):
                     self.assertTrue((site / "ar" / path).is_file(), path)

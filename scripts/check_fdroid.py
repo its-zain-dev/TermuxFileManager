@@ -171,6 +171,8 @@ def main() -> int:
                     errors.append(f'Fastlane file exceeds {max_chars} chars ({len(text)}): {f.relative_to(ROOT)}')
         for img_rel, expected_dim in (('images/icon.png', (512, 512)), ('images/featureGraphic.png', (1024, 500))):
             img = base / img_rel
+            if img_rel.endswith("featureGraphic.png") and not img.exists():
+                continue
             if not img.is_file():
                 errors.append(f'Missing Fastlane graphic: {img.relative_to(ROOT)}')
             else:
